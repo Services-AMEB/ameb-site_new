@@ -1,5 +1,5 @@
 ---
-/** Pied de page : fond jade profond, 4 colonnes, RPRP, nom légal. */
+/** Pied de page : fond sombre (section--dark, ADR-012), 4 colonnes, RPRP, nom légal. */
 import Logo from './Logo.astro';
 import LangSwitch from './LangSwitch.astro';
 import { url, type Lang, type RouteKey } from '../i18n/routes';
@@ -34,7 +34,7 @@ const legal: { key: RouteKey; label: string }[] = [
 const year = 2026;
 ---
 
-<footer class="site-footer strong-band">
+<footer class="site-footer section--dark">
   <div class="container site-footer__grid">
     <div class="site-footer__brand">
       <Logo lang={lang} tone="light" height={30} />

@@ -3,7 +3,8 @@
  * Concept A — « Le plan qui se connecte » (accueil).
  * Desktop (≥ 1024 px, mouvement permis, animation-timeline pris en charge) : section de 400vh,
  * scène collante pilotée par le défilement (view-timeline --silo), aucun écouteur scroll, 0 Ko de JS requis.
- * Sinon : 4 cartes empilées avec une mini-scène figée à la fin de chaque étape.
+ * Sinon : 4 cartes avec une mini-scène figée à la fin de chaque étape — rangée défilante
+ * manuelle (scroll-snap) sous 1024 px, empilées sur desktop en mouvement réduit.
  * Bouton pause : arrête toute animation de la page (html[data-motion="paused"], mémorisé).
  */
 import SiloScene from './SiloScene.astro';
@@ -27,7 +28,7 @@ const steps = [1, 2, 3, 4] as const;
     <h2 id="silo-title" class="silo__title">{t(lang, 'silo.heading')}</h2>
   </div>
   <div class="container silo__stage">
-    <ol class="silo__steps" role="list" aria-label={t(lang, 'silo.stepsLabel')}>
+    <ol class="silo__steps" role="list" aria-label={t(lang, 'silo.stepsLabel')} tabindex="0">
       {
         steps.map((n) => (
           <li class="silo__step">
@@ -148,6 +149,56 @@ const steps = [1, 2, 3, 4] as const;
       display: none;
     }
 
+    /* ---- Repli compact (< 1024 px) : défilement horizontal manuel, aucun auto-défilement ---- */
+    @media (max-width: 1023px) {
+      .silo__steps {
+        grid-auto-flow: column;
+        grid-auto-columns: min(88%, calc(var(--container) / 2));
+        gap: var(--sp-3);
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x mandatory;
+        scroll-padding-inline: var(--sp-4);
+        margin-inline: calc(-1 * var(--sp-4));
+        padding: var(--sp-1) var(--sp-4) var(--sp-4);
+        scrollbar-width: thin;
+        scrollbar-color: var(--jade-600) var(--line);
+
+        &:focus-visible {
+          outline-offset: calc(-1 * var(--focus-w));
+        }
+
+        @media (min-width: 768px) {
+          scroll-padding-inline: var(--gutter);
+          margin-inline: calc(-1 * var(--gutter));
+          padding-inline: var(--gutter);
+        }
+      }
+
+      .silo__step {
+        scroll-snap-align: start;
+        align-content: start;
+        gap: var(--sp-4);
+        padding: var(--sp-4);
+
+        @media (min-width: 768px) {
+          padding: var(--sp-6);
+        }
+      }
+
+      .silo__step h3 {
+        font-size: var(--fs-lg);
+      }
+
+      .silo__copy {
+        font-size: var(--fs-base);
+      }
+
+      .silo__controls {
+        margin-block-start: var(--sp-2);
+      }
+    }
+
     .silo__controls {
       margin-block-start: var(--sp-6);
     }
@@ -260,22 +311,7 @@ const steps = [1, 2, 3, 4] as const;
       }
     }
 
-    @media (prefers-reduced-motion: no-preference) {
-      @supports (animation-timeline: view()) {
-        .silo__step {
-          animation: reveal linear both;
-          animation-duration: var(--dur-timeline);
-          animation-timeline: view();
-          animation-range: entry 0% entry 60%;
-        }
-
-        @media (min-width: 1024px) {
-          .silo__step {
-            animation: none;
-          }
-        }
-      }
-    }
+    /* Cartes des étapes : aucune révélation (< 1024 px, elles vivent dans une rangée défilante). */
 
     @keyframes silo-step {
       0% {

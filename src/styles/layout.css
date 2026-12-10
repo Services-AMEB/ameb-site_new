@@ -85,6 +85,67 @@
     }
   }
 
+  /*
+   * Grille « bento » (ADR-012) : tuiles de tailles variées sur desktop (≥ 1024 px).
+   * .bento__wide = 2 colonnes, .bento__tall = 2 rangées. 768–1023 px : 2 colonnes.
+   */
+  .bento {
+    display: grid;
+    gap: var(--sp-4);
+
+    @media (min-width: 768px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-flow: dense;
+
+      & > .bento__wide,
+      & > .bento__tall {
+        grid-column: span 2;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--gutter);
+
+      & > .bento__tall {
+        grid-column: auto;
+        grid-row: span 2;
+      }
+    }
+  }
+
+  /*
+   * Rangée défilante (mobile, < 768 px) : défilement horizontal MANUEL avec scroll-snap,
+   * jamais d'auto-défilement. La carte suivante dépasse (indice visuel), la barre de
+   * défilement fine sert d'indicateur de position. Sans lien dans les cartes : ajouter
+   * tabindex="0" + role="group" + aria-labelledby (axe : scrollable-region-focusable).
+   */
+  .rail {
+    @media (max-width: 767px) {
+      display: grid;
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: min(85%, calc(var(--card-min) + var(--sp-12)));
+      gap: var(--sp-3);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--sp-4);
+      margin-inline: calc(-1 * var(--sp-4));
+      padding: var(--sp-1) var(--sp-4) var(--sp-4);
+      scrollbar-width: thin;
+      scrollbar-color: var(--jade-600) var(--line);
+
+      & > * {
+        scroll-snap-align: start;
+      }
+
+      &:focus-visible {
+        outline-offset: calc(-1 * var(--focus-w));
+      }
+    }
+  }
+
   .split {
     display: grid;
     gap: var(--sp-12);

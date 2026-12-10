@@ -3,9 +3,23 @@ page: "accueil"
 title: "Automation, AI and data for Québec SMBs"
 description: "We connect your tools, automate what repeats and give you a clear, real-time view. A Montréal firm serving Québec SMBs."
 hero:
+  eyebrow: "Automation · AI · Data · Marketing"
   h1: "Your operations, on autopilot."
   lead: "We connect your tools, automate what repeats and give you a clear, real-time view, whatever the platform."
   proof: "Founded in Montréal · Hands-on experience in events, managed IT and clinics"
+  window:
+    title: "From request to invoice"
+    logLabel: "Activity log"
+    fictive: "Sample data"
+    log:
+      - time: "09:14"
+        text: "Request received through the website form"
+      - time: "09:14"
+        text: "Sorted by AI: quote request"
+      - time: "09:16"
+        text: "Quote prepared, awaiting approval"
+      - time: "09:41"
+        text: "Quote accepted: project created, invoice scheduled"
 pains:
   h2: "Sound familiar?"
   items:
