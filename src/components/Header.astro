@@ -246,4 +246,29 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
       justify-items: start;
     }
   }
+
+  @layer motion {
+    /* Fine bordure qui apparaît au défilement : timeline de défilement, aucun écouteur scroll.
+       Par défaut (mouvement réduit, pause, sans prise en charge) : bordure toujours visible. */
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: scroll()) {
+        .site-header {
+          animation: header-line linear both;
+          animation-duration: var(--dur-timeline);
+          animation-timeline: scroll(root block);
+          animation-range: 0 var(--header-h);
+        }
+      }
+    }
+
+    @keyframes header-line {
+      from {
+        border-block-end-color: transparent;
+      }
+
+      to {
+        border-block-end-color: var(--line);
+      }
+    }
+  }
 </style>

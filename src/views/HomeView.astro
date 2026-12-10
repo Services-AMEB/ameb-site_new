@@ -24,6 +24,14 @@ const { data } = await getPage('accueil', lang);
 const services = await listEntries('services', lang);
 const secteurs = await listEntries('secteurs', lang);
 const cas = await listEntries('cas', lang);
+/** Grille bento de « Ce qu'on automatise » : tuiles mises en avant (fond --grad-tile). */
+const BENTO: Record<string, 'wide' | 'tall'> = {
+  'marketing-automatise': 'wide',
+  'tableaux-de-bord-donnees': 'tall',
+  'ia-appliquee': 'wide',
+};
+/** Barres décoratives de la tuile « Tableaux de bord » (aucune donnée). */
+const BARS = [38, 62, 48, 80, 66, 92];
 const amount = formatMoney(
   annualCost({ employees: 1, hours: CALC_LIMITS.hours.default, rate: CALC_LIMITS.rate.default }),
   lang,
@@ -31,7 +39,7 @@ const amount = formatMoney(
 ---
 
 <Base lang={lang} routeKey="home" title={data.title} description={data.description} jsonLd={organizationLd(lang, Astro.site)}>
-  <Hero lang={lang} h1={data.hero.h1} lead={data.hero.lead} proof={data.hero.proof} />
+  <Hero lang={lang} {...data.hero} />
 
   <SectionSilo lang={lang} />
 
@@ -40,7 +48,7 @@ const amount = formatMoney(
   <section class="section" aria-labelledby="h-pains">
     <div class="container">
       <div class="section__head"><h2 id="h-pains">{data.pains.h2}</h2></div>
-      <div class="cards cards--4">
+      <div class="cards cards--4 rail" role="group" aria-labelledby="h-pains" tabindex="0">
         {data.pains.items.map((p) => <Card title={p.title} text={p.text} icon={p.icon} />)}
       </div>
     </div>
@@ -63,18 +71,31 @@ const amount = formatMoney(
         <h2 id="h-automate">{data.automate.h2}</h2>
         <p>{data.automate.lead}</p>
       </div>
-      <div class="cards cards--3">
+      <div class="bento rail">
         {
-          services.map((s) => (
-            <Card
-              title={s.data.name}
-              text={s.data.summary}
-              icon={s.data.icon}
-              href={url(`services/${keyOf(s)}` as RouteKey, lang)}
-              more={t(lang, 'cta.learnMore')}
-              variant="white"
-            />
-          ))
+          services.map((s) => {
+            const key = keyOf(s);
+            const size = BENTO[key];
+            return (
+              <Card
+                title={s.data.name}
+                text={s.data.summary}
+                icon={s.data.icon}
+                href={url(`services/${key}` as RouteKey, lang)}
+                more={t(lang, 'cta.learnMore')}
+                variant="white"
+                class:list={['tile', size && 'tile--feature', size && `bento__${size}`]}
+              >
+                {size === 'tall' && (
+                  <span class="tile__bars" aria-hidden="true">
+                    {BARS.map((h) => (
+                      <span style={`--h: ${h}%`} />
+                    ))}
+                  </span>
+                )}
+              </Card>
+            );
+          })
         }
       </div>
     </div>
@@ -86,7 +107,7 @@ const amount = formatMoney(
         <h2 id="h-sectors">{data.sectors.h2}</h2>
         <p>{data.sectors.lead}</p>
       </div>
-      <div class="cards cards--3">
+      <div class="cards cards--3 rail">
         {
           secteurs.map((s) => (
             <Card
@@ -115,7 +136,7 @@ const amount = formatMoney(
     </div>
   </section>
 
-  <section class="section section--alt" aria-labelledby="h-agnostic">
+  <section class="section section--dark" aria-labelledby="h-agnostic">
     <div class="container split split--even">
       <div class="stack">
         <h2 id="h-agnostic">{data.agnostic.h2}</h2>
@@ -188,6 +209,51 @@ const amount = formatMoney(
       flex-wrap: wrap;
       gap: var(--sp-2);
       align-items: center;
+    }
+
+    /* ---- Bento « Ce qu'on automatise » ---- */
+    .bento :global(.tile--feature) {
+      background: var(--grad-tile);
+      border-color: var(--jade-100);
+
+      & h3 {
+        font-size: var(--fs-xl);
+      }
+    }
+
+    /* « En savoir plus » aligné au bas de chaque tuile */
+    .bento > :global(.card) {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bento :global(.bento__tall .card__more) {
+      margin-block-start: 0;
+    }
+
+    .tile__bars {
+      display: flex;
+      align-items: flex-end;
+      gap: var(--sp-2);
+      block-size: var(--sp-24);
+      margin-block: auto var(--sp-4);
+      padding-block-start: var(--sp-6);
+
+      /* Décor réservé à la tuile haute du bento desktop (évite d'allonger la rangée mobile) */
+      @media (max-width: 1023px) {
+        display: none;
+      }
+
+      & span {
+        flex: 1;
+        block-size: var(--h);
+        border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+        background: var(--jade-100);
+      }
+
+      & span:last-child {
+        background: var(--jade-600);
+      }
     }
 
     .trust__text {

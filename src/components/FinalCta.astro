@@ -1,5 +1,5 @@
 ---
-/** CTA final : fond jade profond, bouton clair. */
+/** CTA final : fond sombre (section--dark, comme le pied de page), bouton clair. */
 import Button from './Button.astro';
 import { url, type Lang } from '../i18n/routes';
 import { t } from '../i18n/ui';
@@ -13,7 +13,7 @@ interface Props {
 const { lang, placement = 'final', title } = Astro.props;
 ---
 
-<section class="final-cta strong-band" aria-labelledby={`cta-${placement}`}>
+<section class="final-cta section--dark" aria-labelledby={`cta-${placement}`}>
   <div class="container final-cta__inner">
     <h2 id={`cta-${placement}`}>{title ?? t(lang, 'final.title')}</h2>
     <div class="final-cta__actions">

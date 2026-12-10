@@ -116,7 +116,19 @@ const base = { ...seo, h1: str(), lead: str() };
 const accueil = z.object({
   page: z.literal('accueil'),
   ...seo,
-  hero: z.object({ h1: str(), lead: str(), proof: str() }),
+  hero: z.object({
+    eyebrow: str(),
+    h1: str(),
+    lead: str(),
+    proof: str(),
+    /** Fenêtre d'application du hero : titre, journal d'activité fictif (étiqueté « Données fictives »). */
+    window: z.object({
+      title: str(),
+      logLabel: str(),
+      fictive: str(),
+      log: z.array(z.object({ time: z.string().regex(/^\d{2}:\d{2}$/), text: str() })).min(3).max(4),
+    }),
+  }),
   pains: z.object({ h2: str(), items: z.array(z.object({ title: str(), text: str(), icon })).length(4) }),
   cost: z.object({ h2: str(), before: str(), after: str(), note: str(), link: str() }),
   automate: z.object({ h2: str(), lead: str() }),
