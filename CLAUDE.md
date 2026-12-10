@@ -36,7 +36,7 @@ Référence : `docs/brief.md` (fait foi) et `docs/plan-implementation.md`. Déci
 - Textes : `src/content/<collection>/{fr,en}/<clé>.md` (même nom de fichier dans les deux langues, schémas zod dans `src/content.config.ts`); chaînes d'interface : `src/i18n/ui.ts`.
 - URL : `src/i18n/routes.ts` (table unique FR ↔ EN; ajouter une page = ajouter une clé).
 - Pages : `src/pages/**` (3 lignes) → vues `src/views/*View.astro` partagées par les deux langues.
-- Composants : `src/components/` (SectionSilo + SiloScene = concept A, FlowLine = B, BeforeAfter = C).
+- Composants : `src/components/` (SectionSilo + SiloScene = concept A, FlowLine = B, BeforeAfter = C; Demo* = démos simulées, données dans `src/data/demos/`, ADR-012 : jamais d’appel réseau, toujours « Simulation » / « Données fictives »).
 - API : `worker/index.ts` (Cloudflare Workers, `wrangler.jsonc`) ou `functions/api/contact.ts` (Pages) → `src/server/contact.ts` (Turnstile → zod → n8n signé HMAC).
 - Styles : `@layer reset, tokens, base, layout, components, utilities, motion`. Styles de composant : toujours dans `@layer components` ou `@layer motion`.
 

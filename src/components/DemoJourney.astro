@@ -284,8 +284,20 @@ const journeys = data.journeys.map((j) => ({ ...j, steps: j.steps as Step[] }));
     /* Chemin non retenu : atténué ET libellé « Non applicable » (pas la couleur seule) */
     .dj:has([data-opens]:checked) .dj__step[data-path="no"],
     .dj:has([data-opens]:not(:checked)) .dj__step[data-path="yes"] {
-      opacity: .55;
+      background: var(--surface);
       border-style: dashed;
+
+      & .dj__title,
+      & .dj__detail,
+      & .dj__when {
+        color: var(--color-text-2);
+        font-weight: var(--fw-regular);
+      }
+
+      & .dj__icon {
+        background: transparent;
+        color: var(--slate-600);
+      }
 
       & .dj__skip {
         display: inline;
