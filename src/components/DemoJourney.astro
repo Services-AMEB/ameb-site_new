@@ -1,0 +1,482 @@
+---
+/**
+ * Démo « Parcours marketing automatisé » (simulation, ADR-012).
+ * Sans JS : le choix du déclencheur et de la réaction fonctionne en CSS (:has).
+ * Avec JS : un contact fictif parcourt les étapes, journal à l'appui.
+ */
+import Icon from './Icon.astro';
+import '../styles/demos.css';
+import data from '../data/demos/parcours.json';
+import type { IconName } from './icons/lucide';
+import type { Lang } from '../i18n/routes';
+import { t } from '../i18n/ui';
+import { typo } from '../lib/typo';
+
+interface Props {
+  lang: Lang;
+  id?: string;
+}
+
+const { lang, id = 'dj' } = Astro.props;
+type Step = (typeof data.journeys)[number]['steps'][number] & { path?: 'yes' | 'no'; branch?: boolean; when?: { fr: string; en: string } };
+const journeys = data.journeys.map((j) => ({ ...j, steps: j.steps as Step[] }));
+---
+
+<div class="demo-window dj" data-journey-demo data-lang={lang}>
+  <div class="demo-window__bar" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="dj__body">
+    <div class="dj__controls">
+      <fieldset class="dj__field">
+        <legend class="dj__legend">{t(lang, 'journey.trigger')}</legend>
+        <div class="demo-segmented">
+          {
+            journeys.map((j, i) => (
+              <label>
+                <input type="radio" name={`${id}-trigger`} value={j.id} checked={i === 0} data-trigger />
+                {typo(j.trigger[lang], lang)}
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+      <label class="dj__switch">
+        <input type="checkbox" checked data-opens />
+        <span class="dj__track" aria-hidden="true"></span>
+        <span>
+          {journeys.map((j) => <span class="dj__branch-label" data-for={j.id}>{typo(j.branchLabel[lang], lang)}</span>)}
+        </span>
+      </label>
+      <button type="button" class="btn btn--primary btn--sm" data-run hidden>
+        <Icon name="play" /><span data-run-label>{t(lang, 'journey.run')}</span>
+      </button>
+    </div>
+
+    <div class="dj__grid">
+      <div class="dj__flows">
+        {
+          journeys.map((j) => (
+            <ol class="dj__steps" data-flow-id={j.id}>
+              {j.steps.map((s) => (
+                <li class:list={['dj__step', s.branch && 'dj__step--branch']} data-path={s.path}>
+                  <span class="dj__icon">
+                    <Icon name={s.icon as IconName} />
+                  </span>
+                  <span class="dj__text">
+                    <span class="dj__meta">
+                      {s.when && <span class="dj__when">{typo(s.when[lang], lang)}</span>}
+                      {s.path && <span class="dj__path">{t(lang, s.path === 'yes' ? 'journey.ifYes' : 'journey.ifNo')}</span>}
+                      {s.path && <span class="dj__skip">{t(lang, 'journey.skipped')}</span>}
+                    </span>
+                    <strong class="dj__title">{typo(s.title[lang], lang)}</strong>
+                    <span class="dj__detail">{typo(s.detail[lang], lang)}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          ))
+        }
+      </div>
+
+      <aside class="dj__side" aria-labelledby={`${id}-log`}>
+        <p class="dj__contact">
+          <span class="dj__avatar" aria-hidden="true">A</span>
+          <span>{t(lang, 'journey.contact')}</span>
+        </p>
+        <p class="demo-label" id={`${id}-log`}><Icon name="list-checks" />{t(lang, 'journey.log')}</p>
+        <p class="dj__empty" data-log-empty>{t(lang, 'journey.logEmpty')}</p>
+        <ol class="dj__log" data-log></ol>
+        <p class="dj__consent"><Icon name="shield-check" />{t(lang, 'journey.consent')}</p>
+        <p class="visually-hidden" aria-live="polite" data-journey-announce></p>
+      </aside>
+    </div>
+  </div>
+  <template data-journey-strings data-done={t(lang, 'journey.done')} data-replay={t(lang, 'journey.replay')}></template>
+</div>
+
+<style>
+  @layer components {
+    .dj__body {
+      display: grid;
+      gap: var(--sp-6);
+      padding: var(--sp-6);
+    }
+
+    .dj__controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--sp-4) var(--sp-6);
+    }
+
+    .dj__field {
+      border: 0;
+      padding: 0;
+      margin: 0;
+      min-inline-size: 0;
+      display: grid;
+      gap: var(--sp-2);
+    }
+
+    .dj__legend {
+      padding: 0;
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-semibold);
+      margin-block-end: var(--sp-2);
+    }
+
+    .dj__switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-3);
+      min-block-size: var(--control-h);
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-semibold);
+      cursor: pointer;
+
+      & input {
+        position: absolute;
+        opacity: 0;
+        inline-size: var(--sp-12);
+        block-size: var(--sp-6);
+        margin: 0;
+        cursor: pointer;
+      }
+    }
+
+    .dj__track {
+      position: relative;
+      flex: none;
+      inline-size: var(--sp-12);
+      block-size: var(--sp-6);
+      border-radius: var(--radius-round);
+      background: var(--slate-600);
+      transition: background var(--dur-fast) var(--ease-out);
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset-block-start: var(--sp-1);
+        inset-inline-start: var(--sp-1);
+        inline-size: var(--sp-4);
+        block-size: var(--sp-4);
+        border-radius: var(--radius-round);
+        background: var(--white);
+        transition: transform var(--dur-fast) var(--ease-out);
+      }
+    }
+
+    .dj__switch:has(input:checked) .dj__track {
+      background: var(--jade-900);
+
+      &::after {
+        transform: translateX(var(--sp-6));
+      }
+    }
+
+    .dj__switch:has(input:focus-visible) .dj__track {
+      outline: var(--focus-w) solid var(--color-focus);
+      outline-offset: var(--focus-offset);
+    }
+
+    .dj__grid {
+      display: grid;
+      gap: var(--sp-6);
+
+      @media (min-width: 900px) {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      }
+    }
+
+    /* Un seul parcours visible : celui du déclencheur coché (fonctionne sans JS) */
+    .dj__steps {
+      display: none;
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      gap: var(--sp-2);
+    }
+
+    .dj:has([data-trigger][value="bienvenue"]:checked) [data-flow-id="bienvenue"],
+    .dj:has([data-trigger][value="evenement"]:checked) [data-flow-id="evenement"],
+    .dj:has([data-trigger][value="reactivation"]:checked) [data-flow-id="reactivation"] {
+      display: grid;
+    }
+
+    .dj__branch-label {
+      display: none;
+    }
+
+    .dj:has([data-trigger][value="bienvenue"]:checked) .dj__branch-label[data-for="bienvenue"],
+    .dj:has([data-trigger][value="evenement"]:checked) .dj__branch-label[data-for="evenement"],
+    .dj:has([data-trigger][value="reactivation"]:checked) .dj__branch-label[data-for="reactivation"] {
+      display: inline;
+    }
+
+    .dj__step {
+      position: relative;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: var(--sp-3);
+      padding: var(--sp-3);
+      border: var(--border-w) solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+    }
+
+    .dj__step[data-path] {
+      margin-inline-start: var(--sp-6);
+    }
+
+    .dj__step--branch {
+      background: var(--jade-050);
+      border-style: dashed;
+    }
+
+    .dj__icon {
+      display: grid;
+      place-items: center;
+      inline-size: var(--sp-8);
+      block-size: var(--sp-8);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--slate-700);
+
+      & .icon {
+        inline-size: var(--icon-sm);
+        block-size: var(--icon-sm);
+      }
+    }
+
+    .dj__text {
+      display: grid;
+      gap: var(--sp-1);
+      min-inline-size: 0;
+    }
+
+    .dj__meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-2);
+      font-size: var(--fs-xs);
+      color: var(--color-text-2);
+    }
+
+    .dj__path {
+      font-weight: var(--fw-semibold);
+      color: var(--jade-900);
+    }
+
+    .dj__skip {
+      display: none;
+      font-weight: var(--fw-semibold);
+    }
+
+    .dj__title {
+      font-size: var(--fs-sm);
+    }
+
+    .dj__detail {
+      font-size: var(--fs-sm);
+      color: var(--color-text-2);
+    }
+
+    /* Chemin non retenu : atténué ET libellé « Non applicable » (pas la couleur seule) */
+    .dj:has([data-opens]:checked) .dj__step[data-path="no"],
+    .dj:has([data-opens]:not(:checked)) .dj__step[data-path="yes"] {
+      opacity: .55;
+      border-style: dashed;
+
+      & .dj__skip {
+        display: inline;
+      }
+
+      & .dj__path {
+        color: var(--color-text-2);
+      }
+    }
+
+    .dj__step.is-active {
+      border-color: var(--jade-900);
+      box-shadow: var(--shadow-1);
+
+      & .dj__icon {
+        background: var(--jade-900);
+        color: var(--white);
+      }
+    }
+
+    .dj__step.is-done .dj__icon {
+      background: var(--jade-100);
+      color: var(--jade-900);
+    }
+
+    .dj__side {
+      display: grid;
+      gap: var(--sp-3);
+      align-content: start;
+      padding: var(--sp-4);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: var(--border-w) solid var(--line);
+    }
+
+    .dj__contact {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-3);
+      font-weight: var(--fw-semibold);
+    }
+
+    .dj__avatar {
+      display: grid;
+      place-items: center;
+      inline-size: var(--sp-8);
+      block-size: var(--sp-8);
+      border-radius: var(--radius-round);
+      background: var(--jade-900);
+      color: var(--white);
+      font-family: var(--font-display);
+    }
+
+    .dj__empty {
+      font-size: var(--fs-sm);
+      color: var(--color-text-2);
+    }
+
+    .dj__log {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: var(--sp-2);
+      font-size: var(--fs-sm);
+
+      & li {
+        display: grid;
+        gap: 0;
+        padding-inline-start: var(--sp-3);
+        border-inline-start: var(--focus-w) solid var(--jade-600);
+      }
+
+      & .dj__when {
+        font-size: var(--fs-xs);
+        color: var(--color-text-2);
+      }
+    }
+
+    .dj__consent {
+      display: flex;
+      gap: var(--sp-2);
+      align-items: start;
+      font-size: var(--fs-xs);
+      color: var(--color-text-2);
+
+      & .icon {
+        inline-size: var(--icon-sm);
+        block-size: var(--icon-sm);
+        color: var(--jade-600);
+      }
+    }
+  }
+
+  @layer motion {
+    @media (prefers-reduced-motion: no-preference) {
+      html:not([data-motion="paused"]) .dj__log li {
+        animation: dj-in var(--dur-base) var(--ease-out) both;
+      }
+    }
+
+    @keyframes dj-in {
+      from {
+        opacity: 0;
+        transform: translateY(var(--error-shift));
+      }
+    }
+  }
+</style>
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const STEP_MS = 650;
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-journey-demo]')) {
+    const run = root.querySelector<HTMLButtonElement>('[data-run]');
+    const runLabel = root.querySelector<HTMLElement>('[data-run-label]');
+    const log = root.querySelector<HTMLOListElement>('[data-log]');
+    const empty = root.querySelector<HTMLElement>('[data-log-empty]');
+    const announce = root.querySelector<HTMLElement>('[data-journey-announce]');
+    const opens = root.querySelector<HTMLInputElement>('[data-opens]');
+    const strings = root.querySelector<HTMLElement>('[data-journey-strings]')?.dataset ?? {};
+    if (!run || !log) continue;
+    run.hidden = false;
+    let timer = 0;
+
+    const reset = () => {
+      window.clearTimeout(timer);
+      for (const s of root.querySelectorAll('.dj__step')) s.classList.remove('is-active', 'is-done');
+      log.replaceChildren();
+      if (empty) empty.hidden = false;
+      if (announce) announce.textContent = '';
+    };
+
+    const activeSteps = () => {
+      const id = root.querySelector<HTMLInputElement>('[data-trigger]:checked')?.value;
+      const skip = opens?.checked ? 'no' : 'yes';
+      return [...root.querySelectorAll<HTMLElement>(`[data-flow-id="${id}"] .dj__step`)].filter((s) => s.dataset.path !== skip);
+    };
+
+    const addLog = (step: HTMLElement) => {
+      const li = document.createElement('li');
+      const when = step.querySelector('.dj__when')?.textContent;
+      if (when) {
+        const w = document.createElement('span');
+        w.className = 'dj__when';
+        w.textContent = when;
+        li.append(w);
+      }
+      const title = document.createElement('span');
+      title.textContent = step.querySelector('.dj__title')?.textContent ?? '';
+      li.append(title);
+      log.append(li);
+      if (empty) empty.hidden = true;
+    };
+
+    const finish = () => {
+      if (announce && strings.done) announce.textContent = strings.done;
+      if (runLabel && strings.replay) runLabel.textContent = strings.replay;
+    };
+
+    run.addEventListener('click', () => {
+      reset();
+      const steps = activeSteps();
+      const instant = reduce.matches || document.documentElement.dataset.motion === 'paused';
+      if (instant) {
+        for (const s of steps) {
+          s.classList.add('is-done');
+          addLog(s);
+        }
+        finish();
+        return;
+      }
+      let i = 0;
+      const tick = () => {
+        steps[i - 1]?.classList.replace('is-active', 'is-done');
+        const s = steps[i];
+        if (!s) {
+          finish();
+          return;
+        }
+        s.classList.add('is-active');
+        addLog(s);
+        i += 1;
+        timer = window.setTimeout(tick, STEP_MS);
+      };
+      tick();
+    });
+
+    for (const input of root.querySelectorAll<HTMLInputElement>('[data-trigger], [data-opens]')) {
+      input.addEventListener('change', reset);
+    }
+  }
+</script>

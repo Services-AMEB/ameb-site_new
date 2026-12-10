@@ -5,6 +5,10 @@ import CaseCard from '../components/CaseCard.astro';
 import Steps from '../components/Steps.astro';
 import FlowLine from '../components/FlowLine.astro';
 import FAQ from '../components/FAQ.astro';
+import DemoTriage from '../components/DemoTriage.astro';
+import DemoJourney from '../components/DemoJourney.astro';
+import DemoDashboard from '../components/DemoDashboard.astro';
+import Icon from '../components/Icon.astro';
 import { absolute, faqLd } from '../lib/seo';
 import { ROUTES, type Lang, type RouteKey } from '../i18n/routes';
 import { t } from '../i18n/ui';
@@ -19,6 +23,16 @@ const { lang, serviceKey } = Astro.props;
 const routeKey = `services/${serviceKey}` as RouteKey;
 const { data } = await getOne('services', serviceKey, lang);
 const linkedCase = await getOne('cas', data.case, lang);
+/** Démo simulée associée au service (ADR-012). */
+const DEMOS: Record<string, 'triage' | 'journey' | 'dashboard'> = {
+  'ia-appliquee': 'triage',
+  'service-client': 'triage',
+  'marketing-automatise': 'journey',
+  evenements: 'journey',
+  'tableaux-de-bord-donnees': 'dashboard',
+  'ventes-crm': 'dashboard',
+};
+const demo = DEMOS[serviceKey];
 const serviceLd = {
   '@type': 'Service',
   name: data.name,
@@ -57,6 +71,25 @@ const serviceLd = {
       </div>
     </div>
   </section>
+
+  {
+    demo && (
+      <section class="section section--surface" aria-labelledby="h-demo">
+        <div class="container">
+          <div class="section__head">
+            <h2 id="h-demo">{t(lang, 'demo.h2')}</h2>
+            <p class="demo-note">
+              <Icon name="info" />
+              {t(lang, 'demo.simNote')}
+            </p>
+          </div>
+          {demo === 'triage' && <DemoTriage lang={lang} />}
+          {demo === 'journey' && <DemoJourney lang={lang} />}
+          {demo === 'dashboard' && <DemoDashboard lang={lang} />}
+        </div>
+      </section>
+    )
+  }
 
   <section class="section section--alt" aria-labelledby="h-thread">
     <div class="container split">

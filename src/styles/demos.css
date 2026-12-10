@@ -1,0 +1,137 @@
+/* Styles communs aux démos (ADR-012). Importé par les composants Demo* seulement. */
+@layer components {
+  .demo-window {
+    background: var(--bg);
+    color: var(--color-text);
+    border: var(--border-w) solid var(--line);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-2);
+    overflow: hidden;
+    text-align: start;
+  }
+
+  .demo-window__bar {
+    display: flex;
+    gap: var(--sp-2);
+    padding: var(--sp-3) var(--sp-4);
+    border-block-end: var(--border-w) solid var(--line);
+    background: var(--surface);
+
+    & span {
+      inline-size: var(--sp-3);
+      block-size: var(--sp-3);
+      border-radius: var(--radius-round);
+      background: var(--line);
+    }
+  }
+
+  .demo-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: 0;
+    font-family: var(--font-display);
+    font-weight: var(--fw-semibold);
+    font-size: var(--fs-md);
+
+    & .icon {
+      color: var(--jade-600);
+    }
+
+    & .badge {
+      font-family: var(--font-body);
+      font-size: var(--fs-xs);
+    }
+  }
+
+  /* Étiquette de priorité : texte + couleur (jamais la couleur seule) */
+  .prio {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-1);
+    padding: var(--sp-1) var(--sp-3);
+    border-radius: var(--radius-round);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+    background: var(--jade-100);
+    color: var(--jade-900);
+
+    &::before {
+      content: "";
+      inline-size: var(--sp-2);
+      block-size: var(--sp-2);
+      border-radius: var(--radius-round);
+      background: currentcolor;
+    }
+
+    &[data-prio="urgent"] {
+      background: var(--alert-100);
+      color: var(--alert);
+    }
+
+    &[data-prio="faible"] {
+      background: var(--surface);
+      color: var(--slate-700);
+    }
+  }
+
+  .demo-segmented {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--sp-1);
+    padding: var(--sp-1);
+    margin: 0;
+    border: var(--border-w) solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+
+    & label {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--sp-8);
+      padding-inline: var(--sp-3);
+      border-radius: var(--radius-sm);
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-semibold);
+      color: var(--color-text-2);
+      cursor: pointer;
+    }
+
+    & input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    & label:has(input:checked) {
+      background: var(--bg);
+      color: var(--jade-900);
+      box-shadow: var(--shadow-1);
+    }
+
+    & label:has(input:focus-visible) {
+      outline: var(--focus-w) solid var(--color-focus);
+      outline-offset: var(--focus-offset);
+    }
+  }
+}
+
+@layer components {
+  .demo-note {
+    display: flex;
+    gap: var(--sp-2);
+    align-items: start;
+    font-size: var(--fs-sm);
+
+    & .icon {
+      inline-size: var(--icon-sm);
+      block-size: var(--icon-sm);
+      color: var(--jade-600);
+      flex: none;
+    }
+  }
+}
