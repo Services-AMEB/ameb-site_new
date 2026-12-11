@@ -2,8 +2,9 @@
 import { test, expect } from '@playwright/test';
 
 test('FlowLine : lecture à l’entrée dans la vue, puis bouton Rejouer au clavier', async ({ page }) => {
-  await page.goto('/');
-  const flow = page.locator('.hero .flow');
+  await page.goto('/secteurs/cliniques/');
+  const flow = page.locator('main .flow').first();
+  await flow.scrollIntoViewIfNeeded();
   await expect(flow).toHaveClass(/is-playing/);
   const replay = flow.getByRole('button', { name: 'Rejouer' });
   await replay.focus();

@@ -7,19 +7,6 @@ hero:
   h1: "Vos opérations, en pilote automatique."
   lead: "On relie vos outils, on automatise ce qui se répète et on vous donne une vue claire en temps réel, peu importe la plateforme."
   proof: "Fondée à Montréal · Expérience terrain en événementiel, TI gérées et cliniques"
-  window:
-    title: "De la demande à la facture"
-    logLabel: "Journal d’activité"
-    fictive: "Données fictives"
-    log:
-      - time: "09:14"
-        text: "Demande reçue par le formulaire du site"
-      - time: "09:14"
-        text: "Triée par l’IA : demande de devis"
-      - time: "09:16"
-        text: "Devis préparé, en attente d’approbation"
-      - time: "09:41"
-        text: "Devis accepté : projet créé, facture planifiée"
 pains:
   h2: "Ça vous dit quelque chose ?"
   items:

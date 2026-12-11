@@ -1,13 +1,18 @@
 ---
 /**
- * Hero de l'accueil (grille 7/5). Le H1 est visible immédiatement (élément LCP) :
- * aucune animation ni révélation sur l'étiquette, le H1 ou le sous-titre.
- * À droite : « fenêtre d'application » stylisée (FlowLine + journal d'activité fictif).
+ * Hero de l'accueil : « orbite d'intégrations » (ADR-013).
+ * Fond cosmique, horizon lumineux, sphères en verre portant les logos des outils qu'on relie.
+ * Le H1 est visible immédiatement (élément LCP) : ni animation, ni révélation, ni parallaxe sur le texte.
+ * Clic sur une sphère : fenêtre `popover` native (fonctionne sans JS), positionnée près de la sphère avec JS.
+ * Mouvement : flottement, scintillement et parallaxe coupés en mouvement réduit, en pause et au toucher.
  */
 import Button from './Button.astro';
-import FlowLine from './FlowLine.astro';
-import { url, type Lang } from '../i18n/routes';
+import Icon from './Icon.astro';
+import { BRANDS, type BrandIcon } from './icons/brands';
+import data from '../data/integrations.json';
+import { url, type Lang, type RouteKey } from '../i18n/routes';
 import { t } from '../i18n/ui';
+import { typo } from '../lib/typo';
 
 interface Props {
   lang: Lang;
@@ -15,224 +20,763 @@ interface Props {
   h1: string;
   lead: string;
   proof: string;
-  window: {
-    title: string;
-    logLabel: string;
-    fictive: string;
-    log: { time: string; text: string }[];
-  };
 }
 
-const { lang, eyebrow, h1, lead, proof, window: win } = Astro.props;
+const { lang, eyebrow, h1, lead, proof } = Astro.props;
+
+type Tool = (typeof data.tools)[number] & { pos: { top: string; left?: string; right?: string }; wide?: boolean };
+const tools = data.tools as Tool[];
+
+/** Étoiles : positions fixes (pas d'aléatoire : rendu identique à chaque compilation). */
+const STARS = [
+  [8, 12, 0], [14, 34, 1], [6, 52, 0], [18, 71, 1], [11, 88, 0], [27, 6, 0], [31, 24, 1], [24, 46, 0],
+  [36, 63, 0], [29, 93, 1], [44, 15, 0], [48, 81, 1], [53, 38, 0], [58, 58, 0], [41, 49, 1], [66, 28, 0],
+  [71, 74, 0], [16, 60, 0],
+] as const;
 ---
 
-<section class="hero">
-  <div class="container split hero__grid">
-    <div class="hero__text">
-      <p class="eyebrow">{eyebrow}</p>
-      <h1>{h1}</h1>
-      <p class="hero__lead">{lead}</p>
-      <div class="cluster hero__actions">
-        <Button href={url('diagnostic', lang)} icon="arrow-right" track="cta_diagnostic" placement="hero">{t(lang, 'cta.diagnostic')}</Button>
-        <Button href={url('outils/calculateur-ressaisie', lang)} variant="secondary">{t(lang, 'cta.calculator')}</Button>
-      </div>
-      <p class="hero__proof">{proof}</p>
+<section class="hero" data-hero-orbit>
+  <div class="hero__cosmos" aria-hidden="true">
+    <div class="hero__bloom"></div>
+    <div class="hero__stars">
+      {STARS.map(([top, left, twinkle], i) => <span class:list={['hero__star', twinkle && 'is-twinkle']} style={`--t: ${top}%; --l: ${left}%; --i: ${i}`} />)}
     </div>
-    <div class="hero__visual">
-      <div class="app-window">
-        <div class="app-window__bar">
-          <span class="app-window__dots" aria-hidden="true"><span></span><span></span><span></span></span>
-          <p class="app-window__title">{win.title}</p>
-        </div>
-        <FlowLine lang={lang} flow="services-pros" />
-        <div class="app-log">
-          <div class="app-log__head">
-            <p class="app-log__label">{win.logLabel}</p>
-            <p class="app-log__fictive">{win.fictive}</p>
-          </div>
-          <ol class="app-log__list" role="list">
-            {
-              win.log.map((line, i) => (
-                <li style={`--i: ${i}`}>
-                  <time datetime={line.time}>{line.time}</time>
-                  <span>{line.text}</span>
-                </li>
-              ))
-            }
-          </ol>
-        </div>
-      </div>
+    <svg class="hero__horizon" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" focusable="false">
+      <defs>
+        <radialGradient id="hz-planet" cx="50%" cy="20%" r="80%">
+          <stop offset="0%" class="hz-planet-0"></stop>
+          <stop offset="45%" class="hz-planet-1"></stop>
+          <stop offset="100%" class="hz-planet-2"></stop>
+        </radialGradient>
+        <linearGradient id="hz-rim" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" class="hz-rim-0"></stop>
+          <stop offset="20%" class="hz-rim-1"></stop>
+          <stop offset="50%" class="hz-rim-2"></stop>
+          <stop offset="80%" class="hz-rim-1"></stop>
+          <stop offset="100%" class="hz-rim-0"></stop>
+        </linearGradient>
+        <filter id="hz-haze" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="16"></feGaussianBlur>
+        </filter>
+      </defs>
+      <ellipse class="hz-body" cx="800" cy="1320" rx="980" ry="710"></ellipse>
+      <ellipse class="hz-haze" cx="800" cy="1320" rx="980" ry="710" filter="url(#hz-haze)"></ellipse>
+      <ellipse class="hz-rim" cx="800" cy="1320" rx="980" ry="710"></ellipse>
+      <ellipse class="hz-orbit" cx="800" cy="1320" rx="820" ry="590"></ellipse>
+      <ellipse class="hz-orbit" cx="800" cy="1320" rx="1020" ry="740"></ellipse>
+      <ellipse class="hz-orbit hz-orbit--dashed" cx="800" cy="1320" rx="1240" ry="910"></ellipse>
+      <ellipse class="hz-beam" cx="800" cy="1320" rx="1020" ry="740" pathLength="100"></ellipse>
+    </svg>
+  </div>
+
+  <div class="container hero__content">
+    <p class="hero__badge"><span class="hero__badge-dot" aria-hidden="true"></span>{eyebrow}</p>
+    <h1>{h1}</h1>
+    <p class="hero__lead">{lead}</p>
+    <div class="hero__actions">
+      <Button href={url('diagnostic', lang)} icon="arrow-right" track="cta_diagnostic" placement="hero" class="hero__cta">{t(lang, 'cta.diagnostic')}</Button>
+      <Button href={url('outils/calculateur-ressaisie', lang)} variant="secondary" class="hero__cta hero__cta--ghost">{t(lang, 'cta.calculator')}</Button>
     </div>
+    <p class="hero__proof">{proof}</p>
+  </div>
+
+  <div class="hero__orbit">
+    <p class="hero__orbit-label" id="orbit-label">{t(lang, 'orbit.label')}</p>
+    <ul class="hero__tools" aria-labelledby="orbit-label" role="list">
+      {
+        tools.map((tool, i) => {
+          const pos = `--top: ${tool.pos.top}; --left: ${tool.pos.left ?? 'auto'}; --right: ${tool.pos.right ?? 'auto'};`;
+          const style = `${pos} --orb: var(--brand-${tool.id}); --size: var(--orb-${tool.size}); --glyph: ${tool.wide ? '64%' : '42%'}; --i: ${i}`;
+          const icon = tool.id in BRANDS ? BRANDS[tool.id as BrandIcon] : null;
+          return (
+            <li class="hero__tool" style={style}>
+              <button type="button" class="orb" popovertarget={`tool-${tool.id}`} aria-label={t(lang, 'orbit.inspect', { name: tool.name })}>
+                <span class="orb__halo" aria-hidden="true" />
+                <span class="orb__body" aria-hidden="true">
+                  {icon ? (
+                    <svg viewBox="0 0 24 24" focusable="false">
+                      <Fragment set:html={icon} />
+                    </svg>
+                  ) : (
+                    <span class="orb__word">{tool.name.toLowerCase()}</span>
+                  )}
+                </span>
+              </button>
+              <div class="tool-pop" id={`tool-${tool.id}`} popover>
+                <div class="tool-pop__head">
+                  <span class="tool-pop__dot" aria-hidden="true" />
+                  <p class="tool-pop__name">{tool.name}</p>
+                  <button type="button" class="tool-pop__close" popovertarget={`tool-${tool.id}`} popovertargetaction="hide" aria-label={t(lang, 'orbit.close')}>
+                    <Icon name="x" />
+                  </button>
+                </div>
+                <p class="tool-pop__kicker">{t(lang, 'orbit.kicker')}</p>
+                <p class="tool-pop__text">{typo(tool[lang], lang)}</p>
+                <a class="tool-pop__link" href={url(tool.route as RouteKey, lang)}>
+                  {t(lang, 'orbit.link')}
+                  <Icon name="arrow-right" />
+                </a>
+              </div>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+
+  <div class="container hero__foot">
+    <p class="hero__tm">{t(lang, 'orbit.trademarks')}</p>
+    <button type="button" class="hero__pause" data-motion-toggle data-label-pause={t(lang, 'silo.pause')} data-label-play={t(lang, 'silo.play')}>
+      <span class="hero__pause-icon"><Icon name="pause" /></span>
+      <span class="hero__play-icon"><Icon name="play" /></span>
+      <span data-motion-label>{t(lang, 'silo.pause')}</span>
+    </button>
   </div>
 </section>
 
 <style>
   @layer components {
     .hero {
-      padding-block: var(--sp-12) var(--section-space);
-      background: var(--grad-hero);
+      --mx: 0;
+      --my: 0;
+
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      display: grid;
+      gap: var(--sp-8);
+      padding-block: var(--sp-16) var(--sp-6);
+      background: var(--cosmos-950);
+      color: var(--white);
 
       @media (min-width: 1024px) {
-        padding-block-start: var(--sp-16);
+        min-block-size: var(--hero-min);
+        align-content: center;
+        padding-block: var(--sp-24) var(--sp-6);
       }
     }
 
-    .hero__text {
-      display: grid;
-      gap: var(--sp-6);
-      justify-items: start;
+    /* ---------- Cosmos (décor) ---------- */
+    .hero__cosmos {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: radial-gradient(ellipse 100% 90% at 50% 0%, var(--cosmos-800) 0%, var(--cosmos-900) 55%, var(--cosmos-950) 100%);
     }
 
-    .hero__text h1 {
-      font-size: var(--fs-display);
-      max-inline-size: 13ch;
+    .hero__bloom {
+      position: absolute;
+      inset-block-start: 30%;
+      inset-inline: 10%;
+      block-size: 55%;
+      border-radius: var(--radius-round);
+      background: radial-gradient(ellipse at center, color-mix(in srgb, var(--horizon-500) 30%, transparent) 0%, color-mix(in srgb, var(--horizon-500) 12%, transparent) 40%, transparent 75%);
+      filter: blur(var(--blur-halo));
+    }
+
+    .hero__stars {
+      position: absolute;
+      inset: 0;
+      opacity: .6;
+      translate: calc(var(--mx) * var(--parallax-stars)) calc(var(--my) * var(--parallax-stars));
+    }
+
+    .hero__star {
+      position: absolute;
+      inset-block-start: var(--t);
+      inset-inline-start: var(--l);
+      inline-size: var(--star-sm);
+      block-size: var(--star-sm);
+      border-radius: var(--radius-round);
+      background: var(--star);
+
+      &.is-twinkle {
+        inline-size: var(--star-md);
+        block-size: var(--star-md);
+        box-shadow: 0 0 var(--sp-2) var(--horizon-300);
+      }
+    }
+
+    .hero__horizon {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      translate: calc(var(--mx) * var(--parallax-arc)) calc(var(--my) * var(--parallax-arc));
+    }
+
+    .hz-planet-0 { stop-color: var(--cosmos-800); }
+    .hz-planet-1 { stop-color: var(--cosmos-900); }
+    .hz-planet-2 { stop-color: var(--cosmos-950); }
+    .hz-rim-0 { stop-color: transparent; }
+    .hz-rim-1 { stop-color: color-mix(in srgb, var(--horizon-500) 85%, transparent); }
+    .hz-rim-2 { stop-color: var(--horizon-300); }
+
+    .hz-body {
+      fill: url("#hz-planet");
+    }
+
+    .hz-haze {
+      fill: none;
+      stroke: url("#hz-rim");
+      stroke-width: 20;
+      opacity: .35;
+    }
+
+    .hz-rim {
+      fill: none;
+      stroke: url("#hz-rim");
+      stroke-width: 3;
+    }
+
+    .hz-orbit {
+      fill: none;
+      stroke: color-mix(in srgb, var(--horizon-500) 24%, transparent);
+      stroke-width: 1.2;
+    }
+
+    .hz-orbit--dashed {
+      stroke-dasharray: 6 8;
+    }
+
+    .hz-beam {
+      fill: none;
+      stroke: var(--horizon-300);
+      stroke-width: 2.5;
+      stroke-dasharray: 3 22;
+      stroke-linecap: round;
+      opacity: 0;
+      transition: opacity var(--dur-base) var(--ease-out);
+    }
+
+    .hero.is-beam .hz-beam {
+      opacity: .8;
+    }
+
+    /* ---------- Texte (jamais animé) ---------- */
+    .hero__content {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      justify-items: center;
+      gap: var(--sp-6);
+      text-align: center;
+      pointer-events: none;
+
+      & > * {
+        pointer-events: auto;
+      }
+
+      & h1 {
+        color: var(--white);
+        font-size: var(--fs-display);
+        max-inline-size: 15ch;
+        text-wrap: balance;
+        text-shadow: 0 2px var(--sp-4) color-mix(in srgb, var(--white) 22%, transparent);
+      }
+    }
+
+    .hero__badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-2);
+      padding: var(--sp-1) var(--sp-4);
+      border: var(--border-w) solid color-mix(in srgb, var(--jade-400) 30%, transparent);
+      border-radius: var(--radius-round);
+      background: color-mix(in srgb, var(--cosmos-900) 60%, transparent);
+      backdrop-filter: blur(var(--blur-glass));
+      box-shadow: 0 0 var(--sp-4) color-mix(in srgb, var(--horizon-500) 15%, transparent);
+      font-size: var(--fs-2xs);
+      font-weight: var(--fw-semibold);
+      letter-spacing: var(--tracking-logo);
+      text-transform: uppercase;
+      color: var(--on-dark-2);
+
+      @media (min-width: 640px) {
+        font-size: var(--fs-xs);
+        letter-spacing: var(--tracking-eyebrow);
+      }
+    }
+
+    .hero__badge-dot {
+      inline-size: var(--sp-2);
+      block-size: var(--sp-2);
+      border-radius: var(--radius-round);
+      background: var(--jade-400);
+      box-shadow: 0 0 var(--sp-2) var(--jade-400);
     }
 
     .hero__lead {
-      font-size: var(--fs-md);
-      color: var(--color-text-2);
       max-inline-size: 52ch;
+      font-size: var(--fs-md);
+      color: var(--on-dark-2);
 
       @media (min-width: 768px) {
         font-size: var(--fs-lg);
       }
     }
 
-    .hero__proof {
-      font-size: var(--fs-sm);
-      color: var(--color-text-2);
-      font-weight: var(--fw-medium);
-      padding-inline-start: var(--sp-3);
-      border-inline-start: var(--focus-w) solid var(--jade-600);
-    }
-
-    /* ---- Fenêtre d'application ---- */
-    .app-window {
-      overflow: hidden;
-      background: var(--bg);
-      border: var(--border-w) solid var(--line);
-      border-radius: var(--radius-xl);
-      box-shadow: var(--shadow-2);
-    }
-
-    .app-window__bar {
-      display: flex;
-      align-items: center;
-      gap: var(--sp-4);
-      padding: var(--sp-3) var(--sp-4);
-      background: var(--surface);
-      border-block-end: var(--border-w) solid var(--line);
-    }
-
-    .app-window__dots {
-      display: inline-flex;
-      gap: var(--sp-2);
-
-      & span {
-        inline-size: var(--sp-3);
-        block-size: var(--sp-3);
-        border-radius: var(--radius-round);
-        background: var(--line);
-      }
-    }
-
-    .app-window__title {
-      font-size: var(--fs-xs);
-      font-weight: var(--fw-semibold);
-      color: var(--color-text-2);
-    }
-
-    /* Le FlowLine devient le contenu de la fenêtre : pas de second cadre. */
-    .app-window :global(.flow) {
-      border: 0;
-      border-radius: 0;
-      box-shadow: none;
-
-      /* Mobile : nœuds plus petits pour une fenêtre plus compacte */
-      @media (max-width: 767px) {
-        --node: var(--sp-8);
-
-        padding: var(--sp-4);
-      }
-    }
-
-    .app-log {
-      display: grid;
-      gap: var(--sp-3);
-      padding: var(--sp-4) var(--sp-4) var(--sp-6);
-      border-block-start: var(--border-w) solid var(--line);
-
-      @media (min-width: 768px) {
-        padding-inline: var(--sp-6);
-      }
-    }
-
-    .app-log__head {
+    .hero__actions {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--sp-2);
-      align-items: center;
-      justify-content: space-between;
+      justify-content: center;
+      gap: var(--sp-3) var(--sp-4);
+      inline-size: 100%;
+
+      @media (max-width: 639px) {
+        flex-direction: column;
+        align-items: stretch;
+        max-inline-size: 24rem;
+      }
     }
 
-    .app-log__label {
-      font-size: var(--fs-eyebrow);
+    .hero :global(.hero__cta) {
+      border-radius: var(--radius-round);
+      padding-inline: var(--sp-8);
+      background: var(--jade-700);
+      border-color: color-mix(in srgb, var(--jade-400) 40%, transparent);
+      box-shadow: var(--glow-cta);
+      color: var(--white);
+
+      &:hover {
+        background: var(--jade-900);
+      }
+
+      &:focus-visible {
+        outline-color: var(--jade-400);
+        outline-offset: var(--sp-1);
+      }
+    }
+
+    .hero :global(.hero__cta--ghost) {
+      background: color-mix(in srgb, var(--cosmos-900) 70%, transparent);
+      border-color: var(--color-on-dark-line);
+      backdrop-filter: blur(var(--blur-glass));
+      box-shadow: var(--shadow-dark);
+
+      &:hover {
+        background: var(--cosmos-800);
+      }
+    }
+
+    .hero__proof {
+      font-size: var(--fs-sm);
+      color: var(--on-dark-2);
+    }
+
+    /* ---------- Orbite des outils ---------- */
+    .hero__orbit {
+      position: relative;
+      z-index: 1;
+
+      @media (min-width: 1024px) {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+    }
+
+    .hero__orbit-label {
+      margin-block-end: var(--sp-4);
+      text-align: center;
+      font-size: var(--fs-xs);
       font-weight: var(--fw-semibold);
       letter-spacing: var(--tracking-eyebrow);
       text-transform: uppercase;
-      color: var(--color-text-2);
+      color: var(--on-dark-2);
+
+      @media (min-width: 1024px) {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
     }
 
-    .app-log__fictive {
-      padding: 0 var(--sp-2);
-      border: var(--border-w) solid var(--line);
+    .hero__tools {
+      list-style: none;
+      margin: 0 auto;
+      padding: 0 var(--gutter);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--sp-4) var(--sp-3);
+      max-inline-size: 20rem;
+
+      @media (min-width: 1024px) {
+        position: absolute;
+        inset: 0;
+        max-inline-size: none;
+        padding: 0;
+        translate: calc(var(--mx) * var(--parallax-orbs)) calc(var(--my) * var(--parallax-orbs));
+      }
+    }
+
+    .hero__tool {
+      --size-now: var(--orb-sm);
+
+      @media (min-width: 1024px) {
+        --size-now: var(--size);
+
+        position: absolute;
+        inset-block-start: var(--top);
+        inset-inline-start: var(--left);
+        inset-inline-end: var(--right);
+        pointer-events: auto;
+      }
+    }
+
+    .orb {
+      position: relative;
+      display: block;
+      inline-size: var(--size-now);
+      block-size: var(--size-now);
+      padding: 0;
+      border: 0;
       border-radius: var(--radius-round);
-      font-size: var(--fs-xs);
-      color: var(--color-text-2);
+      background: none;
+      color: var(--white);
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: var(--focus-w) solid var(--jade-400);
+        outline-offset: var(--sp-1);
+      }
+
+      &:hover .orb__halo,
+      &[aria-expanded="true"] .orb__halo {
+        opacity: 1;
+      }
+
+      &[aria-expanded="true"] .orb__body {
+        border-color: var(--white);
+      }
     }
 
-    .app-log__list {
+    .orb__halo {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-round);
+      background: var(--orb);
+      filter: blur(var(--blur-halo));
+      opacity: .7;
+      transition: opacity var(--dur-base) var(--ease-out);
+    }
+
+    .orb__body {
+      position: relative;
       display: grid;
+      place-items: center;
+      inline-size: 100%;
+      block-size: 100%;
+      overflow: hidden;
+      border: calc(var(--border-w) * 1.5) solid color-mix(in srgb, var(--orb) 45%, var(--white));
+      border-radius: var(--radius-round);
+      background:
+        var(--orb-sheen),
+        radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--orb) 75%, var(--white)) 0%, var(--orb) 38%, color-mix(in srgb, var(--orb) 35%, var(--cosmos-950)) 80%, var(--cosmos-950) 100%);
+      box-shadow: var(--orb-inset), 0 0 var(--blur-halo) color-mix(in srgb, var(--orb) 70%, transparent);
+      backdrop-filter: blur(var(--blur-glass));
+
+      /* Reflet spéculaire en haut à gauche */
+      &::before {
+        content: "";
+        position: absolute;
+        inset-block-start: 5%;
+        inset-inline: 14%;
+        block-size: 34%;
+        border-radius: var(--radius-round);
+        background: linear-gradient(to bottom, color-mix(in srgb, var(--white) 45%, transparent), transparent);
+      }
+
+      & svg {
+        position: relative;
+        inline-size: var(--glyph);
+        block-size: var(--glyph);
+        fill: var(--white);
+        filter: drop-shadow(0 2px var(--sp-1) color-mix(in srgb, var(--cosmos-950) 60%, transparent));
+      }
+    }
+
+    .orb__word {
+      position: relative;
+      font-family: var(--font-display);
+      font-weight: var(--fw-bold);
+      font-size: var(--fs-xs);
+      letter-spacing: var(--tracking-logo);
+      color: var(--white);
+    }
+
+    /* ---------- Fenêtre d'information (popover) ---------- */
+    .tool-pop {
+      inline-size: min(var(--popover-w), calc(100vw - var(--sp-8)));
+      padding: var(--sp-4);
+      border: var(--border-w) solid var(--color-on-dark-line);
+      border-radius: var(--radius-lg);
+      background: color-mix(in srgb, var(--cosmos-900) 94%, transparent);
+      backdrop-filter: blur(var(--blur-halo));
+      box-shadow: var(--shadow-dark);
+      color: var(--white);
+      text-align: start;
+
+      &.is-placed {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+      }
+    }
+
+    .tool-pop__head {
+      display: flex;
+      align-items: center;
       gap: var(--sp-2);
+      padding-block-end: var(--sp-2);
+      border-block-end: var(--border-w) solid var(--color-on-dark-line);
+    }
+
+    .tool-pop__dot {
+      inline-size: var(--sp-3);
+      block-size: var(--sp-3);
+      border-radius: var(--radius-round);
+      background: var(--orb);
+      box-shadow: 0 0 var(--sp-2) var(--orb);
+    }
+
+    .tool-pop__name {
+      flex: 1;
+      font-family: var(--font-display);
+      font-weight: var(--fw-semibold);
+    }
+
+    .tool-pop__close {
+      display: grid;
+      place-items: center;
+      inline-size: var(--sp-8);
+      block-size: var(--sp-8);
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-round);
+      background: transparent;
+      color: var(--on-dark-2);
+      cursor: pointer;
+
+      &:hover {
+        color: var(--white);
+        background: var(--color-on-dark-line);
+      }
+
+      & .icon {
+        inline-size: var(--icon-sm);
+        block-size: var(--icon-sm);
+      }
+    }
+
+    .tool-pop__kicker {
+      margin-block-start: var(--sp-3);
+      font-size: var(--fs-xs);
+      font-weight: var(--fw-semibold);
+      letter-spacing: var(--tracking-eyebrow);
+      text-transform: uppercase;
+      color: var(--jade-400);
+    }
+
+    .tool-pop__text {
+      margin-block: var(--sp-1) var(--sp-3);
       font-size: var(--fs-sm);
-      line-height: var(--lh-snug);
+      color: var(--on-dark-2);
+    }
 
-      & li {
-        display: grid;
-        grid-template-columns: auto 1fr;
-        gap: var(--sp-3);
-        align-items: baseline;
+    .tool-pop__link {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-1);
+      min-block-size: var(--target-min);
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-semibold);
+      color: var(--jade-400);
+      text-decoration: none;
+
+      &:hover {
+        color: var(--white);
       }
 
-      & time {
-        font-variant-numeric: tabular-nums;
-        font-weight: var(--fw-semibold);
-        color: var(--jade-900);
+      & .icon {
+        inline-size: var(--icon-sm);
+        block-size: var(--icon-sm);
+      }
+    }
+
+    :is(.tool-pop__close, .tool-pop__link):focus-visible {
+      outline: var(--focus-w) solid var(--jade-400);
+      outline-offset: var(--focus-offset);
+    }
+
+    /* ---------- Pied du hero ---------- */
+    .hero__foot {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-2) var(--sp-4);
+      align-items: center;
+      justify-content: space-between;
+      margin-block-start: var(--sp-4);
+
+      @media (min-width: 1024px) {
+        flex-direction: column-reverse;
+        align-items: start;
+        justify-content: start;
+      }
+    }
+
+    .hero__tm {
+      font-size: var(--fs-2xs);
+      color: var(--on-dark-2);
+    }
+
+    .hero__pause {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-2);
+      min-block-size: var(--sp-8);
+      padding-inline: var(--sp-3);
+      border: var(--border-w) solid color-mix(in srgb, var(--jade-400) 40%, transparent);
+      border-radius: var(--radius-round);
+      background: color-mix(in srgb, var(--cosmos-900) 70%, transparent);
+      color: var(--on-dark-2);
+      font-size: var(--fs-xs);
+      font-weight: var(--fw-semibold);
+      cursor: pointer;
+
+      &:hover {
+        color: var(--white);
       }
 
-      & span {
-        color: var(--color-text);
+      &:focus-visible {
+        outline: var(--focus-w) solid var(--jade-400);
+        outline-offset: var(--focus-offset);
       }
+
+      & .icon {
+        inline-size: var(--sp-4);
+        block-size: var(--sp-4);
+      }
+    }
+
+    .hero__play-icon,
+    :global(html[data-motion="paused"]) .hero__pause-icon {
+      display: none;
+    }
+
+    :global(html[data-motion="paused"]) .hero__play-icon {
+      display: inline-flex;
     }
   }
 
   @layer motion {
-    /* Le journal suit la lecture du FlowLine (état final écrit par défaut). */
     @media (prefers-reduced-motion: no-preference) {
-      :global(html:not([data-motion="paused"])) .app-window:has(:global(.flow.is-playing)) .app-log__list li {
-        animation: log-in var(--dur-base) var(--ease-out) both;
-        animation-delay: calc(var(--i) * var(--dur-flow-step));
+      :global(html:not([data-motion="paused"])) .hero__tool .orb {
+        animation: orb-float var(--dur-float) ease-in-out infinite;
+        animation-delay: calc(var(--i) * var(--dur-float) / -11);
+      }
+
+      :global(html:not([data-motion="paused"])) .hero__star.is-twinkle {
+        animation: star-twinkle var(--dur-twinkle) ease-in-out infinite;
+        animation-delay: calc(var(--i) * var(--dur-twinkle) / -8);
+      }
+
+      :global(html:not([data-motion="paused"])) .hero.is-beam .hz-beam {
+        animation: beam-run var(--dur-float) linear infinite;
+      }
+
+      .hero__stars,
+      .hero__horizon,
+      .hero__tools {
+        transition: translate var(--dur-slow) var(--ease-out);
       }
     }
 
-    @keyframes log-in {
-      from {
-        opacity: 0;
+    @keyframes orb-float {
+      0%,
+      100% {
+        transform: translateY(0);
       }
 
-      to {
+      50% {
+        transform: translateY(calc(-1 * var(--float-shift)));
+      }
+    }
+
+    @keyframes star-twinkle {
+      0%,
+      100% {
         opacity: 1;
+      }
+
+      50% {
+        opacity: .3;
+      }
+    }
+
+    @keyframes beam-run {
+      to {
+        stroke-dashoffset: -100;
       }
     }
   }
 </style>
+
+<script>
+  const hero = document.querySelector<HTMLElement>('[data-hero-orbit]');
+  if (hero) {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const paused = () => document.documentElement.dataset.motion === 'paused';
+
+    // Parallaxe au pointeur (jamais au défilement) : décor et sphères seulement, pas le texte.
+    let frame = 0;
+    hero.addEventListener('pointermove', (e) => {
+      if (reduce.matches || !fine.matches || paused()) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const r = hero.getBoundingClientRect();
+        hero.style.setProperty('--mx', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+        hero.style.setProperty('--my', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+      });
+    });
+    hero.addEventListener('pointerleave', () => {
+      hero.style.setProperty('--mx', '0');
+      hero.style.setProperty('--my', '0');
+    });
+
+    // Fenêtres d'information : placées près de la sphère; faisceau sur l'orbite tant qu'une est ouverte.
+    const GAP = 12;
+    for (const pop of hero.querySelectorAll<HTMLElement>('.tool-pop')) {
+      const orb = hero.querySelector<HTMLElement>(`[popovertarget="${pop.id}"].orb`);
+      pop.addEventListener('toggle', (e) => {
+        const open = (e as ToggleEvent).newState === 'open';
+        hero.classList.toggle('is-beam', open || hero.querySelector('.tool-pop:popover-open') !== null);
+        if (!open || !orb) return;
+        const o = orb.getBoundingClientRect();
+        pop.classList.add('is-placed');
+        const w = pop.offsetWidth;
+        const h = pop.offsetHeight;
+        const vw = document.documentElement.clientWidth;
+        let left = o.right + GAP;
+        let top = o.top;
+        if (left + w > vw - GAP) left = o.left - GAP - w;
+        if (left < GAP) {
+          // Pas de place à côté : sous la sphère, centré et borné à l'écran.
+          left = Math.min(Math.max(o.left + o.width / 2 - w / 2, GAP), vw - w - GAP);
+          top = o.bottom + GAP;
+        }
+        if (top + h > window.innerHeight - GAP) top = Math.max(GAP, o.top - h - GAP);
+        pop.style.left = `${Math.round(left)}px`;
+        pop.style.top = `${Math.round(top)}px`;
+      });
+    }
+  }
+</script>

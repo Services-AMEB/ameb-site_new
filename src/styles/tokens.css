@@ -30,6 +30,26 @@
     --amber-700: #8A5A00; /* texte d'étiquette « à surveiller » (démos; 5,2:1 sur --amber-100) */
     --amber-100: #FBF0D9;
 
+    /* Hero « orbite d'intégrations » (ADR-013) */
+    --cosmos-950: #01070A; /* fond profond du hero (blanc : 20:1) */
+    --cosmos-900: #041318;
+    --cosmos-800: #072229;
+    --horizon-300: #7DE3D3; /* liseré lumineux de l'horizon (décoratif) */
+    --horizon-500: #2BB8A3;
+    --star: #E8FFF8;
+    --brand-gmail: #EA4335;
+    --brand-microsoft: #0078D4;
+    --brand-teams: #5B5FC7;
+    --brand-slack: #611F69;
+    --brand-hubspot: #FF7A59;
+    --brand-zoho: #E42527;
+    --brand-shopify: #5E8E3E;
+    --brand-zapier: #FF4F00;
+    --brand-n8n: #EA4B71;
+    --brand-rewst: #0E8C83;
+    --brand-quickbooks: #2CA01C;
+    --brand-sheets: #1E8E3E;
+
     /* Sémantique */
     --color-text: var(--slate-800);
     --color-text-2: var(--slate-700);
@@ -105,6 +125,11 @@
     --shadow-1: 0 1px 2px rgb(16 32 28 / .06), 0 8px 24px rgb(16 32 28 / .06);
     --shadow-2: 0 2px 4px rgb(16 32 28 / .06), 0 24px 56px rgb(16 32 28 / .14);
     --shadow-dark: 0 24px 64px rgb(0 0 0 / .35);
+    --orb-inset: inset 0 3px 6px rgb(255 255 255 / .45), inset 0 -3px 8px rgb(0 0 0 / .6);
+    --orb-sheen: radial-gradient(circle at 35% 25%, rgb(255 255 255 / .3) 0%, transparent 40%);
+    --glow-cta: 0 0 32px rgb(27 142 107 / .55);
+    --blur-glass: 12px;
+    --blur-halo: 24px;
     --border-w: 1px;
     --stroke-icon: 1.75px;
     --focus-w: 2px;
@@ -116,6 +141,13 @@
     --icon-sm: 20px;
     --icon-md: 24px;
     --icon-lg: 32px;
+    --orb-lg: 76px;
+    --orb-md: 68px;
+    --orb-sm: 56px;
+    --star-sm: 2px;
+    --star-md: 3px;
+    --hero-min: 820px;
+    --popover-w: 288px;
     --header-h: 64px;
     --scroll-pad: 80px;
 
@@ -128,6 +160,12 @@
     --dur-flow: 4s;
     --dur-flow-step: 1s;
     --dur-loop: 2.4s;
+    --dur-float: 6s;
+    --dur-twinkle: 3.2s;
+    --float-shift: 6px;
+    --parallax-stars: -16px;
+    --parallax-arc: 14px;
+    --parallax-orbs: 22px;
     --dur-timeline: 1ms; /* Firefox : durée non nulle requise avec animation-timeline */
     --ease-out: cubic-bezier(.2, 0, 0, 1);
     --reveal-shift: 16px;

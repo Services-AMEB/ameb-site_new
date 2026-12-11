@@ -12,7 +12,7 @@ Travaille par petites tâches : une branche + une PR par tâche, CI verte avant 
 
 ## 1. Règles absolues
 
-1. N'écris **jamais** le mot « Zoho », aucun nom de produit de cet éditeur, ni aucun nom de client, nulle part dans `src/`, `public/` ou le contenu. Un script de CI l'interdit.
+1. N'écris **jamais** le mot « Zoho », aucun nom de produit de cet éditeur, ni aucun nom de client, nulle part dans `src/`, `public/` ou le contenu. Un script de CI l'interdit. *(Modifié par ADR-013 : « Zoho » est permis comme un outil parmi d'autres dans l'orbite du hero; ses produits restent interdits.)*
 2. N'invente **aucun** chiffre de résultat client, de taux, de délai ou de prix : écris `[À CONFIRMER]`.
 3. Français québécois soigné : espaces insécables avant « : ; ? ! » et à l'intérieur des « guillemets »; nombres « 3 000 $ »; « courriel », « témoins », « infolettre », « prospect », « flux », « tableau de bord ». Vouvoiement partout. Titres en phrase (pas de majuscule à chaque mot). Aucun emoji.
 4. Chaque page FR a sa page EN équivalente (mêmes sections, mêmes H2 traduits). L'EN n'est jamais plus complet que le FR.

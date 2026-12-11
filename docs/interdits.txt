@@ -2,8 +2,6 @@
 # Une entrée par ligne, insensible à la casse, recherchée comme mot entier.
 # Préfixe « texte: » = expression régulière (drapeaux iu) appliquée aux textes seulement
 # (src/content, src/data, src/i18n) : formulations interdites, pas le code.
-# Le nom de l'éditeur est aussi bloqué par /zoho/i dans le script lui-même.
-zoho
 bigin
 # Concurrents (ne jamais nommer sur le site)
 nsisolution

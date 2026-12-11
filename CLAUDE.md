@@ -18,7 +18,7 @@ Référence : `docs/brief.md` (fait foi) et `docs/plan-implementation.md`. Déci
 - `npm run deploy:dev` / `npm run deploy` — Worker « ameb-site-dev » (noindex) / « ameb-site » (production)
 
 ## Règles absolues (brief §1)
-1. Jamais le nom de l'éditeur (voir `docs/interdits.txt`), aucun de ses produits, aucun nom de client ni de concurrent dans `src/` ou `public/`.
+1. Aucun nom de client ni de concurrent, aucun produit de l'éditeur principal (voir `docs/interdits.txt`) dans `src/` ou `public/`. Le nom « Zoho » est permis seulement comme un outil parmi d'autres (orbite du hero, ADR-013), jamais comme partenariat.
 2. Aucun chiffre inventé (résultat, taux, délai, prix) : `[À CONFIRMER]` / `[TO BE CONFIRMED]`, puis `npm run a-confirmer`.
 3. Français québécois, vouvoiement, titres en phrase, aucun emoji; les espaces insécables sont ajoutées par `src/lib/typo.ts` (jamais « : » en dur dans un gabarit : utiliser `colon(lang)` ou `t()`).
 4. Chaque page FR a son équivalent EN (mêmes sections, mêmes H2); l'EN n'est jamais plus complet.
