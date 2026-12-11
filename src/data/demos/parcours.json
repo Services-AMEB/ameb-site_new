@@ -1,0 +1,51 @@
+{
+  "journeys": [
+    {
+      "id": "bienvenue",
+      "trigger": { "fr": "Nouvel abonné à l’infolettre", "en": "New newsletter subscriber" },
+      "branchLabel": { "fr": "Alex ouvre le courriel de bienvenue", "en": "Alex opens the welcome email" },
+      "steps": [
+        { "icon": "shield-check", "when": { "fr": "Jour 0", "en": "Day 0" }, "title": { "fr": "Consentement vérifié", "en": "Consent verified" }, "detail": { "fr": "Case cochée par le contact; date et source enregistrées.", "en": "Box checked by the contact; date and source recorded." } },
+        { "icon": "mail", "when": { "fr": "Jour 0", "en": "Day 0" }, "title": { "fr": "Courriel de bienvenue", "en": "Welcome email" }, "detail": { "fr": "Personnalisé selon l’intérêt choisi à l’inscription.", "en": "Personalized to the interest chosen at sign-up." } },
+        { "icon": "timer", "when": { "fr": "Jour 0 à 2", "en": "Day 0 to 2" }, "title": { "fr": "Attente", "en": "Wait" }, "detail": { "fr": "On laisse au contact le temps de réagir.", "en": "The contact gets time to react." } },
+        { "icon": "git-merge", "branch": true, "title": { "fr": "A-t-il ouvert le courriel ?", "en": "Did they open the email?" }, "detail": { "fr": "La suite dépend du comportement réel du contact.", "en": "What happens next depends on what the contact actually does." } },
+        { "icon": "list-checks", "path": "yes", "when": { "fr": "Jour 2", "en": "Day 2" }, "title": { "fr": "Étiquette « intéressé » ajoutée", "en": "“Interested” tag added" }, "detail": { "fr": "Le contact entre dans le segment des prospects chauds.", "en": "The contact joins the warm leads segment." } },
+        { "icon": "mail", "path": "yes", "when": { "fr": "Jour 4", "en": "Day 4" }, "title": { "fr": "Courriel : étude de cas de son secteur", "en": "Email: a case study from their sector" }, "detail": { "fr": "Contenu choisi selon le secteur déclaré.", "en": "Content chosen from the declared sector." } },
+        { "icon": "users", "path": "yes", "when": { "fr": "Jour 5", "en": "Day 5" }, "title": { "fr": "Tâche créée pour les ventes", "en": "Task created for sales" }, "detail": { "fr": "Avec l’historique des ouvertures et des clics.", "en": "With the history of opens and clicks." } },
+        { "icon": "mail", "path": "no", "when": { "fr": "Jour 4", "en": "Day 4" }, "title": { "fr": "Relance avec un autre objet", "en": "Follow-up with a new subject line" }, "detail": { "fr": "Même contenu, nouvel angle.", "en": "Same content, new angle." } },
+        { "icon": "list-checks", "path": "no", "when": { "fr": "Jour 7", "en": "Day 7" }, "title": { "fr": "Segment « à réengager »", "en": "“Re-engage” segment" }, "detail": { "fr": "Fréquence d’envoi réduite pour ne pas lasser.", "en": "Lower sending frequency to avoid fatigue." } },
+        { "icon": "chart-column", "when": { "fr": "En continu", "en": "Ongoing" }, "title": { "fr": "Tableau de bord mis à jour", "en": "Dashboard updated" }, "detail": { "fr": "Ouvertures, clics et conversions visibles sans rapport manuel.", "en": "Opens, clicks and conversions visible without a manual report." } }
+      ]
+    },
+    {
+      "id": "evenement",
+      "trigger": { "fr": "Inscription à un événement", "en": "Event registration" },
+      "branchLabel": { "fr": "Alex ouvre le rappel", "en": "Alex opens the reminder" },
+      "steps": [
+        { "icon": "shield-check", "when": { "fr": "Inscription", "en": "Registration" }, "title": { "fr": "Consentement et préférences enregistrés", "en": "Consent and preferences recorded" }, "detail": { "fr": "Courriel, texto ou les deux, selon le choix du participant.", "en": "Email, text or both, as the attendee chose." } },
+        { "icon": "ticket", "when": { "fr": "Inscription", "en": "Registration" }, "title": { "fr": "Confirmation et billet", "en": "Confirmation and ticket" }, "detail": { "fr": "Facture jointe, ajout à l’agenda en un clic.", "en": "Invoice attached, one-click add to calendar." } },
+        { "icon": "mail", "when": { "fr": "Une semaine avant", "en": "One week before" }, "title": { "fr": "Rappel et programme", "en": "Reminder and program" }, "detail": { "fr": "Programme personnalisé selon les ateliers choisis.", "en": "Program personalized to the chosen workshops." } },
+        { "icon": "git-merge", "branch": true, "title": { "fr": "A-t-il ouvert le rappel ?", "en": "Did they open the reminder?" }, "detail": { "fr": "On adapte le canal à la réaction.", "en": "The channel adapts to the reaction." } },
+        { "icon": "map-pin", "path": "yes", "when": { "fr": "La veille", "en": "The day before" }, "title": { "fr": "Courriel : infos pratiques", "en": "Email: practical details" }, "detail": { "fr": "Plan d’accès, horaire et code d’accueil.", "en": "Directions, schedule and check-in code." } },
+        { "icon": "phone", "path": "no", "when": { "fr": "La veille", "en": "The day before" }, "title": { "fr": "Texto de rappel", "en": "Text reminder" }, "detail": { "fr": "Seulement si le participant l’a accepté.", "en": "Only if the attendee agreed to it." } },
+        { "icon": "clipboard-list", "when": { "fr": "Le lendemain", "en": "The day after" }, "title": { "fr": "Sondage de satisfaction", "en": "Satisfaction survey" }, "detail": { "fr": "Réponses reliées à la fiche du participant.", "en": "Answers linked to the attendee record." } },
+        { "icon": "chart-column", "when": { "fr": "En continu", "en": "Ongoing" }, "title": { "fr": "Bilan de l’événement", "en": "Event wrap-up" }, "detail": { "fr": "Inscriptions, présences et satisfaction dans un seul tableau de bord.", "en": "Registrations, attendance and satisfaction in a single dashboard." } }
+      ]
+    },
+    {
+      "id": "reactivation",
+      "trigger": { "fr": "Client inactif depuis plusieurs mois", "en": "Customer inactive for several months" },
+      "branchLabel": { "fr": "Alex clique dans le courriel", "en": "Alex clicks in the email" },
+      "steps": [
+        { "icon": "database", "when": { "fr": "Automatique", "en": "Automatic" }, "title": { "fr": "Segment « clients inactifs » mis à jour", "en": "“Inactive customers” segment updated" }, "detail": { "fr": "Calculé chaque nuit à partir de l’historique d’achats.", "en": "Computed nightly from purchase history." } },
+        { "icon": "shield-check", "when": { "fr": "Jour 0", "en": "Day 0" }, "title": { "fr": "Consentement vérifié", "en": "Consent verified" }, "detail": { "fr": "Les contacts sans consentement valide sont exclus.", "en": "Contacts without valid consent are excluded." } },
+        { "icon": "mail", "when": { "fr": "Jour 0", "en": "Day 0" }, "title": { "fr": "Courriel : nouveautés", "en": "Email: what’s new" }, "detail": { "fr": "Selon ce que le client achetait.", "en": "Based on what the customer used to buy." } },
+        { "icon": "git-merge", "branch": true, "title": { "fr": "A-t-il cliqué ?", "en": "Did they click?" }, "detail": { "fr": "Un clic signale un intérêt renouvelé.", "en": "A click signals renewed interest." } },
+        { "icon": "users", "path": "yes", "when": { "fr": "Jour 1", "en": "Day 1" }, "title": { "fr": "Alerte au responsable du compte", "en": "Alert to the account owner" }, "detail": { "fr": "Avec les pages consultées et l’historique.", "en": "With pages viewed and history." } },
+        { "icon": "calendar-check", "path": "yes", "when": { "fr": "Jour 2", "en": "Day 2" }, "title": { "fr": "Rendez-vous proposé", "en": "Meeting offered" }, "detail": { "fr": "Lien de prise de rendez-vous personnalisé.", "en": "Personalized booking link." } },
+        { "icon": "mail", "path": "no", "when": { "fr": "Jour 10", "en": "Day 10" }, "title": { "fr": "Préférences de communication", "en": "Communication preferences" }, "detail": { "fr": "Le client choisit ce qu’il veut recevoir, ou se désabonne.", "en": "The customer picks what they want to receive, or unsubscribes." } },
+        { "icon": "chart-column", "when": { "fr": "En continu", "en": "Ongoing" }, "title": { "fr": "Résultats de la campagne", "en": "Campaign results" }, "detail": { "fr": "Réactivations et désabonnements suivis dans le tableau de bord.", "en": "Reactivations and unsubscribes tracked in the dashboard." } }
+      ]
+    }
+  ]
+}

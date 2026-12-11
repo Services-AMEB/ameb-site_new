@@ -1,0 +1,269 @@
+{
+  "periods": {
+    "7": {
+      "unit": "day",
+      "bars": [
+        6,
+        8,
+        7,
+        9,
+        6,
+        3,
+        7
+      ],
+      "labels": {
+        "fr": [
+          "lun",
+          "mar",
+          "mer",
+          "jeu",
+          "ven",
+          "sam",
+          "dim"
+        ],
+        "en": [
+          "Mon",
+          "Tue",
+          "Wed",
+          "Thu",
+          "Fri",
+          "Sat",
+          "Sun"
+        ]
+      },
+      "kpis": {
+        "quotes": 12,
+        "overdue": 3,
+        "open": 5
+      }
+    },
+    "30": {
+      "unit": "day",
+      "bars": [
+        5,
+        7,
+        6,
+        8,
+        6,
+        2,
+        3,
+        7,
+        9,
+        8,
+        7,
+        6,
+        3,
+        2,
+        6,
+        8,
+        10,
+        9,
+        7,
+        2,
+        3,
+        7,
+        8,
+        9,
+        11,
+        8,
+        3,
+        2,
+        8,
+        9
+      ],
+      "labels": {
+        "fr": [
+          "J1",
+          "J2",
+          "J3",
+          "J4",
+          "J5",
+          "J6",
+          "J7",
+          "J8",
+          "J9",
+          "J10",
+          "J11",
+          "J12",
+          "J13",
+          "J14",
+          "J15",
+          "J16",
+          "J17",
+          "J18",
+          "J19",
+          "J20",
+          "J21",
+          "J22",
+          "J23",
+          "J24",
+          "J25",
+          "J26",
+          "J27",
+          "J28",
+          "J29",
+          "J30"
+        ],
+        "en": [
+          "D1",
+          "D2",
+          "D3",
+          "D4",
+          "D5",
+          "D6",
+          "D7",
+          "D8",
+          "D9",
+          "D10",
+          "D11",
+          "D12",
+          "D13",
+          "D14",
+          "D15",
+          "D16",
+          "D17",
+          "D18",
+          "D19",
+          "D20",
+          "D21",
+          "D22",
+          "D23",
+          "D24",
+          "D25",
+          "D26",
+          "D27",
+          "D28",
+          "D29",
+          "D30"
+        ]
+      },
+      "kpis": {
+        "quotes": 51,
+        "overdue": 4,
+        "open": 7
+      }
+    },
+    "90": {
+      "unit": "week",
+      "bars": [
+        38,
+        42,
+        45,
+        40,
+        47,
+        51,
+        44,
+        49,
+        53,
+        48,
+        55,
+        52,
+        57
+      ],
+      "labels": {
+        "fr": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "en": [
+          "W1",
+          "W2",
+          "W3",
+          "W4",
+          "W5",
+          "W6",
+          "W7",
+          "W8",
+          "W9",
+          "W10",
+          "W11",
+          "W12",
+          "W13"
+        ]
+      },
+      "kpis": {
+        "quotes": 148,
+        "overdue": 6,
+        "open": 9
+      }
+    }
+  },
+  "sources": [
+    {
+      "icon": "file-text",
+      "fr": "Formulaires web",
+      "en": "Web forms"
+    },
+    {
+      "icon": "users",
+      "fr": "CRM",
+      "en": "CRM"
+    },
+    {
+      "icon": "receipt",
+      "fr": "Facturation",
+      "en": "Billing"
+    },
+    {
+      "icon": "mail",
+      "fr": "Courriel",
+      "en": "Email"
+    },
+    {
+      "icon": "calendar-days",
+      "fr": "Agenda",
+      "en": "Calendar"
+    }
+  ],
+  "activity": [
+    {
+      "time": "09:42",
+      "fr": "Devis D-1042 accepté : projet créé automatiquement",
+      "en": "Quote D-1042 accepted: project created automatically"
+    },
+    {
+      "time": "09:31",
+      "fr": "Paiement reçu, facture F-2117 marquée payée",
+      "en": "Payment received, invoice F-2117 marked paid"
+    },
+    {
+      "time": "09:14",
+      "fr": "Demande web triée par IA : soutien, priorité urgente",
+      "en": "Web request triaged by AI: support, urgent priority"
+    },
+    {
+      "time": "08:57",
+      "fr": "Relance envoyée pour la facture F-2098",
+      "en": "Reminder sent for invoice F-2098"
+    }
+  ],
+  "incoming": [
+    {
+      "fr": "Nouvelle demande web triée par IA : devis",
+      "en": "New web request triaged by AI: quote"
+    },
+    {
+      "fr": "Nouveau courriel trié par IA : rendez-vous",
+      "en": "New email triaged by AI: appointment"
+    },
+    {
+      "fr": "Nouvelle inscription : fiche participant créée",
+      "en": "New registration: attendee record created"
+    },
+    {
+      "fr": "Nouvelle demande web triée par IA : facturation",
+      "en": "New web request triaged by AI: billing"
+    }
+  ]
+}

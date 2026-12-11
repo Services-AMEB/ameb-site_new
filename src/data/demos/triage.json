@@ -1,0 +1,131 @@
+{
+  "rules": {
+    "keywords": {
+      "devis": ["devis", "soumission", "estimation", "prix", "tarif", "combien", "cout", "budget", "proposition", "quote", "quotation", "pricing", "price", "cost", "proposal", "estimate"],
+      "facturation": ["facture", "factur", "paiement", "payer", "rembours", "credit", "en double", "deux fois", "solde", "invoice", "billing", "payment", "refund", "charged", "twice", "duplicate", "balance"],
+      "soutien": ["connect", "acces", "mot de passe", "erreur", "bogue", "bug", "ne fonctionne", "fonctionne plus", "panne", "bloque", "impossible", "plante", "login", "log in", "password", "error", "not working", "broken", "down", "crash", "locked", "access"],
+      "rendez-vous": ["rendez-vous", "rdv", "rencontre", "disponibilit", "reporter", "deplacer", "annuler", "horaire", "appointment", "meeting", "reschedule", "availability", "book a", "cancel"],
+      "inscription": ["inscri", "billet", "congres", "conference", "colloque", "evenement", "participant", "places", "register", "registration", "ticket", "event", "attendee", "seats"]
+    },
+    "urgent": ["urgent", "rapidement", "au plus vite", "des que possible", "aujourd'hui", "ce matin", "demain", "impossible", "bloque", "en panne", "asap", "right away", "today", "this morning", "tomorrow", "immediately", "blocked", "can't", "cannot"],
+    "low": ["quand vous aurez", "pas presse", "aucune urgence", "a titre informatif", "no rush", "whenever", "when you have time", "just curious", "fyi"]
+  },
+  "samples": [
+    {
+      "id": "devis",
+      "from": { "fr": "Julie T. · clinique (fictive)", "en": "Julie T. · clinic (fictional)" },
+      "subject": { "fr": "Automatiser nos rappels", "en": "Automating our reminders" },
+      "body": {
+        "fr": "Bonjour, nous aimerions recevoir un devis pour automatiser nos rappels de rendez-vous et nos suivis après visite. Pouvez-vous me rappeler avant vendredi ? Mon numéro : 514 555-0142.",
+        "en": "Hello, we would like a quote to automate our appointment reminders and post-visit follow-ups. Could you call me back before Friday? My number is 514 555-0142."
+      }
+    },
+    {
+      "id": "facturation",
+      "from": { "fr": "Marc L. · firme comptable (fictive)", "en": "Marc L. · accounting firm (fictional)" },
+      "subject": { "fr": "Facture reçue en double", "en": "Invoice received twice" },
+      "body": {
+        "fr": "Bonjour, nous avons reçu deux fois la facture n° F-2118 de 1 250 $. C’est urgent : notre fin de mois est demain. Pouvez-vous corriger et nous confirmer par courriel à compta@exemple.ca ?",
+        "en": "Hello, we received invoice no. F-2118 for $1,250 twice. It’s urgent: our month-end is tomorrow. Could you fix it and confirm by email at accounting@example.com?"
+      }
+    },
+    {
+      "id": "soutien",
+      "from": { "fr": "Sophie R. · association (fictive)", "en": "Sophie R. · association (fictional)" },
+      "subject": { "fr": "Accès bloqué au portail", "en": "Locked out of the portal" },
+      "body": {
+        "fr": "Depuis ce matin, impossible de me connecter au portail des membres : un message d’erreur s’affiche à chaque tentative. Notre équipe est bloquée.",
+        "en": "Since this morning I can’t log in to the member portal: an error message shows up on every attempt. Our team is blocked."
+      }
+    },
+    {
+      "id": "inscription",
+      "from": { "fr": "Karim B. · OBNL (fictif)", "en": "Karim B. · nonprofit (fictional)" },
+      "subject": { "fr": "Trois places au congrès", "en": "Three seats at the conference" },
+      "body": {
+        "fr": "Bonjour ! Est-ce encore possible d’inscrire trois personnes au congrès du 14 mai ? Aucune urgence, quand vous aurez un moment. Merci !",
+        "en": "Hi! Is it still possible to register three people for the May 14 conference? No rush, whenever you have a moment. Thanks!"
+      }
+    }
+  ],
+  "categories": {
+    "devis": {
+      "label": { "fr": "Demande de devis", "en": "Quote request" },
+      "team": { "fr": "Ventes", "en": "Sales" },
+      "summary": { "fr": "Un prospect souhaite une proposition et attend un retour.", "en": "A prospect wants a proposal and is waiting for a reply." },
+      "actions": {
+        "fr": ["Fiche prospect créée ou mise à jour dans le CRM", "Occasion ouverte dans le pipeline de ventes", "Tâche « Préparer le devis » assignée"],
+        "en": ["Lead record created or updated in the CRM", "Opportunity opened in the sales pipeline", "Task “Prepare the quote” assigned"]
+      },
+      "reply": {
+        "fr": "Bonjour,\n\nMerci pour votre demande. Nous préparons une proposition adaptée à votre situation et un membre de notre équipe vous contactera sous peu pour préciser vos besoins.\n\nBonne journée,",
+        "en": "Hello,\n\nThank you for your request. We are preparing a proposal tailored to your situation, and a member of our team will contact you shortly to clarify your needs.\n\nBest regards,"
+      }
+    },
+    "facturation": {
+      "label": { "fr": "Facturation", "en": "Billing" },
+      "team": { "fr": "Finances", "en": "Finance" },
+      "summary": { "fr": "Un client signale un problème de facture et demande une correction.", "en": "A client reports an invoice problem and asks for a correction." },
+      "actions": {
+        "fr": ["Facture retrouvée dans le système comptable", "Doublon signalé à l’équipe des finances", "Suivi programmé jusqu’à la confirmation"],
+        "en": ["Invoice located in the accounting system", "Duplicate flagged to the finance team", "Follow-up scheduled until confirmed"]
+      },
+      "reply": {
+        "fr": "Bonjour,\n\nMerci de nous l’avoir signalé. Notre équipe des finances vérifie la facture mentionnée et vous confirmera la correction par courriel.\n\nBonne journée,",
+        "en": "Hello,\n\nThank you for letting us know. Our finance team is checking the invoice you mentioned and will confirm the correction by email.\n\nBest regards,"
+      }
+    },
+    "soutien": {
+      "label": { "fr": "Soutien technique", "en": "Technical support" },
+      "team": { "fr": "Service client", "en": "Customer service" },
+      "summary": { "fr": "Un utilisateur ne peut plus accéder à un outil et son travail est bloqué.", "en": "A user can no longer access a tool and their work is blocked." },
+      "actions": {
+        "fr": ["Billet de soutien ouvert et lié au compte", "Articles de la base de connaissances suggérés", "Responsable de garde avisé"],
+        "en": ["Support ticket opened and linked to the account", "Knowledge base articles suggested", "On-call agent notified"]
+      },
+      "reply": {
+        "fr": "Bonjour,\n\nNous avons bien reçu votre signalement et un billet de soutien est ouvert. Un membre de notre équipe s’en occupe en priorité et vous tiendra au courant.\n\nBonne journée,",
+        "en": "Hello,\n\nWe received your report and a support ticket is open. A member of our team is handling it as a priority and will keep you posted.\n\nBest regards,"
+      }
+    },
+    "rendez-vous": {
+      "label": { "fr": "Rendez-vous", "en": "Appointment" },
+      "team": { "fr": "Accueil", "en": "Front desk" },
+      "summary": { "fr": "Une personne veut prendre, déplacer ou annuler un rendez-vous.", "en": "Someone wants to book, move or cancel an appointment." },
+      "actions": {
+        "fr": ["Disponibilités vérifiées dans l’agenda", "Lien de prise de rendez-vous préparé", "Rappel automatique programmé"],
+        "en": ["Availability checked in the calendar", "Booking link prepared", "Automatic reminder scheduled"]
+      },
+      "reply": {
+        "fr": "Bonjour,\n\nMerci pour votre message. Vous pouvez choisir le moment qui vous convient grâce au lien de prise de rendez-vous ci-dessous; vous recevrez un rappel automatique.\n\nBonne journée,",
+        "en": "Hello,\n\nThank you for your message. You can pick the time that suits you with the booking link below; you will receive an automatic reminder.\n\nBest regards,"
+      }
+    },
+    "inscription": {
+      "label": { "fr": "Inscription à un événement", "en": "Event registration" },
+      "team": { "fr": "Événements", "en": "Events" },
+      "summary": { "fr": "Un participant veut s’inscrire ou inscrire d’autres personnes à un événement.", "en": "An attendee wants to register themselves or others for an event." },
+      "actions": {
+        "fr": ["Places restantes vérifiées", "Lien d’inscription de groupe préparé", "Fiche participant créée ou mise à jour"],
+        "en": ["Remaining seats checked", "Group registration link prepared", "Attendee record created or updated"]
+      },
+      "reply": {
+        "fr": "Bonjour,\n\nMerci de votre intérêt ! Vous trouverez ci-dessous le lien pour inscrire votre groupe. Chaque personne recevra sa confirmation et ses rappels automatiquement.\n\nBonne journée,",
+        "en": "Hello,\n\nThank you for your interest! Below is the link to register your group. Each person will receive their confirmation and reminders automatically.\n\nBest regards,"
+      }
+    },
+    "autre": {
+      "label": { "fr": "À qualifier", "en": "To be qualified" },
+      "team": { "fr": "Boîte commune", "en": "Shared inbox" },
+      "summary": { "fr": "La demande ne correspond à aucune catégorie connue : une personne la qualifie.", "en": "The request matches no known category: a person qualifies it." },
+      "actions": {
+        "fr": ["Demande placée dans la file « À qualifier »", "Responsable de la boîte commune avisé"],
+        "en": ["Request placed in the “To be qualified” queue", "Shared inbox owner notified"]
+      },
+      "reply": {
+        "fr": "Bonjour,\n\nMerci pour votre message. Nous l’avons bien reçu et la bonne personne vous répondra rapidement.\n\nBonne journée,",
+        "en": "Hello,\n\nThank you for your message. We have received it and the right person will get back to you quickly.\n\nBest regards,"
+      }
+    }
+  }
+}

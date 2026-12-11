@@ -116,7 +116,12 @@ const base = { ...seo, h1: str(), lead: str() };
 const accueil = z.object({
   page: z.literal('accueil'),
   ...seo,
-  hero: z.object({ h1: str(), lead: str(), proof: str() }),
+  hero: z.object({
+    eyebrow: str(),
+    h1: str(),
+    lead: str(),
+    proof: str(),
+  }),
   pains: z.object({ h2: str(), items: z.array(z.object({ title: str(), text: str(), icon })).length(4) }),
   cost: z.object({ h2: str(), before: str(), after: str(), note: str(), link: str() }),
   automate: z.object({ h2: str(), lead: str() }),

@@ -1,0 +1,532 @@
+---
+/**
+ * Démo « Tri des demandes par IA » (simulation, ADR-012).
+ * Rendu serveur complet du premier exemple (lisible sans JS); le script reclasse
+ * localement avec src/lib/triage.ts. Aucun appel réseau, aucune donnée envoyée.
+ */
+import Icon from './Icon.astro';
+import '../styles/demos.css';
+import data from '../data/demos/triage.json';
+import { triage, type Category, type Extracted, type TriageRules } from '../lib/triage';
+import type { Lang } from '../i18n/routes';
+import { t } from '../i18n/ui';
+import { typo } from '../lib/typo';
+
+interface Props {
+  lang: Lang;
+  id?: string;
+}
+
+const { lang, id = 'dt' } = Astro.props;
+const rules = data.rules as TriageRules;
+const cats = data.categories as Record<Category, (typeof data.categories)['devis']>;
+const FIELDS = ['email', 'phone', 'amount', 'date', 'reference'] as const;
+
+const first = data.samples[0]!;
+const r0 = triage(first.body[lang], rules);
+const c0 = cats[r0.category];
+const extracted0 = FIELDS.filter((f) => r0.extracted[f]).map((f) => [t(lang, `triage.field.${f}`), r0.extracted[f] as string]);
+
+/** Chaînes déjà typographiées, transmises au script. */
+const payload = {
+  rules,
+  samples: Object.fromEntries(data.samples.map((s) => [s.id, s.body[lang]])),
+  categories: Object.fromEntries(
+    Object.entries(cats).map(([k, c]) => [
+      k,
+      {
+        label: typo(c.label[lang], lang),
+        team: typo(c.team[lang], lang),
+        summary: typo(c.summary[lang], lang),
+        actions: c.actions[lang].map((a) => typo(a, lang)),
+        reply: typo(c.reply[lang], lang),
+      },
+    ]),
+  ),
+  prio: { urgent: t(lang, 'triage.prio.urgent'), normal: t(lang, 'triage.prio.normal'), faible: t(lang, 'triage.prio.faible') },
+  fields: Object.fromEntries(FIELDS.map((f) => [f, t(lang, `triage.field.${f}`)])),
+  none: t(lang, 'triage.none'),
+  announce: t(lang, 'triage.announce'),
+  approved: t(lang, 'triage.approved'),
+};
+type Payload = typeof payload & { extracted?: Extracted };
+const json = JSON.stringify(payload satisfies Payload);
+---
+
+<div class="demo-window dt" data-triage data-lang={lang}>
+  <div class="demo-window__bar" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="dt__grid">
+    <div class="dt__inbox">
+      <fieldset class="dt__list">
+        <legend class="demo-label"><Icon name="inbox" />{t(lang, 'triage.inbox')}</legend>
+        <p class="dt__hint">{t(lang, 'triage.inboxHint')}</p>
+        {
+          data.samples.map((s, i) => (
+            <label class="dt__msg">
+              <input type="radio" name={`${id}-sample`} value={s.id} checked={i === 0} />
+              <span class="dt__msg-body">
+                <span class="dt__from">{typo(s.from[lang], lang)}</span>
+                <span class="dt__subject">{typo(s.subject[lang], lang)}</span>
+                <span class="dt__preview">{typo(s.body[lang], lang)}</span>
+              </span>
+            </label>
+          ))
+        }
+      </fieldset>
+      <form class="dt__custom" data-triage-form hidden>
+        <label for={`${id}-custom`}>{t(lang, 'triage.custom')}</label>
+        <textarea class="input" id={`${id}-custom`} name="text" rows="3" maxlength="600" aria-describedby={`${id}-custom-hint`}></textarea>
+        <p class="dt__hint" id={`${id}-custom-hint`}>{t(lang, 'triage.customHint')}</p>
+        <button type="submit" class="btn btn--secondary btn--sm"><Icon name="bot" />{t(lang, 'triage.analyze')}</button>
+      </form>
+    </div>
+
+    <div class="dt__panel">
+      <p class="demo-label">
+        <Icon name="bot" />{t(lang, 'triage.result')}
+        <span class="badge">{t(lang, 'demo.badge.sim')}</span>
+      </p>
+      <ol class="dt__steps" data-steps>
+        <li class="dt__step" style="--i: 0">
+          <span class="dt__k">{t(lang, 'triage.category')}</span>
+          <span class="dt__row">
+            <strong class="dt__cat" data-v="category">{typo(c0.label[lang], lang)}</strong>
+            <span class="prio" data-prio={r0.priority} data-v="priority">{t(lang, `triage.prio.${r0.priority}`)}</span>
+          </span>
+        </li>
+        <li class="dt__step" style="--i: 1">
+          <span class="dt__k">{t(lang, 'triage.summary')}</span>
+          <p data-v="summary">{typo(c0.summary[lang], lang)}</p>
+        </li>
+        <li class="dt__step" style="--i: 2">
+          <span class="dt__k">{t(lang, 'triage.extracted')}</span>
+          <dl class="dt__fields" data-v="extracted">
+            {
+              extracted0.length ? (
+                extracted0.map(([k, v]) => (
+                  <div>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))
+              ) : (
+                <div>
+                  <dt>{t(lang, 'triage.none')}</dt>
+                </div>
+              )
+            }
+          </dl>
+        </li>
+        <li class="dt__step" style="--i: 3">
+          <span class="dt__k">{t(lang, 'triage.routing')}</span>
+          <span class="dt__row"><Icon name="route" /><strong data-v="team">{typo(c0.team[lang], lang)}</strong></span>
+          <ul class="dt__actions" data-v="actions">
+            {c0.actions[lang].map((a) => <li><Icon name="check" /><span>{typo(a, lang)}</span></li>)}
+          </ul>
+        </li>
+        <li class="dt__step" style="--i: 4">
+          <span class="dt__k">{t(lang, 'triage.draft')}</span>
+          <p class="dt__reply" data-v="reply">{typo(c0.reply[lang], lang)}</p>
+          <div class="dt__approve">
+            <button type="button" class="btn btn--primary btn--sm" data-approve hidden><Icon name="check" />{t(lang, 'triage.approve')}</button>
+            <p class="dt__approved" data-approved hidden></p>
+          </div>
+        </li>
+      </ol>
+      <p class="dt__human"><Icon name="user-round" />{t(lang, 'triage.human')}</p>
+      <p class="visually-hidden" aria-live="polite" data-announce></p>
+    </div>
+  </div>
+  <script type="application/json" data-triage-data set:html={json} />
+</div>
+
+<style>
+  @layer components {
+    .dt__grid {
+      display: grid;
+      gap: var(--sp-6);
+      padding: var(--sp-6);
+
+      @media (min-width: 900px) {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      }
+    }
+
+    .dt__inbox {
+      display: grid;
+      gap: var(--sp-4);
+      align-content: start;
+    }
+
+    .dt__list {
+      display: grid;
+      gap: var(--sp-2);
+      border: 0;
+      padding: 0;
+      margin: 0;
+      min-inline-size: 0;
+    }
+
+    .dt__hint {
+      font-size: var(--fs-sm);
+      color: var(--color-text-2);
+    }
+
+    .dt__msg {
+      position: relative;
+      display: block;
+      padding: var(--sp-3) var(--sp-4);
+      border: var(--border-w) solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      cursor: pointer;
+
+      & input {
+        position: absolute;
+        opacity: 0;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        margin: 0;
+        cursor: pointer;
+      }
+
+      &:hover {
+        border-color: var(--jade-600);
+      }
+
+      &:has(input:checked) {
+        border-color: var(--jade-900);
+        background: var(--jade-050);
+        box-shadow: inset var(--sp-1) 0 0 var(--jade-900);
+      }
+
+      &:has(input:focus-visible) {
+        outline: var(--focus-w) solid var(--color-focus);
+        outline-offset: var(--focus-offset);
+      }
+    }
+
+    .dt__msg-body {
+      display: grid;
+      gap: var(--sp-1);
+      min-inline-size: 0;
+    }
+
+    .dt__from {
+      font-size: var(--fs-xs);
+      color: var(--color-text-2);
+    }
+
+    .dt__subject {
+      font-weight: var(--fw-semibold);
+    }
+
+    .dt__preview {
+      font-size: var(--fs-sm);
+      color: var(--color-text-2);
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+    }
+
+    .dt__custom {
+      display: grid;
+      gap: var(--sp-2);
+      justify-items: start;
+
+      & label {
+        font-weight: var(--fw-semibold);
+      }
+    }
+
+    .dt__panel {
+      display: grid;
+      gap: var(--sp-4);
+      align-content: start;
+      padding: var(--sp-4);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: var(--border-w) solid var(--line);
+
+      @media (min-width: 768px) {
+        padding: var(--sp-6);
+      }
+    }
+
+    .dt__steps {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: var(--sp-4);
+    }
+
+    .dt__step {
+      display: grid;
+      gap: var(--sp-2);
+      padding-block-end: var(--sp-4);
+      border-block-end: var(--border-w) solid var(--line);
+
+      &:last-child {
+        border: 0;
+        padding: 0;
+      }
+    }
+
+    .dt__k {
+      font-size: var(--fs-xs);
+      font-weight: var(--fw-semibold);
+      text-transform: uppercase;
+      letter-spacing: var(--tracking-eyebrow);
+      color: var(--color-text-2);
+    }
+
+    .dt__row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--sp-2) var(--sp-3);
+
+      & .icon {
+        color: var(--jade-600);
+      }
+    }
+
+    .dt__cat {
+      font-family: var(--font-display);
+      font-size: var(--fs-lg);
+    }
+
+    .dt__fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-2);
+      margin: 0;
+
+      & div {
+        display: inline-flex;
+        gap: var(--sp-2);
+        padding: var(--sp-1) var(--sp-3);
+        border-radius: var(--radius-sm);
+        background: var(--bg);
+        border: var(--border-w) solid var(--line);
+        font-size: var(--fs-sm);
+      }
+
+      & dt {
+        color: var(--color-text-2);
+      }
+
+      & dd {
+        margin: 0;
+        font-weight: var(--fw-semibold);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    .dt__actions {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: var(--sp-1);
+      font-size: var(--fs-sm);
+
+      & li {
+        display: flex;
+        gap: var(--sp-2);
+        align-items: start;
+      }
+
+      & .icon {
+        inline-size: var(--icon-sm);
+        block-size: var(--icon-sm);
+        color: var(--jade-600);
+      }
+    }
+
+    .dt__reply {
+      white-space: pre-line;
+      padding: var(--sp-4);
+      background: var(--bg);
+      border: var(--border-w) dashed var(--line);
+      border-radius: var(--radius-md);
+      font-size: var(--fs-sm);
+    }
+
+    .dt__approve {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-3);
+      align-items: center;
+    }
+
+    .dt__approved {
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-semibold);
+      color: var(--jade-900);
+    }
+
+    .dt__human {
+      display: flex;
+      gap: var(--sp-2);
+      align-items: start;
+      font-size: var(--fs-sm);
+      color: var(--color-text-2);
+    }
+  }
+
+  @layer motion {
+    @media (prefers-reduced-motion: no-preference) {
+      html:not([data-motion="paused"]) .dt.is-running .dt__step {
+        animation: dt-in var(--dur-slow) var(--ease-out) both;
+        animation-delay: calc(var(--dur-fast) * var(--i, 0));
+      }
+    }
+
+    @keyframes dt-in {
+      from {
+        opacity: 0;
+        transform: translateY(var(--error-shift));
+      }
+    }
+  }
+</style>
+
+<script>
+  import { triage, type Category, type Extracted, type Priority, type TriageRules } from '../lib/triage';
+
+  type Data = {
+    rules: TriageRules;
+    samples: Record<string, string>;
+    categories: Record<Category, { label: string; team: string; summary: string; actions: string[]; reply: string }>;
+    prio: Record<Priority, string>;
+    fields: Record<keyof Extracted, string>;
+    none: string;
+    announce: string;
+    approved: string;
+  };
+
+  const CHECK =
+    '<svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-triage]')) {
+    const raw = root.querySelector('[data-triage-data]')?.textContent;
+    if (!raw) continue;
+    const d = JSON.parse(raw) as Data;
+    const v = (k: string) => root.querySelector<HTMLElement>(`[data-v="${k}"]`);
+    const announce = root.querySelector<HTMLElement>('[data-announce]');
+    const approve = root.querySelector<HTMLButtonElement>('[data-approve]');
+    const approved = root.querySelector<HTMLElement>('[data-approved]');
+    const form = root.querySelector<HTMLFormElement>('[data-triage-form]');
+
+    const panel = root.querySelector<HTMLElement>('.dt__panel');
+    const reveal = () => {
+      // Sur mobile, le résultat est sous la boîte de réception : on l'amène à l'écran.
+      if (!panel) return;
+      const box = panel.getBoundingClientRect();
+      if (box.top > window.innerHeight * 0.8 || box.bottom < 0) {
+        const smooth = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+        panel.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
+      }
+    };
+
+    const render = (text: string) => {
+      const r = triage(text, d.rules);
+      const c = d.categories[r.category];
+      const set = (k: string, s: string) => {
+        const el = v(k);
+        if (el) el.textContent = s;
+      };
+      set('category', c.label);
+      set('priority', d.prio[r.priority]);
+      v('priority')?.setAttribute('data-prio', r.priority);
+      set('summary', c.summary);
+      set('team', c.team);
+      set('reply', c.reply);
+
+      const dl = v('extracted');
+      if (dl) {
+        dl.replaceChildren();
+        const entries = (Object.keys(d.fields) as (keyof Extracted)[]).filter((f) => r.extracted[f]);
+        if (!entries.length) {
+          const row = document.createElement('div');
+          const dt = document.createElement('dt');
+          dt.textContent = d.none;
+          row.append(dt);
+          dl.append(row);
+        }
+        for (const f of entries) {
+          const row = document.createElement('div');
+          const dt = document.createElement('dt');
+          const dd = document.createElement('dd');
+          dt.textContent = d.fields[f];
+          dd.textContent = r.extracted[f] ?? '';
+          row.append(dt, dd);
+          dl.append(row);
+        }
+      }
+
+      const ul = v('actions');
+      if (ul) {
+        ul.replaceChildren();
+        for (const a of c.actions) {
+          const li = document.createElement('li');
+          const span = document.createElement('span');
+          span.textContent = a;
+          li.innerHTML = CHECK;
+          li.append(span);
+          ul.append(li);
+        }
+      }
+
+      if (approve) {
+        approve.hidden = false;
+        approve.disabled = false;
+      }
+      if (approved) approved.hidden = true;
+      root.classList.remove('is-running');
+      void root.offsetWidth; // relance l'apparition des étapes
+      root.classList.add('is-running');
+      if (announce) announce.textContent = d.announce.replace('{category}', c.label).replace('{priority}', d.prio[r.priority].toLowerCase());
+    };
+
+    for (const radio of root.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
+      radio.addEventListener('change', () => {
+        const text = d.samples[radio.value];
+        if (radio.checked && text) {
+          render(text);
+          reveal();
+        }
+      });
+    }
+
+    if (form) {
+      form.hidden = false;
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = new FormData(form).get('text')?.toString().trim() ?? '';
+        if (!text) {
+          form.querySelector('textarea')?.focus();
+          return;
+        }
+        for (const radio of root.querySelectorAll<HTMLInputElement>('input[type="radio"]')) radio.checked = false;
+        render(text);
+        reveal();
+      });
+    }
+
+    if (approve) {
+      approve.hidden = false;
+      approve.addEventListener('click', () => {
+        approve.disabled = true;
+        if (approved) {
+          approved.textContent = d.approved;
+          approved.hidden = false;
+        }
+      });
+    }
+  }
+</script>

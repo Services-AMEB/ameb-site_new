@@ -18,7 +18,7 @@ Référence : `docs/brief.md` (fait foi) et `docs/plan-implementation.md`. Déci
 - `npm run deploy:dev` / `npm run deploy` — Worker « ameb-site-dev » (noindex) / « ameb-site » (production)
 
 ## Règles absolues (brief §1)
-1. Jamais le nom de l'éditeur (voir `docs/interdits.txt`), aucun de ses produits, aucun nom de client ni de concurrent dans `src/` ou `public/`.
+1. Aucun nom de client ni de concurrent, aucun produit de l'éditeur principal (voir `docs/interdits.txt`) dans `src/` ou `public/`. Le nom « Zoho » est permis seulement comme un outil parmi d'autres (orbite du hero, ADR-013), jamais comme partenariat.
 2. Aucun chiffre inventé (résultat, taux, délai, prix) : `[À CONFIRMER]` / `[TO BE CONFIRMED]`, puis `npm run a-confirmer`.
 3. Français québécois, vouvoiement, titres en phrase, aucun emoji; les espaces insécables sont ajoutées par `src/lib/typo.ts` (jamais « : » en dur dans un gabarit : utiliser `colon(lang)` ou `t()`).
 4. Chaque page FR a son équivalent EN (mêmes sections, mêmes H2); l'EN n'est jamais plus complet.
@@ -36,7 +36,7 @@ Référence : `docs/brief.md` (fait foi) et `docs/plan-implementation.md`. Déci
 - Textes : `src/content/<collection>/{fr,en}/<clé>.md` (même nom de fichier dans les deux langues, schémas zod dans `src/content.config.ts`); chaînes d'interface : `src/i18n/ui.ts`.
 - URL : `src/i18n/routes.ts` (table unique FR ↔ EN; ajouter une page = ajouter une clé).
 - Pages : `src/pages/**` (3 lignes) → vues `src/views/*View.astro` partagées par les deux langues.
-- Composants : `src/components/` (SectionSilo + SiloScene = concept A, FlowLine = B, BeforeAfter = C).
+- Composants : `src/components/` (SectionSilo + SiloScene = concept A, FlowLine = B, BeforeAfter = C; Demo* = démos simulées, données dans `src/data/demos/`, ADR-012 : jamais d’appel réseau, toujours « Simulation » / « Données fictives »).
 - API : `worker/index.ts` (Cloudflare Workers, `wrangler.jsonc`) ou `functions/api/contact.ts` (Pages) → `src/server/contact.ts` (Turnstile → zod → n8n signé HMAC).
 - Styles : `@layer reset, tokens, base, layout, components, utilities, motion`. Styles de composant : toujours dans `@layer components` ou `@layer motion`.
 

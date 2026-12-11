@@ -1,0 +1,544 @@
+---
+/**
+ * Démo « Tableau de bord » (données fictives, ADR-012).
+ * Sans JS : le choix de période fonctionne en CSS (:has), données lisibles en tableau.
+ * Avec JS : « Simuler une nouvelle demande » met à jour les chiffres et l'activité.
+ * Histogramme : une seule série, une couleur, pas de légende; vue tableau fournie.
+ */
+import Icon from './Icon.astro';
+import '../styles/demos.css';
+import data from '../data/demos/tableau.json';
+import type { IconName } from './icons/lucide';
+import type { Lang } from '../i18n/routes';
+import { t, type UiKey } from '../i18n/ui';
+import { typo } from '../lib/typo';
+
+interface Props {
+  lang: Lang;
+  id?: string;
+}
+
+const { lang, id = 'dd' } = Astro.props;
+const PERIODS = [
+  { key: '7', label: 'dash.p7' },
+  { key: '30', label: 'dash.p30' },
+  { key: '90', label: 'dash.p90' },
+] as const satisfies readonly { key: keyof typeof data.periods; label: UiKey }[];
+const nf = new Intl.NumberFormat(lang === 'fr' ? 'fr-CA' : 'en-CA');
+const periods = PERIODS.map((p) => {
+  const d = data.periods[p.key];
+  const max = Math.max(...d.bars);
+  const scale = Math.ceil(max / 5) * 5;
+  return {
+    ...p,
+    ...d,
+    scale,
+    requests: d.bars.reduce((a, b) => a + b, 0),
+    chartTitle: t(lang, d.unit === 'week' ? 'dash.chart.week' : 'dash.chart.day'),
+  };
+});
+const KPIS = [
+  { key: 'requests', label: 'dash.kpi.requests', icon: 'inbox' },
+  { key: 'quotes', label: 'dash.kpi.quotes', icon: 'file-text' },
+  { key: 'overdue', label: 'dash.kpi.overdue', icon: 'receipt' },
+  { key: 'open', label: 'dash.kpi.open', icon: 'life-buoy' },
+] as const;
+const value = (p: (typeof periods)[number], k: (typeof KPIS)[number]['key']) => (k === 'requests' ? p.requests : p.kpis[k]);
+const incoming = data.incoming.map((e) => typo(e[lang], lang));
+---
+
+<div class="demo-window dd" data-dashboard data-lang={lang}>
+  <div class="demo-window__bar" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="dd__body">
+    <div class="dd__head">
+      <p class="demo-label">
+        <Icon name="chart-column" />{t(lang, 'dash.title')}
+        <span class="badge">{t(lang, 'demo.badge.fictive')}</span>
+      </p>
+      <fieldset class="dd__period">
+        <legend class="visually-hidden">{t(lang, 'dash.period')}</legend>
+        <div class="demo-segmented">
+          {
+            periods.map((p, i) => (
+              <label>
+                <input type="radio" name={`${id}-period`} value={p.key} checked={i === 0} data-period />
+                {t(lang, p.label)}
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+    </div>
+
+    <ul class="dd__kpis" role="list">
+      {
+        KPIS.map((k) => (
+          <li class="dd__kpi">
+            <span class="dd__kpi-label">
+              <Icon name={k.icon} />
+              {t(lang, k.label)}
+            </span>
+            {periods.map((p) => (
+              <strong class="dd__kpi-value" data-p={p.key} data-kpi={k.key} data-n={value(p, k.key)}>
+                {nf.format(value(p, k.key))}
+              </strong>
+            ))}
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="dd__grid">
+      <div class="dd__panel">
+        {
+          periods.map((p) => (
+            <figure class="dd__chart" data-p={p.key}>
+              <figcaption class="dd__chart-title">{p.chartTitle}</figcaption>
+              <div class="dd__plot" aria-hidden="true">
+                <span class="dd__scale">{nf.format(p.scale)}</span>
+                <div class="dd__bars" style={`--n: ${p.bars.length}`}>
+                  {p.bars.map((v, i) => (
+                    <span
+                      class="dd__bar"
+                      style={`--v: ${v / p.scale}`}
+                      data-tip={`${p.labels[lang][i]} · ${nf.format(v)}`}
+                      data-last={i === p.bars.length - 1 ? '' : undefined}
+                    />
+                  ))}
+                </div>
+                <span class="dd__axis">
+                  <span>{p.labels[lang][0]}</span>
+                  <span>{p.labels[lang][p.labels[lang].length - 1]}</span>
+                </span>
+              </div>
+              <details class="dd__table">
+                <summary>{t(lang, 'dash.table')}</summary>
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t(lang, 'dash.colPeriod')}</th>
+                      <th scope="col">{t(lang, 'dash.colValue')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {p.bars.map((v, i) => (
+                      <tr>
+                        <th scope="row">{p.labels[lang][i]}</th>
+                        <td data-last-cell={i === p.bars.length - 1 ? '' : undefined}>{nf.format(v)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+            </figure>
+          ))
+        }
+      </div>
+
+      <div class="dd__panel dd__live">
+        <div class="dd__live-head">
+          <p class="demo-label"><span class="dd__pulse" aria-hidden="true"></span>{t(lang, 'dash.live')}</p>
+          <button type="button" class="btn btn--secondary btn--sm" data-simulate hidden><Icon name="inbox" />{t(lang, 'dash.simulate')}</button>
+        </div>
+        <ol class="dd__feed" data-feed>
+          {
+            data.activity.map((a) => (
+              <li>
+                <time>{a.time}</time>
+                <span>{typo(a[lang], lang)}</span>
+              </li>
+            ))
+          }
+        </ol>
+        <p class="visually-hidden" aria-live="polite" data-dash-announce></p>
+      </div>
+    </div>
+
+    <div class="dd__sources">
+      <p class="dd__sources-title">{t(lang, 'dash.sources')}</p>
+      <ul role="list">
+        {
+          data.sources.map((s) => (
+            <li>
+              <Icon name={s.icon as IconName} />
+              <span>{s[lang]}</span>
+              <span class="dd__synced">{t(lang, 'dash.synced')}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+  <template data-dash-strings data-now={t(lang, 'dash.now')} data-announce={t(lang, 'dash.announce')} data-incoming={JSON.stringify(incoming)}></template>
+</div>
+
+<style>
+  @layer components {
+    .dd__body {
+      display: grid;
+      gap: var(--sp-6);
+      padding: var(--sp-6);
+    }
+
+    .dd__head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-4);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .dd__period {
+      border: 0;
+      padding: 0;
+      margin: 0;
+      min-inline-size: 0;
+    }
+
+    /* Une seule période visible (fonctionne sans JS) */
+    .dd__kpi-value,
+    .dd__chart {
+      display: none;
+    }
+
+    .dd:has([data-period][value="7"]:checked) [data-p="7"],
+    .dd:has([data-period][value="30"]:checked) [data-p="30"],
+    .dd:has([data-period][value="90"]:checked) [data-p="90"] {
+      display: grid;
+    }
+
+    .dd__kpis {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--sp-3);
+
+      @media (min-width: 768px) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .dd__kpi {
+      display: grid;
+      gap: var(--sp-2);
+      padding: var(--sp-4);
+      border: var(--border-w) solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--grad-tile);
+      transition: border-color var(--dur-base) var(--ease-out);
+
+      &.is-updated {
+        border-color: var(--jade-600);
+      }
+    }
+
+    .dd__kpi-label {
+      display: flex;
+      gap: var(--sp-2);
+      align-items: center;
+      font-size: var(--fs-sm);
+      color: var(--color-text-2);
+
+      & .icon {
+        inline-size: var(--icon-sm);
+        block-size: var(--icon-sm);
+        color: var(--jade-600);
+      }
+    }
+
+    .dd__kpi-value {
+      font-family: var(--font-display);
+      font-size: var(--fs-2xl);
+      line-height: var(--lh-tight);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dd__grid {
+      display: grid;
+      gap: var(--sp-4);
+
+      @media (min-width: 900px) {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      }
+    }
+
+    .dd__panel {
+      padding: var(--sp-4);
+      border: var(--border-w) solid var(--line);
+      border-radius: var(--radius-lg);
+      min-inline-size: 0;
+    }
+
+    .dd__chart {
+      gap: var(--sp-3);
+      margin: 0;
+    }
+
+    .dd__chart-title {
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+    }
+
+    .dd__plot {
+      display: grid;
+      gap: var(--sp-1);
+    }
+
+    .dd__scale,
+    .dd__axis {
+      font-size: var(--fs-xs);
+      color: var(--color-text-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dd__axis {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .dd__bars {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+      gap: var(--focus-w);
+      align-items: end;
+      block-size: calc(var(--sp-32) + var(--sp-8));
+      border-block: var(--border-w) solid var(--line);
+      background: linear-gradient(var(--line), var(--line)) 0 50% / 100% var(--border-w) no-repeat;
+    }
+
+    .dd__bar {
+      position: relative;
+      block-size: calc(var(--v) * 100%);
+      min-block-size: var(--border-w);
+      background: var(--jade-600);
+      border-radius: var(--sp-1) var(--sp-1) 0 0;
+
+      &[data-last] {
+        background: var(--jade-900);
+      }
+
+      &::after {
+        content: attr(data-tip);
+        position: absolute;
+        inset-block-end: calc(100% + var(--sp-1));
+        inset-inline-start: 50%;
+        translate: -50% 0;
+        padding: var(--sp-1) var(--sp-2);
+        border-radius: var(--radius-sm);
+        background: var(--slate-800);
+        color: var(--white);
+        font-size: var(--fs-xs);
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      &:hover::after {
+        opacity: 1;
+      }
+    }
+
+    .dd__table {
+      font-size: var(--fs-sm);
+
+      & summary {
+        cursor: pointer;
+        color: var(--color-link);
+        font-weight: var(--fw-semibold);
+        min-block-size: var(--target-min);
+      }
+
+      & table {
+        margin-block-start: var(--sp-2);
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+
+      & th,
+      & td {
+        padding: var(--sp-1) var(--sp-3);
+        border-block-end: var(--border-w) solid var(--line);
+        text-align: start;
+      }
+    }
+
+    .dd__live {
+      display: grid;
+      gap: var(--sp-3);
+      align-content: start;
+    }
+
+    .dd__live-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-3);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .dd__pulse {
+      inline-size: var(--sp-2);
+      block-size: var(--sp-2);
+      border-radius: var(--radius-round);
+      background: var(--jade-600);
+      box-shadow: 0 0 0 var(--sp-1) var(--jade-100);
+    }
+
+    .dd__feed {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: var(--sp-2);
+      font-size: var(--fs-sm);
+
+      & li {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: var(--sp-3);
+        padding-block: var(--sp-2);
+        border-block-end: var(--border-w) solid var(--line);
+      }
+
+      & li:nth-child(n + 6) {
+        display: none;
+      }
+
+      & time {
+        color: var(--color-text-2);
+        font-variant-numeric: tabular-nums;
+      }
+
+      & li.is-new span {
+        font-weight: var(--fw-semibold);
+      }
+    }
+
+    .dd__sources {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-3);
+      align-items: center;
+
+      & ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--sp-2);
+      }
+
+      & li {
+        display: inline-flex;
+        gap: var(--sp-2);
+        align-items: center;
+        padding: var(--sp-1) var(--sp-3);
+        border: var(--border-w) solid var(--line);
+        border-radius: var(--radius-round);
+        font-size: var(--fs-sm);
+      }
+
+      & .icon {
+        inline-size: var(--icon-sm);
+        block-size: var(--icon-sm);
+        color: var(--slate-600);
+      }
+    }
+
+    .dd__sources-title {
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-semibold);
+    }
+
+    .dd__synced {
+      display: inline-flex;
+      gap: var(--sp-1);
+      align-items: center;
+      font-size: var(--fs-xs);
+      color: var(--jade-900);
+
+      &::before {
+        content: "";
+        inline-size: var(--sp-2);
+        block-size: var(--sp-2);
+        border-radius: var(--radius-round);
+        background: var(--jade-600);
+      }
+    }
+  }
+
+  @layer motion {
+    @media (prefers-reduced-motion: no-preference) {
+      html:not([data-motion="paused"]) .dd__bar {
+        transition: block-size var(--dur-slow) var(--ease-out);
+      }
+
+      html:not([data-motion="paused"]) .dd__feed li.is-new {
+        animation: dd-in var(--dur-slow) var(--ease-out) both;
+      }
+    }
+
+    @keyframes dd-in {
+      from {
+        opacity: 0;
+        transform: translateY(calc(-1 * var(--error-shift)));
+      }
+    }
+  }
+</style>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-dashboard]')) {
+    const btn = root.querySelector<HTMLButtonElement>('[data-simulate]');
+    const feed = root.querySelector<HTMLOListElement>('[data-feed]');
+    const announce = root.querySelector<HTMLElement>('[data-dash-announce]');
+    const s = root.querySelector<HTMLElement>('[data-dash-strings]')?.dataset ?? {};
+    const incoming = JSON.parse(s.incoming ?? '[]') as string[];
+    const nf = new Intl.NumberFormat(root.dataset.lang === 'en' ? 'en-CA' : 'fr-CA');
+    if (!btn || !feed) continue;
+    btn.hidden = false;
+    let n = 0;
+
+    btn.addEventListener('click', () => {
+      // Demandes reçues + 1 dans chaque période
+      for (const el of root.querySelectorAll<HTMLElement>('[data-kpi="requests"]')) {
+        const v = Number(el.dataset.n) + 1;
+        el.dataset.n = String(v);
+        el.textContent = nf.format(v);
+        el.closest('.dd__kpi')?.classList.add('is-updated');
+      }
+      // Dernière barre + 1 (et cellule du tableau)
+      for (const chart of root.querySelectorAll<HTMLElement>('.dd__chart')) {
+        const bar = chart.querySelector<HTMLElement>('[data-last]');
+        const cell = chart.querySelector<HTMLElement>('[data-last-cell]');
+        const scaleEl = chart.querySelector<HTMLElement>('.dd__scale');
+        if (!bar || !cell || !scaleEl) continue;
+        const v = Number(cell.textContent?.replace(/\D/g, '')) + 1;
+        const scale = Number(scaleEl.textContent?.replace(/\D/g, ''));
+        cell.textContent = nf.format(v);
+        bar.style.setProperty('--v', String(Math.min(v / scale, 1)));
+        bar.dataset.tip = `${bar.dataset.tip?.split(' · ')[0] ?? ''} · ${nf.format(v)}`;
+      }
+      // Activité en direct
+      const li = document.createElement('li');
+      li.className = 'is-new';
+      const time = document.createElement('time');
+      time.textContent = s.now ?? '';
+      const text = document.createElement('span');
+      text.textContent = incoming[n % incoming.length] ?? '';
+      li.append(time, text);
+      feed.prepend(li);
+      n += 1;
+      const visible = [...root.querySelectorAll<HTMLElement>('[data-kpi="requests"]')].find((el) => el.offsetParent !== null);
+      if (announce && s.announce) announce.textContent = s.announce.replace('{n}', visible?.textContent ?? '');
+      window.setTimeout(() => {
+        for (const k of root.querySelectorAll('.dd__kpi.is-updated')) k.classList.remove('is-updated');
+      }, 1200);
+    });
+  }
+</script>

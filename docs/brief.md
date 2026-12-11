@@ -12,7 +12,7 @@ Travaille par petites tâches : une branche + une PR par tâche, CI verte avant 
 
 ## 1. Règles absolues
 
-1. N'écris **jamais** le mot « Zoho », aucun nom de produit de cet éditeur, ni aucun nom de client, nulle part dans `src/`, `public/` ou le contenu. Un script de CI l'interdit.
+1. N'écris **jamais** le mot « Zoho », aucun nom de produit de cet éditeur, ni aucun nom de client, nulle part dans `src/`, `public/` ou le contenu. Un script de CI l'interdit. *(Modifié par ADR-013 : « Zoho » est permis comme un outil parmi d'autres dans l'orbite du hero; ses produits restent interdits.)*
 2. N'invente **aucun** chiffre de résultat client, de taux, de délai ou de prix : écris `[À CONFIRMER]`.
 3. Français québécois soigné : espaces insécables avant « : ; ? ! » et à l'intérieur des « guillemets »; nombres « 3 000 $ »; « courriel », « témoins », « infolettre », « prospect », « flux », « tableau de bord ». Vouvoiement partout. Titres en phrase (pas de majuscule à chaque mot). Aucun emoji.
 4. Chaque page FR a sa page EN équivalente (mêmes sections, mêmes H2 traduits). L'EN n'est jamais plus complet que le FR.
@@ -99,7 +99,7 @@ Travaille par petites tâches : une branche + une PR par tâche, CI verte avant 
 - Mot-symbole : « ameb » en Sora 600, approche −0,01 em, couleur `--jade-900` (blanc sur fond jade profond), suivi d'un **point rond** `--jade-600` de diamètre 0,34 × hauteur d'x, centré sur la hauteur d'x, espacé du « b » de 0,22 × hauteur d'x. Composant `Logo.astro` en SVG inline (`<a href="/" aria-label="ameb — accueil">`), variantes `tone="dark" | "light"`. Symbole seul (favicon, OG) : point jade dans un carré arrondi jade profond.
 - Une seule couleur d'action : jade. Tout élément cliquable est `--jade-900` ou `--jade-700`; rien d'autre n'est jade. Le jade profond en aplat est réservé au bandeau du diagnostic, au CTA final et au pied de page.
 - Contraste : texte courant ≥ 4,5:1 (donc `--slate-800`, `--slate-700`, `--jade-900`); `--jade-600` seulement pour les grands textes (≥ 24 px ou 18,66 px gras), icônes, contours, focus.
-- Visuels : schémas SVG de systèmes (ardoise = avant, jade = après), interfaces stylisées en HTML/CSS avec données fictives, portrait du fondateur `[À CONFIRMER]`. **Interdits** : photos de banque, 3D, dégradés maillés, grain, glassmorphism, logos grisés, carrousels automatiques, mot en police de code dans un titre.
+- Visuels : schémas SVG de systèmes (ardoise = avant, jade = après), interfaces stylisées en HTML/CSS avec données fictives, portrait du fondateur `[À CONFIRMER]`. **Interdits** : photos de banque, 3D, dégradés maillés, grain, glassmorphism, logos grisés, carrousels automatiques, mot en police de code dans un titre. *(Assoupli par ADR-012 : sections sombres, dégradés subtils à deux arrêts, grille bento et démos interactives simulées sont permis.)*
 - Grille : conteneur 1 200 px, 12 colonnes, gouttière 24 px; sections espacées de `--sp-24` (desktop) et `--sp-16` (mobile).
 - Typographie : H1 `--fs-h1` Sora 700 approche −0,02 em, max 3 lignes sur mobile; H2 2-2,25 rem Sora 600; corps `--fs-base` Inter 400 interligne 1,6, ligne ≤ 70 caractères; chiffres `font-variant-numeric: tabular-nums`.
 

@@ -1,0 +1,150 @@
+{
+  "tools": [
+    {
+      "id": "gmail",
+      "name": "Gmail",
+      "size": "lg",
+      "pos": {
+        "top": "14%",
+        "left": "9%"
+      },
+      "route": "services/ia-appliquee",
+      "fr": "Courriels entrants triés par IA, réponses préparées pour validation, pièces jointes classées au bon dossier.",
+      "en": "Incoming emails triaged by AI, replies drafted for approval, attachments filed in the right place."
+    },
+    {
+      "id": "microsoft",
+      "name": "Microsoft 365",
+      "size": "md",
+      "pos": {
+        "top": "40%",
+        "left": "3%"
+      },
+      "route": "services/tableaux-de-bord-donnees",
+      "fr": "Outlook, Excel et SharePoint reliés à vos autres outils : fini les fichiers copiés d’une version à l’autre.",
+      "en": "Outlook, Excel and SharePoint connected to your other tools: no more files copied from one version to the next."
+    },
+    {
+      "id": "hubspot",
+      "name": "HubSpot",
+      "size": "lg",
+      "pos": {
+        "top": "64%",
+        "left": "11%"
+      },
+      "route": "services/ventes-crm",
+      "fr": "Un CRM tenu à jour tout seul : formulaires, courriels et devis reliés à chaque fiche.",
+      "en": "A CRM that keeps itself up to date: forms, emails and quotes linked to every record."
+    },
+    {
+      "id": "teams",
+      "name": "Microsoft Teams",
+      "size": "md",
+      "pos": {
+        "top": "77%",
+        "left": "29%"
+      },
+      "route": "services/projets-collaboration",
+      "fr": "Les bonnes alertes dans le bon canal : nouvelle occasion, facture en retard, billet urgent.",
+      "en": "The right alerts in the right channel: new opportunity, overdue invoice, urgent ticket."
+    },
+    {
+      "id": "zapier",
+      "name": "Zapier",
+      "size": "md",
+      "pos": {
+        "top": "85%",
+        "left": "48%"
+      },
+      "route": "services",
+      "fr": "Des flux entre applications montés, documentés et surveillés, ou migrés quand vous dépassez l’outil.",
+      "en": "App-to-app workflows built, documented and monitored, or migrated when you outgrow the tool.",
+      "wide": true
+    },
+    {
+      "id": "slack",
+      "name": "Slack",
+      "size": "md",
+      "pos": {
+        "top": "78%",
+        "right": "20%"
+      },
+      "route": "services/projets-collaboration",
+      "fr": "Notifications et approbations directement dans vos canaux, sans changer d’outil.",
+      "en": "Notifications and approvals right in your channels, without switching tools."
+    },
+    {
+      "id": "shopify",
+      "name": "Shopify",
+      "size": "lg",
+      "pos": {
+        "top": "60%",
+        "right": "9%"
+      },
+      "route": "services/facturation-paiements",
+      "fr": "Commandes, inventaire et facturation synchronisés; suivis et demandes d’avis automatisés.",
+      "en": "Orders, inventory and billing in sync; follow-ups and review requests automated."
+    },
+    {
+      "id": "zoho",
+      "name": "Zoho",
+      "size": "md",
+      "pos": {
+        "top": "36%",
+        "right": "3%"
+      },
+      "route": "services/ventes-crm",
+      "fr": "CRM, facturation et service client configurés, puis reliés au reste de vos systèmes.",
+      "en": "CRM, billing and customer service set up, then connected to the rest of your systems.",
+      "wide": true
+    },
+    {
+      "id": "n8n",
+      "name": "n8n",
+      "size": "md",
+      "pos": {
+        "top": "12%",
+        "right": "11%"
+      },
+      "route": "services/ia-appliquee",
+      "fr": "Automatisations avancées et agents IA, auto-hébergeables pour garder la main sur vos données.",
+      "en": "Advanced automations and AI agents, self-hostable so you stay in control of your data."
+    },
+    {
+      "id": "rewst",
+      "name": "Rewst",
+      "size": "md",
+      "pos": {
+        "top": "84%",
+        "right": "5%"
+      },
+      "route": "services/automatisation-ti-msp",
+      "fr": "Pour les fournisseurs de TI gérées : billets récurrents résolus par script, documentation à jour.",
+      "en": "For managed IT providers: recurring tickets resolved by script, documentation kept current."
+    },
+    {
+      "id": "quickbooks",
+      "name": "QuickBooks",
+      "size": "sm",
+      "pos": {
+        "top": "5%",
+        "left": "27%"
+      },
+      "route": "services/facturation-paiements",
+      "fr": "Factures, paiements et rapprochements alimentés sans ressaisie.",
+      "en": "Invoices, payments and reconciliations fed without re-keying."
+    },
+    {
+      "id": "sheets",
+      "name": "Google Sheets",
+      "size": "sm",
+      "pos": {
+        "top": "4%",
+        "right": "28%"
+      },
+      "route": "services/tableaux-de-bord-donnees",
+      "fr": "Vos tableurs deviennent une source fiable, ou on vous aide à en sortir.",
+      "en": "Your spreadsheets become a reliable source, or we help you move past them."
+    }
+  ]
+}

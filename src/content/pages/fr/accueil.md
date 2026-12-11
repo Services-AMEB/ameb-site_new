@@ -3,6 +3,7 @@ page: "accueil"
 title: "Automatisation, IA et données pour PME du Québec"
 description: "On relie vos outils, on automatise ce qui se répète et on vous donne une vue claire en temps réel. Firme montréalaise au service des PME du Québec."
 hero:
+  eyebrow: "Automatisation · IA · Données · Marketing"
   h1: "Vos opérations, en pilote automatique."
   lead: "On relie vos outils, on automatise ce qui se répète et on vous donne une vue claire en temps réel, peu importe la plateforme."
   proof: "Fondée à Montréal · Expérience terrain en événementiel, TI gérées et cliniques"

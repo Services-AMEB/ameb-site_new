@@ -3,6 +3,7 @@ page: "accueil"
 title: "Automation, AI and data for Québec SMBs"
 description: "We connect your tools, automate what repeats and give you a clear, real-time view. A Montréal firm serving Québec SMBs."
 hero:
+  eyebrow: "Automation · AI · Data · Marketing"
   h1: "Your operations, on autopilot."
   lead: "We connect your tools, automate what repeats and give you a clear, real-time view, whatever the platform."
   proof: "Founded in Montréal · Hands-on experience in events, managed IT and clinics"

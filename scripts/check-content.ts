@@ -1,6 +1,6 @@
 /**
  * Garde-fou de contenu : échoue si src/ ou public/ contient
- * - le nom de l'éditeur (/zoho/i) ou un terme de docs/interdits.txt;
+ * - un terme de docs/interdits.txt (le nom « Zoho » est permis depuis l'ADR-013, ses produits non);
  * - un emoji (règle 3 du brief).
  * Usage : node scripts/check-content.ts
  */
@@ -13,7 +13,7 @@ const TEXT_EXT = new Set(['.astro', '.ts', '.js', '.mjs', '.md', '.mdx', '.json'
 const SKIP = new Set(['src/components/icons/lucide.ts', 'public/fonts/LICENSE-sora.txt', 'public/fonts/LICENSE-inter.txt']);
 
 type Rule = { label: string; re: RegExp; textOnly?: boolean };
-const rules: Rule[] = [{ label: 'zoho', re: /zoho/giu }];
+const rules: Rule[] = [];
 /** Fichiers de texte éditorial (où s'appliquent les formulations interdites). */
 const isText = (rel: string) => /^src\/(content|data|i18n)\//.test(rel);
 
