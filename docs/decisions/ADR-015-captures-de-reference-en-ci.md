@@ -8,4 +8,5 @@
 - Pa11y : axe classe « à vérifier » tout texte posé sur un dégradé (il ne peut pas en mesurer le contraste) et Pa11y en faisait une erreur. `levelCapWhenNeedsReview: "warning"` dans `.pa11yci.json`; les vraies violations restent des erreurs.
 - Contrepartie : `tests/unit/contrast.test.ts` calcule le contraste des jetons de texte sur le point le plus clair de chaque fond sombre (dégradés compris). Il a révélé un reflet trop clair sur les briques de la scène silo (3,66:1), corrigé à 4,65:1.
 - Décalage de mise en page : les trois polices du premier écran sont préchargées (CLS mesuré à 0 sur les 8 URL de Lighthouse CI, contre 0,045 sur l'accueil).
+- Lighthouse CI, enfin exécuté, a donné 75 en performance sur l'accueil : la scène silo s'animait hors écran pendant le chargement. Corrigé à la source (ADR-014), seuil de 95 inchangé.
 - Non retenu : tolérance plus large (masquerait de vraies régressions); conteneur Docker local identique à la CI (dépendance et étape de plus pour chaque poste).

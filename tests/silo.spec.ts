@@ -1,5 +1,5 @@
 /** Scène « Du silo au pilote automatique » (ADR-014) : lecture automatique, étapes au choix, sans JS. */
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const stage = '[data-silo-stage]';
@@ -10,7 +10,9 @@ test('silo : lecture automatique, les briques s’emboîtent toutes seules', asy
   // Avant d'arriver à la scène : étape 1 prête, rien ne défile hors écran.
   await expect(page.locator('#silo-step-1')).toBeChecked();
   await expect(silo).toHaveClass(/is-auto/);
+  await expect(silo).not.toHaveClass(/is-playing/);
   await page.locator(stage).scrollIntoViewIfNeeded();
+  await expect(silo).toHaveClass(/is-playing/);
   await expect(page.locator('#silo-step-2')).toBeChecked({ timeout: 8000 });
   await expect(page.locator('#silo-step-3')).toBeChecked({ timeout: 8000 });
   // Étape 3 : briques alignées (aucune rotation), liens tracés, source unique visible.
@@ -18,6 +20,33 @@ test('silo : lecture automatique, les briques s’emboîtent toutes seules', asy
   await expect(brick).toHaveCSS('rotate', /^(none|0deg)$/, { timeout: 4000 });
   await expect(page.locator('.silo-hub')).toHaveCSS('opacity', '1');
   await expect(page.locator('#silo-step-4')).toBeChecked({ timeout: 8000 });
+});
+
+/** Animations et transitions en cours dans la scène (hors animations liées au défilement). */
+const running = (page: Page) =>
+  page.evaluate(
+    () =>
+      document.getAnimations().filter((a) => {
+        const target = (a.effect as KeyframeEffect | null)?.target;
+        return a.timeline instanceof DocumentTimeline && a.playState === 'running' && !!target?.closest('[data-silo]');
+      }).length,
+  );
+
+test('silo : figée tant qu’elle est hors écran, animée une fois visible', async ({ page }) => {
+  await page.goto('/');
+  const silo = page.locator('[data-silo]');
+  // Au chargement, la scène est sous le hero : aucune transition ni boucle ne doit tourner dans le vide
+  // (elles occupaient le fil principal pendant l'affichage de la page : Lighthouse à 75 en CI).
+  await expect(silo).toHaveClass(/is-offscreen/);
+  await page.waitForTimeout(600);
+  expect(await running(page)).toBe(0);
+  await page.locator(stage).scrollIntoViewIfNeeded();
+  await expect(silo).not.toHaveClass(/is-offscreen/);
+  await expect.poll(() => running(page)).toBeGreaterThan(0);
+  // De retour en haut de page : tout s'arrête de nouveau.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(silo).toHaveClass(/is-offscreen/);
+  await expect.poll(() => running(page)).toBe(0);
 });
 
 test('silo : choisir une étape arrête la lecture, « Rejouer » la relance', async ({ page }) => {

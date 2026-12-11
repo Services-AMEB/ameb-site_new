@@ -14,7 +14,8 @@ Faire passer la CI au vert, sans retirer de vérification. Elle est en échec su
 - `tests/visual.spec.ts-snapshots/` : captures produites par la CI.
 - `.pa11yci.json` : `levelCapWhenNeedsReview`.
 - `tests/unit/contrast.test.ts` (nouveau) : contraste des jetons sur les fonds sombres et les dégradés.
-- `src/components/SectionSilo.astro` : reflet des briques emboîtées (contraste du texte blanc).
+- `src/components/SectionSilo.astro` : reflet des briques emboîtées (contraste du texte blanc); scène figée hors écran (performance au chargement).
+- `tests/silo.spec.ts` : test « figée tant qu'elle est hors écran, animée une fois visible ».
 - `src/layouts/Base.astro` : préchargement des polices du premier écran.
 - `docs/decisions/ADR-015-captures-de-reference-en-ci.md`, `CLAUDE.md`, `README.md`.
 
@@ -24,6 +25,7 @@ Faire passer la CI au vert, sans retirer de vérification. Elle est en échec su
 - Aucun test retiré ni seuil abaissé; la comparaison visuelle reste active en CI.
 - Pa11y CI : 66 pages sur 66; Lighthouse CI : ≥ 95 dans les quatre catégories, CLS ≤ 0,05 sur les 8 URL.
 - Texte blanc des briques emboîtées ≥ 4,5:1 au point le plus clair.
+- Aucune animation ni transition en cours dans la scène silo tant qu'elle est hors écran.
 
 ## Vérification
 ```bash

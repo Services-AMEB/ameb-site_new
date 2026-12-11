@@ -910,7 +910,11 @@ const BARS = [42, 60, 74, 96];
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      :global(html:not([data-motion="paused"])) .silo {
+      /*
+       * Hors écran (classe posée par le script), la scène ne bouge pas : ni transition ni boucle d'ambiance.
+       * Sinon elle s'animerait dans le vide pendant le chargement de la page (fil principal occupé, ADR-014).
+       */
+      :global(html:not([data-motion="paused"])) .silo:not(.is-offscreen) {
         /* Les briques s'emboîtent : ressort léger, départs décalés */
         & .silo-brick {
           transition:
@@ -969,7 +973,7 @@ const BARS = [42, 60, 74, 96];
       }
 
       /* Mouvements d'ambiance : dérive des silos, alertes, jetons qui circulent une fois relié */
-      :global(html:not([data-motion="paused"])) .silo:has(.silo__radio:is([value="1"], [value="2"]):checked) {
+      :global(html:not([data-motion="paused"])) .silo:not(.is-offscreen):has(.silo__radio:is([value="1"], [value="2"]):checked) {
         & .silo-brick__icon,
         & .silo-brick__name {
           animation: silo-drift var(--dur-drift) ease-in-out infinite alternate;
@@ -986,27 +990,27 @@ const BARS = [42, 60, 74, 96];
         }
       }
 
-      :global(html:not([data-motion="paused"])) .silo:has(.silo__radio[value="2"]:checked) .silo-tag {
+      :global(html:not([data-motion="paused"])) .silo:not(.is-offscreen):has(.silo__radio[value="2"]:checked) .silo-tag {
         animation: silo-shake var(--dur-loop) ease-in-out infinite;
       }
 
       @supports (offset-path: path("M0 0")) {
-        :global(html:not([data-motion="paused"])) .silo:has(.silo__radio[value="4"]:checked) .silo-tok {
+        :global(html:not([data-motion="paused"])) .silo:not(.is-offscreen):has(.silo__radio[value="4"]:checked) .silo-tok {
           animation: silo-flow var(--dur-loop) linear infinite;
           animation-delay: calc(var(--dur-snap) + var(--i) * var(--dur-loop) / 6);
         }
       }
 
-      :global(html:not([data-motion="paused"])) .silo:has(.silo__radio:is([value="3"], [value="4"]):checked) .silo-hub__core .icon {
+      :global(html:not([data-motion="paused"])) .silo:not(.is-offscreen):has(.silo__radio:is([value="3"], [value="4"]):checked) .silo-hub__core .icon {
         animation: silo-pulse var(--dur-loop) ease-in-out infinite;
       }
 
-      /* Lecture automatique : la barre de l'étape en cours se remplit */
-      :global(html:not([data-motion="paused"])) .silo.is-auto .silo__radio:checked + .silo__label + .silo__copy::after {
+      /* Lecture en cours (minuterie armée par le script) : la barre de l'étape se remplit pendant la même durée */
+      :global(html:not([data-motion="paused"])) .silo.is-playing .silo__radio:checked + .silo__label + .silo__copy::after {
         animation: silo-progress var(--dur-stage) linear both;
       }
 
-      :global(html:not([data-motion="paused"])) .silo.is-auto .silo__radio[value="4"]:checked + .silo__label + .silo__copy::after {
+      :global(html:not([data-motion="paused"])) .silo.is-playing .silo__radio[value="4"]:checked + .silo__label + .silo__copy::after {
         animation-duration: var(--dur-stage-last);
       }
 
@@ -1129,7 +1133,10 @@ const BARS = [42, 60, 74, 96];
     const current = () => Math.max(0, radios.findIndex((r) => r.checked));
     const schedule = () => {
       window.clearTimeout(timer);
-      if (!auto || !visible || still()) return;
+      // « is-playing » suit la minuterie : la barre de progression ne se remplit que si l'étape va vraiment avancer.
+      const playing = auto && visible && !still();
+      root.classList.toggle('is-playing', playing);
+      if (!playing) return;
       const i = current();
       timer = window.setTimeout(
         () => {
@@ -1142,7 +1149,10 @@ const BARS = [42, 60, 74, 96];
     const setAuto = (on: boolean) => {
       auto = on;
       root.classList.toggle('is-auto', on);
-      if (!on) window.clearTimeout(timer);
+      if (!on) {
+        window.clearTimeout(timer);
+        root.classList.remove('is-playing');
+      }
     };
     /** Lecture automatique depuis l'étape 1 (ou état final si le mouvement est coupé). */
     const start = () => {
@@ -1165,12 +1175,18 @@ const BARS = [42, 60, 74, 96];
       replay.addEventListener('click', start);
     }
 
+    // Hors écran, la scène est figée (aucune transition, aucune boucle) : l'étape 1 est posée d'un coup,
+    // sans rien animer pendant le chargement. La lecture avance dès que 35 % de la scène est visible.
+    const PLAY_RATIO = 0.35;
+    root.classList.add('is-offscreen');
     new IntersectionObserver(
-      ([entry]) => {
-        visible = entry?.isIntersecting ?? false;
+      (entries) => {
+        const entry = entries.at(-1); // la mesure la plus récente
+        root.classList.toggle('is-offscreen', !(entry?.isIntersecting ?? false));
+        visible = (entry?.intersectionRatio ?? 0) >= PLAY_RATIO;
         schedule();
       },
-      { threshold: 0.35 },
+      { threshold: [0, PLAY_RATIO] },
     ).observe(stage);
 
     // Interrupteur global des animations (pied de page) : état final à l'arrêt, reprise à la relance.

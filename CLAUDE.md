@@ -47,6 +47,7 @@ Référence : `docs/brief.md` (fait foi) et `docs/plan-implementation.md`. Déci
 - Jamais de révélation (`.reveal`) sur le H1, le sous-titre du hero ni la première section sous l'en-tête.
 - Libellés de schéma : HTML positionné avec un fond propre (contraste vérifiable par axe), jamais de `<text>` SVG.
 - Scène silo : les étapes ne posent que des drapeaux (`--scatter`, `--noise`, `--friction`, `--linked`, `--auto`) via `:has()`; état par défaut = étape 4 (sans JS, mouvement réduit, pause). La lecture automatique s'arrête dès qu'on choisit une étape.
+- Rien ne s'anime hors écran : la scène silo est figée (`.is-offscreen`, ni transition ni boucle) tant qu'elle n'est pas visible. Animée dans le vide au chargement, elle occupait le fil principal et faisait tomber Lighthouse à 75 sur l'accueil en CI (test « figée tant qu'elle est hors écran »). Même règle pour toute nouvelle scène animée sous la ligne de flottaison.
 - Hero : une rangée pleine largeur dans `.hero__content` doit rester `pointer-events: none` (sinon elle recouvre les orbes; test « aucun orbe recouvert »). L'horizon est calé derrière les boutons (`--hero-horizon`) : ne pas recentrer le texte verticalement.
 - Parallaxe : `pointerParallax()` (`src/lib/parallax.ts`) écrit `--mx/--my`; pointeur fin seulement, jamais sur un titre ni un texte courant.
 - Mention sur les marques de tiers : dans « Mentions légales », pas dans le hero.
