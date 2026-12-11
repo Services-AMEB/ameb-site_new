@@ -1,5 +1,9 @@
 ---
-/** Pied de page : fond sombre (section--dark, ADR-012), 4 colonnes, RPRP, nom légal. */
+/**
+ * Pied de page : 4 colonnes, RPRP, nom légal, et l'interrupteur des animations (WCAG 2.2.2) :
+ * il arrête ou relance tout mouvement de la page (html[data-motion="paused"], choix mémorisé).
+ */
+import Icon from './Icon.astro';
 import Logo from './Logo.astro';
 import LangSwitch from './LangSwitch.astro';
 import { url, type Lang, type RouteKey } from '../i18n/routes';
@@ -34,7 +38,7 @@ const legal: { key: RouteKey; label: string }[] = [
 const year = 2026;
 ---
 
-<footer class="site-footer section--dark">
+<footer class="site-footer">
   <div class="container site-footer__grid">
     <div class="site-footer__brand">
       <Logo lang={lang} tone="light" height={30} />
@@ -103,7 +107,14 @@ const year = 2026;
   <div class="container site-footer__bottom">
     <p>© {year} {t(lang, 'footer.legalName')} {t(lang, 'footer.rights')}</p>
     {lang === 'en' && <p>{t(lang, 'footer.langNote')}</p>}
-    <LangSwitch lang={lang} routeKey={routeKey} class="site-footer__lang" />
+    <div class="site-footer__tools">
+      <button type="button" class="site-footer__motion" data-motion-toggle data-label-pause={t(lang, 'motion.pause')} data-label-play={t(lang, 'motion.play')}>
+        <span class="site-footer__motion-pause"><Icon name="pause" /></span>
+        <span class="site-footer__motion-play"><Icon name="play" /></span>
+        <span data-motion-label>{t(lang, 'motion.pause')}</span>
+      </button>
+      <LangSwitch lang={lang} routeKey={routeKey} class="site-footer__lang" />
+    </div>
   </div>
 </footer>
 
@@ -112,6 +123,7 @@ const year = 2026;
     .site-footer {
       padding-block: var(--sp-16) var(--sp-8);
       border-block-start: var(--border-w) solid var(--color-on-strong-line);
+      background: var(--bg-alt);
       font-size: var(--fs-sm);
     }
 
@@ -189,6 +201,49 @@ const year = 2026;
       padding-block-start: var(--sp-6);
       border-block-start: var(--border-w) solid var(--color-on-strong-line);
       color: var(--color-on-strong-2);
+    }
+
+    .site-footer__tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--sp-2) var(--sp-4);
+    }
+
+    .site-footer__motion {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-2);
+      min-block-size: var(--control-h);
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--color-on-strong-2);
+      font-size: var(--fs-sm);
+
+      &:hover {
+        color: var(--color-on-strong);
+        text-decoration: underline;
+      }
+
+      & .icon {
+        inline-size: var(--sp-4);
+        block-size: var(--sp-4);
+      }
+    }
+
+    .site-footer__motion-pause,
+    .site-footer__motion-play {
+      display: inline-flex;
+    }
+
+    .site-footer__motion-play,
+    :global(html[data-motion="paused"]) .site-footer__motion-pause {
+      display: none;
+    }
+
+    :global(html[data-motion="paused"]) .site-footer__motion-play {
+      display: inline-flex;
     }
 
     .site-footer .site-footer__lang {

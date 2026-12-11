@@ -22,7 +22,7 @@ type Step = (typeof data.journeys)[number]['steps'][number] & { path?: 'yes' | '
 const journeys = data.journeys.map((j) => ({ ...j, steps: j.steps as Step[] }));
 ---
 
-<div class="demo-window dj" data-journey-demo data-lang={lang}>
+<div class="demo-window theme-light dj" data-journey-demo data-lang={lang}>
   <div class="demo-window__bar" aria-hidden="true"><span></span><span></span><span></span></div>
   <div class="dj__body">
     <div class="dj__controls">

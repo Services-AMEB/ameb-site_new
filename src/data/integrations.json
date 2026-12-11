@@ -29,7 +29,7 @@
       "name": "HubSpot",
       "size": "lg",
       "pos": {
-        "top": "64%",
+        "top": "69%",
         "left": "11%"
       },
       "route": "services/ventes-crm",

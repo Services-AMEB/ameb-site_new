@@ -42,7 +42,7 @@ const analyticsAttrs = analyticsSrc?.includes('plausible')
     <link rel="preload" href="/fonts/sora-latin-600.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#0F5E4E" />
+    <meta name="theme-color" content="#01070A" />
     <script is:inline>
       try {
         if (localStorage.getItem('ameb-motion') === 'paused') document.documentElement.dataset.motion = 'paused';
@@ -73,6 +73,31 @@ const analyticsAttrs = analyticsSrc?.includes('plausible')
       window.matchMedia('(min-width: 1100px)').addEventListener('change', (e) => {
         if (e.matches) dialog?.close();
       });
+
+      // Interrupteur des animations (pied de page) : arrête ou relance tout mouvement, choix mémorisé.
+      const root = document.documentElement;
+      for (const button of document.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]')) {
+        const label = button.querySelector('[data-motion-label]');
+        const sync = () => {
+          const paused = root.dataset.motion === 'paused';
+          button.setAttribute('aria-pressed', String(paused));
+          if (label) label.textContent = (paused ? button.dataset.labelPlay : button.dataset.labelPause) ?? '';
+        };
+        sync();
+        button.addEventListener('click', () => {
+          const paused = root.dataset.motion !== 'paused';
+          if (paused) root.dataset.motion = 'paused';
+          else delete root.dataset.motion;
+          try {
+            if (paused) localStorage.setItem('ameb-motion', 'paused');
+            else localStorage.removeItem('ameb-motion');
+          } catch {
+            /* stockage indisponible : la pause vaut pour cette page */
+          }
+          sync();
+          document.dispatchEvent(new Event('ameb:motion'));
+        });
+      }
 
       initTracking();
     </script>

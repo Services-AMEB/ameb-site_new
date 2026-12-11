@@ -14,9 +14,9 @@
     --jade-050: #EEF6F3; /* fond de section alternée */
     --slate-800: #10201C; /* texte courant (jamais #000) */
     --slate-700: #3E5160; /* texte de paragraphe secondaire */
-    --bg: #FFFFFF;
-    --surface: #F4F7F6;
-    --line: #DDE5E2;
+    --paper: #FFFFFF; /* thème clair : fond */
+    --paper-2: #F4F7F6; /* thème clair : surface */
+    --paper-line: #DDE5E2; /* thème clair : filets */
     --alert: #B4413A; /* décoratif, scène « silo » seulement */
     --white: #FFFFFF;
 
@@ -50,27 +50,62 @@
     --brand-quickbooks: #2CA01C;
     --brand-sheets: #1E8E3E;
 
-    /* Sémantique */
-    --color-text: var(--slate-800);
-    --color-text-2: var(--slate-700);
-    --color-muted: var(--slate-600);
-    --color-link: var(--jade-900);
-    --color-action: var(--jade-900);
-    --color-action-hover: var(--jade-700);
-    --color-accent: var(--jade-600);
-    --color-focus: var(--jade-600);
+    /* Sémantique — thème « cosmos » sombre par défaut (ADR-014).
+       Le thème clair d'origine vit dans .theme-light (fenêtres de démonstration). */
+    --bg: var(--cosmos-950);
+    --bg-alt: var(--cosmos-900);
+    --surface: #08191E; /* panneaux et cartes (blanc : 17:1) */
+    --surface-2: #0C242A; /* survol, éléments en relief */
+    --line: rgb(255 255 255 / 12%);
+    --line-strong: rgb(255 255 255 / 22%);
+    --color-text: #E9F3F0;
+    --color-heading: var(--white);
+    --color-text-2: var(--on-dark-2);
+    --color-muted: #8FA8A1; /* 7:1 sur --surface */
+    --color-link: var(--jade-400);
+    --color-action: var(--jade-700);
+    --color-action-hover: var(--jade-900);
+    --color-accent: var(--jade-400);
+    --color-focus: var(--jade-400);
     --color-on-strong: var(--white);
-    --color-on-strong-2: var(--jade-100);
-    --color-header-bg: rgb(255 255 255 / 92%);
-    --color-backdrop: rgb(16 32 28 / 55%);
-    --color-on-strong-line: rgb(255 255 255 / 24%);
+    --color-on-strong-2: var(--on-dark-2);
+    --color-tint: #0E2D28; /* badges, pastilles (--jade-400 dessus : 8:1) */
+    --color-tint-soft: #0A2320; /* survols, encadrés */
+    --color-tint-line: rgb(95 211 168 / 28%);
+    --color-control-line: #6E8C86; /* contour des champs (5,5:1 sur --bg) */
+    --color-danger: #FF9A91; /* texte d'erreur sur fond sombre */
+    --color-idle: #7F93A3; /* éléments « avant » des schémas (ardoise claire) */
+    --field-bg: var(--surface);
+    --btn-radius: var(--radius-round);
+    --btn-glow: 0 0 24px rgb(27 142 107 / 45%);
+    --btn-2-bg: var(--surface);
+    --btn-2-ink: var(--white);
+    --btn-2-line: var(--line-strong);
+    --color-header-bg: rgb(1 7 10 / 72%);
+    --color-backdrop: rgb(0 0 0 / 60%);
+    --color-on-strong-line: rgb(255 255 255 / 12%);
     --color-on-dark-line: rgb(255 255 255 / 10%);
     --color-on-dark-glow: rgb(95 211 168 / 18%);
 
-    /* Dégradés subtils (ADR-012) : linéaires ou radiaux à deux arrêts, jamais maillés */
-    --grad-hero: radial-gradient(60% 70% at 90% 10%, rgb(27 142 107 / 12%), transparent 70%), radial-gradient(40% 50% at 0% 100%, rgb(15 94 78 / 6%), transparent 70%);
-    --grad-dark: radial-gradient(70% 60% at 100% 0%, rgb(95 211 168 / 14%), transparent 65%), linear-gradient(180deg, var(--ink-950), var(--ink-900));
-    --grad-tile: linear-gradient(160deg, var(--jade-050), var(--bg) 60%);
+    /* Verre, lueurs et décor cosmique (ADR-013, ADR-014) */
+    --glass: linear-gradient(160deg, rgb(255 255 255 / 7%), rgb(255 255 255 / 2%));
+    --glass-hi: inset 0 1px 0 rgb(255 255 255 / 8%);
+    --glow-soft: 0 0 24px rgb(43 184 163 / 18%);
+    --grad-dark: radial-gradient(60% 80% at 50% 0%, rgb(43 184 163 / 16%), transparent 70%), linear-gradient(180deg, var(--cosmos-900), var(--cosmos-950));
+    --grad-band: radial-gradient(50% 60% at 50% 0%, rgb(43 184 163 / 9%), transparent 70%);
+    --grad-tile: linear-gradient(160deg, rgb(95 211 168 / 16%), rgb(255 255 255 / 2%) 60%);
+    --grad-strong: radial-gradient(80% 120% at 0% 0%, rgb(95 211 168 / 22%), transparent 60%), linear-gradient(135deg, var(--jade-900), var(--cosmos-800));
+    --stars:
+      radial-gradient(1px 1px at 7% 16%, var(--star) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 19% 62%, var(--star) 50%, transparent 51%),
+      radial-gradient(1px 1px at 31% 28%, var(--star) 50%, transparent 51%),
+      radial-gradient(1px 1px at 44% 74%, var(--star) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 58% 12%, var(--star) 50%, transparent 51%),
+      radial-gradient(1px 1px at 67% 48%, var(--star) 50%, transparent 51%),
+      radial-gradient(1px 1px at 78% 22%, var(--star) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 88% 66%, var(--star) 50%, transparent 51%),
+      radial-gradient(1px 1px at 95% 34%, var(--star) 50%, transparent 51%),
+      radial-gradient(1px 1px at 52% 90%, var(--star) 50%, transparent 51%);
 
     /* Typographie */
     --font-display: "Sora", system-ui, sans-serif;
@@ -122,8 +157,8 @@
     --radius-lg: 16px;
     --radius-xl: 24px;
     --radius-round: 999px;
-    --shadow-1: 0 1px 2px rgb(16 32 28 / .06), 0 8px 24px rgb(16 32 28 / .06);
-    --shadow-2: 0 2px 4px rgb(16 32 28 / .06), 0 24px 56px rgb(16 32 28 / .14);
+    --shadow-1: 0 8px 24px rgb(0 0 0 / .35);
+    --shadow-2: 0 0 0 1px rgb(95 211 168 / .28), 0 24px 56px rgb(0 0 0 / .45), 0 0 48px rgb(43 184 163 / .16);
     --shadow-dark: 0 24px 64px rgb(0 0 0 / .35);
     --orb-inset: inset 0 3px 6px rgb(255 255 255 / .45), inset 0 -3px 8px rgb(0 0 0 / .6);
     --orb-sheen: radial-gradient(circle at 35% 25%, rgb(255 255 255 / .3) 0%, transparent 40%);
@@ -147,8 +182,14 @@
     --star-sm: 2px;
     --star-md: 3px;
     --hero-min: 820px;
+    --lh-proof: 24px; /* ligne de preuve du hero : hauteur fixe (cale l'horizon) */
+    --hero-pad-end: 200px; /* ordinateur : espace sous le texte du hero (orbes du bas) */
+    --hero-horizon: calc(var(--hero-pad-end) + var(--lh-proof) + var(--sp-6) + var(--control-h) / 2); /* du sommet de l'horizon au bas du hero */
     --popover-w: 288px;
     --header-h: 64px;
+    --header-full: calc(var(--header-h) + var(--border-w)); /* hauteur réelle (filet compris) */
+    --arc-h: 720px; /* ellipse d'horizon des en-têtes de page */
+    --arc-w: 1280px; /* largeur minimale de cette ellipse */
     --scroll-pad: 80px;
 
     /* Mouvement */
@@ -166,6 +207,15 @@
     --parallax-stars: -16px;
     --parallax-arc: 14px;
     --parallax-orbs: 22px;
+    --dur-stage: 3.8s; /* scène silo : durée d'une étape en lecture automatique */
+    --dur-stage-last: 8s; /* dernière étape : tenue avant de reboucler */
+    --dur-snap: 900ms; /* briques qui s'emboîtent */
+    --dur-drift: 9s;
+    --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
+    --parallax-bg: -10px;
+    --parallax-links: 6px;
+    --parallax-bricks: 14px;
+    --parallax-noise: 24px;
     --dur-timeline: 1ms; /* Firefox : durée non nulle requise avec animation-timeline */
     --ease-out: cubic-bezier(.2, 0, 0, 1);
     --reveal-shift: 16px;
@@ -181,5 +231,42 @@
     :root {
       --section-space: var(--sp-24);
     }
+  }
+
+  /* Thème clair d'origine (brief §4), limité aux fenêtres d'application simulées. */
+  .theme-light {
+    --bg: var(--paper);
+    --bg-alt: var(--jade-050);
+    --surface: var(--paper-2);
+    --surface-2: var(--jade-050);
+    --line: var(--paper-line);
+    --line-strong: var(--slate-600);
+    --color-text: var(--slate-800);
+    --color-heading: var(--slate-800);
+    --color-text-2: var(--slate-700);
+    --color-muted: var(--slate-600);
+    --color-link: var(--jade-900);
+    --color-action: var(--jade-900);
+    --color-action-hover: var(--jade-700);
+    --color-accent: var(--jade-600);
+    --color-focus: var(--jade-600);
+    --color-on-strong-2: var(--jade-100);
+    --color-tint: var(--jade-100);
+    --color-tint-soft: var(--jade-050);
+    --color-tint-line: var(--jade-100);
+    --color-control-line: var(--slate-600);
+    --color-danger: var(--alert);
+    --color-idle: var(--slate-600);
+    --field-bg: var(--paper);
+    --btn-radius: var(--radius-sm);
+    --btn-glow: none;
+    --btn-2-bg: var(--paper);
+    --btn-2-ink: var(--jade-900);
+    --btn-2-line: var(--jade-900);
+    --glass: none;
+    --glass-hi: none;
+    --shadow-1: 0 1px 2px rgb(16 32 28 / .06), 0 8px 24px rgb(16 32 28 / .06);
+    --shadow-2: 0 2px 4px rgb(16 32 28 / .06), 0 24px 56px rgb(16 32 28 / .14);
+    --grad-tile: linear-gradient(160deg, var(--jade-050), var(--paper) 60%);
   }
 }

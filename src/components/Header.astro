@@ -1,5 +1,8 @@
 ---
-/** En-tête collant : logo, 5 entrées, sélecteur de langue, CTA. Menu mobile en <dialog>. */
+/**
+ * En-tête collant en verre sombre (même univers que le hero, ADR-014) : logo, 5 entrées,
+ * sélecteur de langue, CTA en pastille lumineuse. Menu mobile en <dialog> plein écran.
+ */
 import Logo from './Logo.astro';
 import LangSwitch from './LangSwitch.astro';
 import Button from './Button.astro';
@@ -36,7 +39,7 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
 
 <header class="site-header">
   <div class="container site-header__inner">
-    <Logo lang={lang} height={26} />
+    <Logo lang={lang} tone="light" height={26} />
     <nav class="site-nav" aria-label={t(lang, 'a11y.mainNav')}>
       <ul role="list" class="site-nav__list">
         {
@@ -64,7 +67,7 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
 
   <dialog class="menu" id="menu-mobile" aria-labelledby="menu-title">
     <div class="menu__head">
-      <Logo lang={lang} height={24} />
+      <Logo lang={lang} tone="light" height={24} />
       <h2 id="menu-title" class="visually-hidden">{t(lang, 'a11y.menuTitle')}</h2>
       <button type="button" class="menu-toggle" data-menu-close>
         <Icon name="x" />
@@ -98,8 +101,8 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
       inset-block-start: 0;
       z-index: 50;
       background: var(--color-header-bg);
-      backdrop-filter: blur(var(--sp-2));
-      border-block-end: var(--border-w) solid var(--line);
+      backdrop-filter: blur(var(--blur-glass)) saturate(1.4);
+      border-block-end: var(--border-w) solid var(--color-on-dark-line);
       view-transition-name: header;
     }
 
@@ -119,31 +122,37 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
       }
     }
 
+    /* Rail de navigation : pastille de verre, lien courant allumé */
     .site-nav__list {
       display: flex;
       gap: var(--sp-1);
+      padding: var(--sp-1);
+      border: var(--border-w) solid var(--color-on-dark-line);
+      border-radius: var(--radius-round);
+      background: var(--glass);
+      box-shadow: var(--glass-hi);
     }
 
     .site-nav__link {
       display: inline-flex;
       align-items: center;
-      min-block-size: var(--control-h);
-      padding-inline: var(--sp-3);
-      color: var(--color-text);
+      min-block-size: calc(var(--control-h) - var(--sp-3));
+      padding-inline: var(--sp-4);
+      color: var(--color-text-2);
+      font-size: var(--fs-sm);
       font-weight: var(--fw-medium);
       text-decoration: none;
-      border-radius: var(--radius-sm);
+      border-radius: var(--radius-round);
 
       &:hover {
-        color: var(--jade-900);
-        background: var(--jade-050);
+        color: var(--white);
+        background: var(--color-on-dark-line);
       }
 
       &[aria-current] {
-        color: var(--jade-900);
-        text-decoration: underline;
-        text-decoration-thickness: var(--focus-w);
-        text-underline-offset: var(--sp-2);
+        color: var(--white);
+        background: var(--color-tint);
+        box-shadow: inset 0 0 0 var(--border-w) var(--color-tint-line), var(--glow-soft);
       }
     }
 
@@ -173,12 +182,12 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
       inline-size: var(--control-h);
       block-size: var(--control-h);
       border: var(--border-w) solid var(--line);
-      border-radius: var(--radius-sm);
-      background: var(--bg);
-      color: var(--jade-900);
+      border-radius: var(--radius-round);
+      background: var(--glass);
+      color: var(--white);
 
       &:hover {
-        background: var(--jade-050);
+        background: var(--color-tint-soft);
       }
     }
 
@@ -196,7 +205,8 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
       margin: 0;
       padding: var(--sp-4);
       border: 0;
-      background: var(--bg);
+      background: var(--stars), var(--grad-dark);
+      background-color: var(--bg);
       color: var(--color-text);
 
       &::backdrop {
@@ -226,17 +236,18 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
       display: flex;
       align-items: center;
       min-block-size: var(--control-h);
-      padding-inline: var(--sp-3);
+      padding-inline: var(--sp-4);
       font-family: var(--font-display);
       font-size: var(--fs-lg);
       font-weight: var(--fw-semibold);
       color: var(--color-text);
       text-decoration: none;
-      border-radius: var(--radius-sm);
+      border-radius: var(--radius-md);
 
       &[aria-current] {
-        color: var(--jade-900);
-        background: var(--jade-050);
+        color: var(--white);
+        background: var(--color-tint);
+        box-shadow: inset 0 0 0 var(--border-w) var(--color-tint-line);
       }
     }
 
@@ -248,12 +259,12 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
   }
 
   @layer motion {
-    /* Fine bordure qui apparaît au défilement : timeline de défilement, aucun écouteur scroll.
-       Par défaut (mouvement réduit, pause, sans prise en charge) : bordure toujours visible. */
+    /* Filet et fond qui apparaissent au défilement : timeline de défilement, aucun écouteur scroll.
+       Par défaut (mouvement réduit, pause, sans prise en charge) : en-tête toujours opaque. */
     @media (prefers-reduced-motion: no-preference) {
       @supports (animation-timeline: scroll()) {
         .site-header {
-          animation: header-line linear both;
+          animation: header-solid linear both;
           animation-duration: var(--dur-timeline);
           animation-timeline: scroll(root block);
           animation-range: 0 var(--header-h);
@@ -261,13 +272,15 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
       }
     }
 
-    @keyframes header-line {
+    @keyframes header-solid {
       from {
+        background-color: transparent;
         border-block-end-color: transparent;
       }
 
       to {
-        border-block-end-color: var(--line);
+        background-color: var(--color-header-bg);
+        border-block-end-color: var(--color-on-dark-line);
       }
     }
   }

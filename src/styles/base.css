@@ -115,7 +115,7 @@
 
   html {
     scroll-padding-top: var(--scroll-pad);
-    color-scheme: light;
+    color-scheme: dark;
   }
 
   body {
@@ -135,7 +135,7 @@
   h4 {
     font-family: var(--font-display);
     line-height: var(--lh-tight);
-    color: var(--color-text);
+    color: var(--color-heading);
     text-wrap: balance;
   }
 
@@ -182,8 +182,19 @@
   }
 
   ::selection {
-    background: var(--jade-100);
-    color: var(--slate-800);
+    background: var(--jade-400);
+    color: var(--ink-950);
+  }
+
+  /* Îlot clair (fenêtres d'application simulées) : la couleur héritée repart du thème clair. */
+  .theme-light {
+    color: var(--color-text);
+    color-scheme: light;
+
+    & ::selection {
+      background: var(--jade-100);
+      color: var(--slate-800);
+    }
   }
 
   .num,

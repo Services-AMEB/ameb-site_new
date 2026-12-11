@@ -99,7 +99,7 @@ Travaille par petites tâches : une branche + une PR par tâche, CI verte avant 
 - Mot-symbole : « ameb » en Sora 600, approche −0,01 em, couleur `--jade-900` (blanc sur fond jade profond), suivi d'un **point rond** `--jade-600` de diamètre 0,34 × hauteur d'x, centré sur la hauteur d'x, espacé du « b » de 0,22 × hauteur d'x. Composant `Logo.astro` en SVG inline (`<a href="/" aria-label="ameb — accueil">`), variantes `tone="dark" | "light"`. Symbole seul (favicon, OG) : point jade dans un carré arrondi jade profond.
 - Une seule couleur d'action : jade. Tout élément cliquable est `--jade-900` ou `--jade-700`; rien d'autre n'est jade. Le jade profond en aplat est réservé au bandeau du diagnostic, au CTA final et au pied de page.
 - Contraste : texte courant ≥ 4,5:1 (donc `--slate-800`, `--slate-700`, `--jade-900`); `--jade-600` seulement pour les grands textes (≥ 24 px ou 18,66 px gras), icônes, contours, focus.
-- Visuels : schémas SVG de systèmes (ardoise = avant, jade = après), interfaces stylisées en HTML/CSS avec données fictives, portrait du fondateur `[À CONFIRMER]`. **Interdits** : photos de banque, 3D, dégradés maillés, grain, glassmorphism, logos grisés, carrousels automatiques, mot en police de code dans un titre. *(Assoupli par ADR-012 : sections sombres, dégradés subtils à deux arrêts, grille bento et démos interactives simulées sont permis.)*
+- Visuels : schémas SVG de systèmes (ardoise = avant, jade = après), interfaces stylisées en HTML/CSS avec données fictives, portrait du fondateur `[À CONFIRMER]`. **Interdits** : photos de banque, 3D, dégradés maillés, grain, glassmorphism, logos grisés, carrousels automatiques, mot en police de code dans un titre. *(Assoupli par ADR-012 : sections sombres, dégradés subtils à deux arrêts, grille bento et démos interactives simulées sont permis.)* *(ADR-014 : thème sombre « cosmos » par défaut sur tout le site, verre et parallaxe au pointeur permis; `.theme-light` pour les fenêtres de démo.)*
 - Grille : conteneur 1 200 px, 12 colonnes, gouttière 24 px; sections espacées de `--sp-24` (desktop) et `--sp-16` (mobile).
 - Typographie : H1 `--fs-h1` Sora 700 approche −0,02 em, max 3 lignes sur mobile; H2 2-2,25 rem Sora 600; corps `--fs-base` Inter 400 interligne 1,6, ligne ≤ 70 caractères; chiffres `font-variant-numeric: tabular-nums`.
 
@@ -160,6 +160,7 @@ Entrées : employés touchés (1-200), heures par semaine par employé (0-20, pa
 - `/styleguide/` : tous les composants et jetons; `noindex`.
 
 ## 6. Animation A — `SectionSilo.astro` (accueil)
+> **Remplacé par ADR-014** : scène unique animée en lecture automatique (boutons radio + `:has()`, briques qui s'emboîtent, parallaxe au pointeur), sans section collante ni `view-timeline`. Les textes de scène, l'interdiction de `<text>` SVG et le budget de 10 Ko restent valides; l'interrupteur des animations vit dans le pied de page. Le reste de cette section est conservé pour mémoire.
 - Desktop (≥ 1024 px) : section `height: 400vh`, enfant `position: sticky; top: 0; height: 100vh`, grille texte (gauche, 4 blocs) / scène (droite). `view-timeline: --silo block` sur la section.
 - SVG inline `viewBox="0 0 1200 720"`, `role="img" aria-labelledby="silo-desc"`, `<desc>`; conteneur `aspect-ratio: 5/3`. Groupes : `#islands` (6 `<rect rx="12">` : ventes, finances, service, opérations, marketing, direction), `#noise` (tableurs, enveloppes, fiches en double, horloge, alertes `--alert`), `#links` (6 `<path pathLength="1">` en `--jade-600`), `#hub` (« Données unifiées »), `#dashboard` (4 tuiles KPI), `#ai` (badge + 3 jetons), `#alert`, `#tokens` (5 `<circle r="5">`). **Aucun `<text>` dans le SVG** : libellés en HTML positionné (`src/i18n/ui.ts`).
 - Scènes (`animation-range` sur `contain`) : 1 « Le silo » 0-25 % · 2 « La friction » 25-45 % · 3 « La connexion » 45-75 % · 4 « Le pilote automatique » 75-100 %. Détail des mouvements : §5.3 du plan. Propriétés animées : `opacity`, `transform`, `stroke-dashoffset`, `fill` (îlots `--slate-600` → `--jade-600`) uniquement. Déclarer `animation-timeline` **après** le raccourci `animation`; `animation-duration: 1ms` (Firefox).
@@ -195,7 +196,7 @@ Comportement : à l'entrée dans la vue (IntersectionObserver, une seule fois), 
 - Transitions de page : `@view-transition { navigation: auto; }`, 250 ms; `view-transition-name` sur `Header` et `Logo`.
 - Compteurs : interdits (chiffres non confirmés).
 - `@media (prefers-reduced-motion: reduce)` : toutes les animations et transitions à `none`; états finaux affichés. `html[data-motion="paused"]` : idem.
-- Aucun `will-change` permanent; aucune parallaxe; aucune boucle > 5 s sans bouton pause.
+- Aucun `will-change` permanent; aucune parallaxe au défilement sur le texte *(ADR-013 et 014 : parallaxe au pointeur permise sur les décors, pointeur fin seulement)*; aucune boucle > 5 s sans moyen de l'arrêter (interrupteur du pied de page, ADR-014).
 
 ## 10. i18n et SEO
 - `<html lang="fr-CA">` / `"en-CA"`; `lang` sur les passages dans l'autre langue.

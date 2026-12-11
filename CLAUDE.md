@@ -36,15 +36,20 @@ Référence : `docs/brief.md` (fait foi) et `docs/plan-implementation.md`. Déci
 - Textes : `src/content/<collection>/{fr,en}/<clé>.md` (même nom de fichier dans les deux langues, schémas zod dans `src/content.config.ts`); chaînes d'interface : `src/i18n/ui.ts`.
 - URL : `src/i18n/routes.ts` (table unique FR ↔ EN; ajouter une page = ajouter une clé).
 - Pages : `src/pages/**` (3 lignes) → vues `src/views/*View.astro` partagées par les deux langues.
-- Composants : `src/components/` (SectionSilo + SiloScene = concept A, FlowLine = B, BeforeAfter = C; Demo* = démos simulées, données dans `src/data/demos/`, ADR-012 : jamais d’appel réseau, toujours « Simulation » / « Données fictives »).
+- Composants : `src/components/` (SectionSilo = concept A, scène animée à quatre étapes, ADR-014; FlowLine = B, BeforeAfter = C; Demo* = démos simulées, données dans `src/data/demos/`, ADR-012 : jamais d’appel réseau, toujours « Simulation » / « Données fictives »).
 - API : `worker/index.ts` (Cloudflare Workers, `wrangler.jsonc`) ou `functions/api/contact.ts` (Pages) → `src/server/contact.ts` (Turnstile → zod → n8n signé HMAC).
 - Styles : `@layer reset, tokens, base, layout, components, utilities, motion`. Styles de composant : toujours dans `@layer components` ou `@layer motion`.
+- Thème (ADR-014) : sombre « cosmos » par défaut; n'utiliser que les jetons sémantiques (`--bg`, `--surface`, `--color-text`, `--color-link`, `--color-action`…), jamais `--jade-900` ou `--slate-*` en direct pour du texte. `.theme-light` rétablit le thème clair dans une zone (fenêtres `Demo*`). Décors : `.cosmos` (étoiles + horizon), `.page-hero` (en-tête de page sous l'en-tête translucide).
 
 ## Pièges connus
 - Mouvement : état final écrit par défaut; animations sous `prefers-reduced-motion: no-preference` (+ `@supports` pour `animation-timeline`), `animation-timeline` déclaré après le raccourci `animation`, `animation-duration: var(--dur-timeline)` (Firefox).
-- `html[data-motion="paused"]` coupe toute animation (bouton pause de la scène silo, mémorisé).
+- `html[data-motion="paused"]` coupe toute animation (interrupteur `[data-motion-toggle]` du pied de page, mémorisé, événement `ameb:motion`). Ne pas le supprimer : exigence WCAG 2.2.2. Il n'a pas sa place dans le hero ni dans la scène silo (demande du propriétaire).
 - Jamais de révélation (`.reveal`) sur le H1, le sous-titre du hero ni la première section sous l'en-tête.
 - Libellés de schéma : HTML positionné avec un fond propre (contraste vérifiable par axe), jamais de `<text>` SVG.
+- Scène silo : les étapes ne posent que des drapeaux (`--scatter`, `--noise`, `--friction`, `--linked`, `--auto`) via `:has()`; état par défaut = étape 4 (sans JS, mouvement réduit, pause). La lecture automatique s'arrête dès qu'on choisit une étape.
+- Hero : une rangée pleine largeur dans `.hero__content` doit rester `pointer-events: none` (sinon elle recouvre les orbes; test « aucun orbe recouvert »). L'horizon est calé derrière les boutons (`--hero-horizon`) : ne pas recentrer le texte verticalement.
+- Parallaxe : `pointerParallax()` (`src/lib/parallax.ts`) écrit `--mx/--my`; pointeur fin seulement, jamais sur un titre ni un texte courant.
+- Mention sur les marques de tiers : dans « Mentions légales », pas dans le hero.
 - Plages unicode des polices : « œ » doit rester dans le sous-ensemble latin (sinon 85 Ko de plus).
 - Markdown : processeur Sätteri (Astro 7) — plugin `src/lib/remark-typo.ts`.
 - Captures visuelles : régénérer avec `npx playwright test tests/visual.spec.ts --update-snapshots` après un changement voulu.

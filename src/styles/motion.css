@@ -190,8 +190,8 @@
 
 /* Premier bloc sous l'en-tête de page : jamais de révélation (contenu visible au chargement). */
 @layer motion {
-  .page-head + .section .reveal,
-  .page-head + section .reveal,
+  .page-hero + .section .reveal,
+  .page-hero + section .reveal,
   .hero + section .reveal {
     animation: none;
   }

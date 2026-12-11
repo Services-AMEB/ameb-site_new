@@ -1,4 +1,4 @@
-/** Mouvement réduit : aucun élément animé; bouton pause : arrête tout et persiste. */
+/** Mouvement réduit : aucun élément animé; interrupteur du pied de page : arrête tout et persiste. */
 import { test, expect, type Page } from '@playwright/test';
 
 const PAGES = ['/', '/en/', '/services/ventes-crm/', '/secteurs/cliniques/', '/diagnostic/', '/approche/', '/styleguide/'];
@@ -25,36 +25,45 @@ for (const path of PAGES) {
   });
 }
 
-test('mouvement réduit : FlowLine tout allumé, scène silo en cartes', async ({ page }) => {
+test('mouvement réduit : FlowLine tout allumé, scène silo à l’état final', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(page.locator('.flow').first()).not.toHaveClass(/is-armed/);
-  await expect(page.locator('.silo__sticky')).toBeHidden();
-  await expect(page.locator('.silo__mini').first()).toBeVisible();
+  await expect(page.locator('#silo-step-4')).toBeChecked();
+  await expect(page.locator('[data-silo]')).not.toHaveClass(/is-auto/);
+  // Briques emboîtées, source unique visible, bruit masqué.
+  await expect(page.locator('.silo-hub')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.silo-chip').first()).toHaveCSS('opacity', '0');
 });
 
-test('bouton pause : arrête toutes les animations et persiste', async ({ page }) => {
+test('interrupteur du pied de page : arrête toutes les animations et persiste', async ({ page }) => {
   await page.goto('/');
-  const stage = page.locator('.silo__stage');
-  await stage.scrollIntoViewIfNeeded();
   expect((await animated(page)).length).toBeGreaterThan(0);
-  const pause = page.locator('[data-motion-toggle]:visible').first();
-  await expect(pause).toHaveText(/Mettre en pause l’animation/);
+  const pause = page.locator('[data-motion-toggle]');
+  await expect(pause).toHaveCount(1);
+  await expect(pause).toHaveText(/Mettre les animations en pause/);
+  await expect(pause).toHaveAttribute('aria-pressed', 'false');
   await pause.focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
   expect(await animated(page)).toEqual([]);
-  await expect(pause).toHaveText(/Reprendre l’animation/);
+  await expect(pause).toHaveText(/Reprendre les animations/);
+  await expect(pause).toHaveAttribute('aria-pressed', 'true');
+  // La scène silo revient à l'état final et ne défile plus.
+  await expect(page.locator('#silo-step-4')).toBeChecked();
+  await expect(page.locator('[data-silo]')).not.toHaveClass(/is-auto/);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
   expect(await animated(page)).toEqual([]);
-  await page.locator('[data-motion-toggle]:visible').first().click();
+  await page.locator('[data-motion-toggle]').click();
   await expect(page.locator('html')).not.toHaveAttribute('data-motion', 'paused');
 });
 
-test('scène silo : récit collant au défilement sur desktop', async ({ page }) => {
+test('hero : plus de mention de marques ni de bouton pause', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.silo__sticky')).toHaveCSS('position', 'sticky');
-  await expect(page.locator('.silo-scene[data-state="live"] svg')).toHaveAttribute('aria-labelledby', 'silo-desc');
-  expect(await page.locator('.silo-scene[data-state="live"] svg text').count()).toBe(0);
+  const hero = page.locator('.hero');
+  await expect(hero.locator('[data-motion-toggle]')).toHaveCount(0);
+  await expect(hero).not.toContainText(/aucune affiliation/i);
+  await page.goto('/mentions-legales/');
+  await expect(page.locator('main')).toContainText(/ni affiliation ni partenariat/i);
 });

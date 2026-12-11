@@ -35,3 +35,23 @@ test('Orbite (EN) : fiches traduites', async ({ page }) => {
   await page.getByRole('button', { name: /HubSpot/ }).click();
   await expect(page.locator('.tool-pop:popover-open')).toContainText('What we automate');
 });
+
+for (const path of ['/', '/en/']) {
+  for (const width of [1024, 1280, 1920]) {
+    test(`Orbite ${path} à ${width} px : aucun orbe recouvert par le texte`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(path);
+      const covered = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.hero .orb')]
+          .filter((orb) => {
+            const r = orb.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return !hit || !orb.contains(hit);
+          })
+          .map((orb) => orb.getAttribute('aria-label')),
+      );
+      expect(covered).toEqual([]);
+    });
+  }
+}

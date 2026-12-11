@@ -97,7 +97,7 @@ const hub = [50, 38];
     .ba__toggle {
       display: inline-flex;
       padding: var(--sp-1);
-      border: var(--border-w) solid var(--slate-600);
+      border: var(--border-w) solid var(--color-control-line);
       border-radius: var(--radius-round);
       background: var(--surface);
       min-block-size: var(--control-h);
@@ -121,8 +121,8 @@ const hub = [50, 38];
 
     .ba__toggle[aria-pressed="false"] .ba__opt--before,
     .ba__toggle[aria-pressed="true"] .ba__opt--after {
-      background: var(--jade-900);
-      color: var(--white);
+      background: var(--color-action);
+      color: var(--color-on-strong);
     }
 
     .ba__scene {
@@ -144,7 +144,7 @@ const hub = [50, 38];
       block-size: 100%;
 
       & line {
-        stroke: var(--jade-600);
+        stroke: var(--color-accent);
         stroke-width: 3;
         opacity: 0;
       }
@@ -165,10 +165,10 @@ const hub = [50, 38];
       gap: var(--sp-2);
       max-inline-size: 30%;
       padding: var(--sp-2) var(--sp-3);
-      border: var(--focus-w) solid var(--slate-600);
+      border: var(--focus-w) solid var(--color-control-line);
       border-radius: var(--radius-md);
       background: var(--bg);
-      color: var(--slate-700);
+      color: var(--color-text-2);
       font-size: var(--fs-sm);
       font-weight: var(--fw-semibold);
       line-height: var(--lh-tight);
@@ -198,15 +198,15 @@ const hub = [50, 38];
     }
 
     .ba__hub {
-      background: var(--jade-900);
-      color: var(--white);
+      background: var(--color-action);
+      color: var(--color-on-strong);
       max-inline-size: 30%;
     }
 
     .ba__dash {
       background: var(--bg);
-      border: var(--border-w) solid var(--jade-600);
-      color: var(--jade-900);
+      border: var(--border-w) solid var(--color-accent);
+      color: var(--color-link);
     }
 
     .ba__bars {
@@ -219,7 +219,7 @@ const hub = [50, 38];
         display: block;
         inline-size: var(--sp-2);
         border-radius: var(--radius-sm);
-        background: var(--jade-600);
+        background: var(--color-accent);
       }
 
       & i:nth-child(1) {
@@ -250,9 +250,9 @@ const hub = [50, 38];
         inset-inline-start: var(--ax);
         inset-block-start: var(--ay);
         transform: translate(-50%, -50%);
-        border-color: var(--jade-600);
-        background: var(--jade-100);
-        color: var(--jade-900);
+        border-color: var(--color-accent);
+        background: var(--color-tint);
+        color: var(--color-link);
       }
 
       & .ba__links line {

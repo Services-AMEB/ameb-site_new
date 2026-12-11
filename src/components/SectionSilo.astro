@@ -1,16 +1,18 @@
 ---
 /**
- * Concept A — « Le plan qui se connecte » (accueil).
- * Desktop (≥ 1024 px, mouvement permis, animation-timeline pris en charge) : section de 400vh,
- * scène collante pilotée par le défilement (view-timeline --silo), aucun écouteur scroll, 0 Ko de JS requis.
- * Sinon : 4 cartes avec une mini-scène figée à la fin de chaque étape — rangée défilante
- * manuelle (scroll-snap) sous 1024 px, empilées sur desktop en mouvement réduit.
- * Bouton pause : arrête toute animation de la page (html[data-motion="paused"], mémorisé).
+ * Concept A — « Du silo au pilote automatique » (accueil), scène animée (ADR-014).
+ * Une seule scène (briques HTML, liens SVG) dont l'état dépend de l'étape cochée : quatre boutons
+ * radio et :has() en CSS, donc utilisable sans JS. Les étapes ne posent que quatre drapeaux hérités
+ * (--scatter, --noise, --friction, --linked, --auto); chaque pièce en déduit position et opacité,
+ * et les transitions font le reste : les briques s'emboîtent toutes seules.
+ * Avec JS et mouvement permis : lecture automatique en boucle tant que la scène est à l'écran,
+ * arrêtée dès que la personne choisit une étape (bouton « Rejouer » pour relancer).
+ * Par défaut (sans JS, mouvement réduit, pause) : étape 4 affichée, aucun mouvement.
+ * Parallaxe légère au pointeur sur les couches de la scène, jamais sur le texte.
  */
-import SiloScene from './SiloScene.astro';
-import Sprite from './icons/Sprite.astro';
 import Button from './Button.astro';
 import Icon from './Icon.astro';
+import type { IconName } from './icons/lucide';
 import { url, type Lang } from '../i18n/routes';
 import { t, type UiKey } from '../i18n/ui';
 
@@ -20,337 +22,1160 @@ interface Props {
 
 const { lang } = Astro.props;
 const steps = [1, 2, 3, 4] as const;
+
+/** Deux compositions : large (1200×720) et haute (720×960, conteneur étroit). Unités de dessin. */
+const WIDE = { w: 1200, h: 720, bw: 240, bh: 104 };
+const TALL = { w: 720, h: 960, bw: 200, bh: 120 };
+const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
+
+type Brick = { key: string; icon: IconName; alert: boolean; wide: [number, number]; tall: [number, number]; d: [number, number, number]; td: [number, number] };
+const bricks: Brick[] = [
+  { key: 'ventes', icon: 'users', alert: true, wide: [60, 60], tall: [30, 40], d: [84, 46, -8], td: [34, 92] },
+  { key: 'finances', icon: 'receipt', alert: false, wide: [60, 308], tall: [260, 40], d: [150, -30, 6], td: [-26, 150] },
+  { key: 'service', icon: 'life-buoy', alert: true, wide: [60, 556], tall: [490, 40], d: [60, -70, -5], td: [-60, 70] },
+  { key: 'operations', icon: 'workflow', alert: false, wide: [900, 60], tall: [30, 800], d: [-96, 70, 7], td: [58, -84] },
+  { key: 'marketing', icon: 'megaphone', alert: true, wide: [900, 308], tall: [260, 800], d: [-160, 24, -6], td: [14, -150] },
+  { key: 'direction', icon: 'briefcase', alert: false, wide: [900, 556], tall: [490, 800], d: [-70, -56, 5], td: [-44, -70] },
+];
+
+/** Liens brique → source unique (le tracé commence sous la brique : la parallaxe ne le détache pas). */
+const linksWide = [
+  'M276 112C380 112 380 290 440 290',
+  'M276 360C360 360 380 360 440 360',
+  'M276 608C380 608 380 430 440 430',
+  'M924 112C820 112 820 290 760 290',
+  'M924 360C840 360 820 360 760 360',
+  'M924 608C820 608 820 430 760 430',
+];
+const linksTall = [
+  'M130 140C130 250 260 220 260 315',
+  'M360 140L360 315',
+  'M590 140C590 250 460 220 460 315',
+  'M130 820C130 710 260 740 260 645',
+  'M360 820L360 645',
+  'M590 820C590 710 460 740 460 645',
+];
+
+/** « Bruit » des étapes 1 et 2 : position relative au centre de la scène (unités de dessin). */
+const noise: { icon: IconName; o: [number, number]; late?: boolean }[] = [
+  { icon: 'sheet', o: [-92, -62] },
+  { icon: 'sheet', o: [0, -22] },
+  { icon: 'sheet', o: [92, -62] },
+  { icon: 'mail', o: [-128, 92] },
+  { icon: 'mail', o: [118, 70] },
+  { icon: 'copy', o: [-20, 132], late: true },
+  { icon: 'mail', o: [-190, -20], late: true },
+  { icon: 'copy', o: [196, -8], late: true },
+];
+const BARS = [42, 60, 74, 96];
 ---
 
-<section class="silo" aria-labelledby="silo-title">
-  <Sprite />
-  <div class="container">
-    <h2 id="silo-title" class="silo__title">{t(lang, 'silo.heading')}</h2>
-  </div>
-  <div class="container silo__stage">
-    <ol class="silo__steps" role="list" aria-label={t(lang, 'silo.stepsLabel')} tabindex="0">
+<section class="silo" aria-labelledby="silo-title" data-silo>
+  <div class="container silo__grid">
+    <div class="silo__intro">
+      <p class="eyebrow">{t(lang, 'silo.eyebrow')}</p>
+      <h2 id="silo-title">{t(lang, 'silo.heading')}</h2>
+    </div>
+
+    <fieldset class="silo__steps">
+      <legend class="visually-hidden">{t(lang, 'silo.stepsLabel')}</legend>
       {
         steps.map((n) => (
-          <li class="silo__step">
-            <div class="silo__text">
-              <p class="silo__num" aria-hidden="true">
+          <>
+            <input class="silo__radio" type="radio" name="silo-step" id={`silo-step-${n}`} value={n} checked={n === 4} />
+            <label class="silo__label" for={`silo-step-${n}`}>
+              <span class="silo__num" aria-hidden="true">
                 {String(n).padStart(2, '0')}
-              </p>
-              <h3>{t(lang, `silo.step${n}` as UiKey)}</h3>
-              <p class="silo__copy">{t(lang, `silo.scene${n}` as UiKey)}</p>
-              {n === 4 && (
-                <Button href={url('diagnostic', lang)} icon="arrow-right" track="cta_diagnostic" placement="silo">
-                  {t(lang, 'cta.diagnostic')}
-                </Button>
-              )}
-            </div>
-            <div class="silo__mini">
-              <SiloScene lang={lang} state={n} />
-            </div>
-          </li>
+              </span>
+              <span class="silo__name">{t(lang, `silo.step${n}` as UiKey)}</span>
+            </label>
+            <label class="silo__copy" for={`silo-step-${n}`}>
+              {t(lang, `silo.scene${n}` as UiKey)}
+            </label>
+          </>
         ))
       }
-    </ol>
-    <div class="silo__sticky">
-      <div class="silo__frame">
-        <SiloScene lang={lang} state="live" />
-      </div>
-      <ol class="silo__progress" role="list" aria-hidden="true">
+    </fieldset>
+
+    <div class="silo__viz">
+      <div class="silo-stage" role="img" aria-label={t(lang, 'silo.desc')} data-silo-stage>
+        <div class="silo-sky"></div>
+
         {
-          steps.map((n) => (
-            <li style={`--n: ${n - 1}`}>
-              <span class="silo__bar" />
-              {t(lang, `silo.step${n}` as UiKey)}
-            </li>
+          [
+            { cls: 'wide', box: WIDE, paths: linksWide },
+            { cls: 'tall', box: TALL, paths: linksTall },
+          ].map(({ cls, box, paths }) => (
+            <svg class:list={['silo-links', `silo-links--${cls}`]} viewBox={`0 0 ${box.w} ${box.h}`} focusable="false" aria-hidden="true">
+              {paths.map((d, i) => (
+                <path class="silo-link" d={d} pathLength="1" style={`--i: ${i}`} />
+              ))}
+              {paths.map((d, i) => (
+                <circle class="silo-tok" r="6" style={`--p: path('${d}'); --i: ${i}`} />
+              ))}
+            </svg>
           ))
         }
-      </ol>
-      <div class="silo__sticky-controls">
-        <button type="button" class="btn btn--ghost btn--sm" data-motion-toggle data-label-pause={t(lang, 'silo.pause')} data-label-play={t(lang, 'silo.play')}>
-          <span class="silo__icon-pause"><Icon name="pause" /></span>
-          <span class="silo__icon-play"><Icon name="play" /></span>
-          <span data-motion-label>{t(lang, 'silo.pause')}</span>
-        </button>
+
+        <div class="silo-hub">
+          <p class="silo-hub__head">
+            <Icon name="database" />
+            <span>{t(lang, 'silo.hub')}</span>
+          </p>
+          <div class="silo-hub__core"><Icon name="database" /></div>
+          <div class="silo-kpis">
+            <span class="silo-kpi silo-kpi--bars">
+              {BARS.map((h, i) => <i style={`--h: ${h}%; --i: ${i}`} />)}
+            </span>
+            <span class="silo-kpi">
+              <svg viewBox="0 0 100 60" focusable="false"><path class="silo-kpi__line" d="M6 50L28 34L50 40L74 16L94 8" pathLength="1"></path></svg>
+            </span>
+            <span class="silo-kpi silo-kpi--meter">
+              <i style="--v: 78%; --i: 1"></i>
+              <i style="--v: 54%; --i: 2"></i>
+              <i style="--v: 66%; --i: 3"></i>
+            </span>
+            <span class="silo-kpi">
+              <svg viewBox="0 0 60 60" focusable="false">
+                <circle class="silo-kpi__track" cx="30" cy="30" r="20"></circle>
+                <circle class="silo-kpi__arc" cx="30" cy="30" r="20" pathLength="1"></circle>
+              </svg>
+            </span>
+          </div>
+        </div>
+
+        <div class="silo-noise">
+          {
+            noise.map((n, i) => (
+              <span class:list={['silo-chip', n.late && 'silo-chip--late']} style={`--ox: ${n.o[0]}; --oy: ${n.o[1]}; --i: ${i}`}>
+                <Icon name={n.icon} />
+              </span>
+            ))
+          }
+          <p class="silo-tag silo-tag--retype" style="--ox: 0; --oy: -136">
+            {t(lang, 'silo.retype')}
+            <span class="silo-tag__n"><b>4</b><b>8</b></span>
+          </p>
+          <p class="silo-tag silo-tag--delay" style="--ox: 0; --oy: 206">
+            <Icon name="clock" />
+            {t(lang, 'silo.delay')}
+          </p>
+        </div>
+
+        <ul class="silo-bricks" role="list">
+          {
+            bricks.map((b, i) => (
+              <li
+                class="silo-brick"
+                style={[
+                  `--x: ${pct(b.wide[0], WIDE.w)}; --y: ${pct(b.wide[1], WIDE.h)}`,
+                  `--tx: ${pct(b.tall[0], TALL.w)}; --ty: ${pct(b.tall[1], TALL.h)}`,
+                  `--dx: ${b.d[0]}; --dy: ${b.d[1]}; --r: ${b.d[2]}deg; --tdx: ${b.td[0]}; --tdy: ${b.td[1]}; --i: ${i}`,
+                ].join('; ')}
+              >
+                <span class="silo-brick__icon"><Icon name={b.icon} /></span>
+                <span class="silo-brick__name">{t(lang, `silo.islands.${b.key}` as UiKey)}</span>
+                {b.alert && <span class="silo-brick__alert" />}
+              </li>
+            ))
+          }
+        </ul>
+
+        <p class="silo-ai"><Icon name="bot" />{t(lang, 'silo.ai')}</p>
+        <p class="silo-toast"><Icon name="circle-check" />{t(lang, 'silo.alert')}</p>
       </div>
+
+      <button type="button" class="silo__replay" data-silo-replay hidden>
+        <Icon name="rotate-ccw" />
+        {t(lang, 'silo.replay')}
+      </button>
     </div>
-  </div>
-  <div class="container silo__controls">
-    <button type="button" class="btn btn--ghost btn--sm" data-motion-toggle data-label-pause={t(lang, 'silo.pause')} data-label-play={t(lang, 'silo.play')}>
-      <span class="silo__icon-pause"><Icon name="pause" /></span>
-      <span class="silo__icon-play"><Icon name="play" /></span>
-      <span data-motion-label>{t(lang, 'silo.pause')}</span>
-    </button>
+
+    <div class="silo__cta">
+      <Button href={url('diagnostic', lang)} icon="arrow-right" track="cta_diagnostic" placement="silo">
+        {t(lang, 'cta.diagnostic')}
+      </Button>
+    </div>
   </div>
 </section>
 
 <style>
   @layer components {
     .silo {
+      /* Drapeaux d'état (étape 4 par défaut) */
+      --scatter: 0;
+      --noise: 0;
+      --friction: 0;
+      --linked: 1;
+      --auto: 1;
+
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
       padding-block: var(--section-space);
-      background: var(--surface);
-      border-block: var(--border-w) solid var(--line);
+      background: var(--stars), var(--grad-band), var(--bg-alt);
+      border-block: var(--border-w) solid var(--color-on-dark-line);
     }
 
-    .silo__title {
-      margin-block-end: var(--sp-8);
-      max-inline-size: 20ch;
+    .silo:has(.silo__radio[value="1"]:checked) {
+      --scatter: 1;
+      --noise: 1;
+      --linked: 0;
+      --auto: 0;
     }
 
-    .silo__steps {
+    .silo:has(.silo__radio[value="2"]:checked) {
+      --scatter: 1;
+      --noise: 1;
+      --friction: 1;
+      --linked: 0;
+      --auto: 0;
+    }
+
+    .silo:has(.silo__radio[value="3"]:checked) {
+      --auto: 0;
+    }
+
+    .silo__grid {
       display: grid;
       gap: var(--sp-6);
-      counter-reset: silo;
-    }
 
-    .silo__step {
-      display: grid;
-      gap: var(--sp-6);
-      padding: var(--sp-6);
-      background: var(--bg);
-      border: var(--border-w) solid var(--line);
-      border-radius: var(--radius-lg);
-
-      @media (min-width: 768px) {
-        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-        align-items: center;
+      @media (min-width: 1024px) {
+        grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+        grid-template-rows: auto auto 1fr;
+        column-gap: var(--sp-12);
+        row-gap: var(--sp-8);
+        align-items: start;
       }
     }
 
-    .silo__text {
+    .silo__intro {
       display: grid;
       gap: var(--sp-3);
-      justify-items: start;
+
+      & h2 {
+        max-inline-size: 16ch;
+      }
+    }
+
+    .silo__viz {
+      container: silo / inline-size;
+      display: grid;
+      gap: var(--sp-3);
+      justify-items: end;
+      min-inline-size: 0;
+
+      @media (min-width: 1024px) {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        align-self: center;
+      }
+    }
+
+    /* ---------- Étapes : boutons radio (onglets sur mobile, liste sur desktop) ---------- */
+    .silo__steps {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--sp-2);
+      min-inline-size: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+
+      @media (min-width: 1024px) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+      }
+    }
+
+    .silo__radio {
+      position: absolute;
+      inline-size: var(--target-min);
+      block-size: var(--target-min);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .silo__label {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      min-block-size: var(--control-h);
+      padding: var(--sp-2) var(--sp-3);
+      border: var(--border-w) solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--glass);
+      color: var(--color-text-2);
+      font-family: var(--font-display);
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-semibold);
+      line-height: var(--lh-tight);
+      cursor: pointer;
+
+      @media (min-width: 1024px) {
+        gap: var(--sp-3);
+        padding: var(--sp-4) var(--sp-4) var(--sp-1);
+        border-block-end: 0;
+        border-radius: var(--radius-md) var(--radius-md) 0 0;
+        border-color: transparent;
+        background: transparent;
+        font-size: var(--fs-lg);
+      }
     }
 
     .silo__num {
-      font-family: var(--font-display);
-      font-weight: var(--fw-bold);
-      font-size: var(--fs-sm);
-      color: var(--jade-900);
+      font-size: var(--fs-xs);
       font-variant-numeric: tabular-nums;
+      color: var(--color-muted);
     }
 
     .silo__copy {
-      font-size: var(--fs-md);
+      position: relative;
+      grid-area: 3 / 1 / 4 / -1;
+      visibility: hidden;
+      padding: var(--sp-2) var(--sp-1) 0;
       color: var(--color-text-2);
-    }
+      cursor: pointer;
 
-    .silo__step h3 {
-      font-size: var(--fs-xl);
-    }
+      @media (min-width: 1024px) {
+        grid-area: auto;
+        visibility: visible;
+        padding: 0 var(--sp-4) var(--sp-4) calc(var(--sp-4) + var(--sp-8));
+        border: var(--border-w) solid transparent;
+        border-block-start: 0;
+        border-radius: 0 0 var(--radius-md) var(--radius-md);
+        color: var(--color-muted);
+      }
 
-    .silo__mini {
-      border-radius: var(--radius-md);
-      background: var(--surface);
-      padding: var(--sp-3);
-    }
+      /* Barre de progression de la lecture automatique */
+      &::after {
+        content: "";
+        position: absolute;
+        inset-inline: var(--sp-1);
+        inset-block-end: calc(-1 * var(--sp-2));
+        block-size: var(--focus-w);
+        border-radius: var(--radius-round);
+        background: var(--color-accent);
+        transform: scaleX(0);
+        transform-origin: left;
 
-    .silo__sticky {
-      display: none;
-    }
-
-    /* ---- Repli compact (< 1024 px) : défilement horizontal manuel, aucun auto-défilement ---- */
-    @media (max-width: 1023px) {
-      .silo__steps {
-        grid-auto-flow: column;
-        grid-auto-columns: min(88%, calc(var(--container) / 2));
-        gap: var(--sp-3);
-        overflow-x: auto;
-        overscroll-behavior-x: contain;
-        scroll-snap-type: x mandatory;
-        scroll-padding-inline: var(--sp-4);
-        margin-inline: calc(-1 * var(--sp-4));
-        padding: var(--sp-1) var(--sp-4) var(--sp-4);
-        scrollbar-width: thin;
-        scrollbar-color: var(--jade-600) var(--line);
-
-        &:focus-visible {
-          outline-offset: calc(-1 * var(--focus-w));
-        }
-
-        @media (min-width: 768px) {
-          scroll-padding-inline: var(--gutter);
-          margin-inline: calc(-1 * var(--gutter));
-          padding-inline: var(--gutter);
+        @media (min-width: 1024px) {
+          inset-inline: var(--sp-4);
+          inset-block-end: var(--sp-1);
         }
       }
+    }
 
-      .silo__step {
-        scroll-snap-align: start;
-        align-content: start;
-        gap: var(--sp-4);
-        padding: var(--sp-4);
+    .silo__radio:checked + .silo__label {
+      border-color: var(--color-tint-line);
+      background: var(--color-tint);
+      color: var(--white);
+      box-shadow: var(--glow-soft);
 
-        @media (min-width: 768px) {
-          padding: var(--sp-6);
-        }
+      & .silo__num {
+        color: var(--color-accent);
       }
 
-      .silo__step h3 {
-        font-size: var(--fs-lg);
-      }
-
-      .silo__copy {
-        font-size: var(--fs-base);
-      }
-
-      .silo__controls {
-        margin-block-start: var(--sp-2);
+      @media (min-width: 1024px) {
+        box-shadow: inset var(--sp-1) 0 0 var(--color-accent);
       }
     }
 
-    .silo__controls {
-      margin-block-start: var(--sp-6);
+    .silo__radio:checked + .silo__label + .silo__copy {
+      visibility: visible;
+      color: var(--color-text);
+
+      @media (min-width: 1024px) {
+        border-color: var(--color-tint-line);
+        background: var(--color-tint);
+        box-shadow: inset var(--sp-1) 0 0 var(--color-accent);
+      }
     }
 
-    .silo__icon-pause,
-    .silo__icon-play {
+    .silo__radio:focus-visible + .silo__label {
+      outline: var(--focus-w) solid var(--color-focus);
+      outline-offset: var(--focus-offset);
+    }
+
+    .silo__replay {
       display: inline-flex;
-    }
-
-    .silo__icon-play,
-    :global(html[data-motion="paused"]) .silo__icon-pause {
-      display: none;
-    }
-
-    :global(html[data-motion="paused"]) .silo__icon-play {
-      display: inline-flex;
-    }
-
-    .silo__progress {
-      display: flex;
-      gap: var(--sp-4);
-      justify-content: center;
+      align-items: center;
+      gap: var(--sp-2);
+      min-block-size: var(--sp-8);
+      padding-inline: var(--sp-3);
+      border: var(--border-w) solid var(--line);
+      border-radius: var(--radius-round);
+      background: var(--glass);
+      color: var(--color-text-2);
       font-size: var(--fs-xs);
       font-weight: var(--fw-semibold);
-      color: var(--color-text-2);
 
-      & li {
-        display: grid;
-        gap: var(--sp-2);
-        justify-items: center;
+      &:hover {
+        color: var(--white);
+        border-color: var(--color-tint-line);
+      }
+
+      & .icon {
+        inline-size: var(--sp-4);
+        block-size: var(--sp-4);
       }
     }
 
-    .silo__bar {
-      display: block;
-      inline-size: var(--sp-12);
-      block-size: var(--sp-1);
-      border-radius: var(--radius-round);
-      background: var(--jade-600);
+    /* ---------- Scène ---------- */
+    .silo-stage {
+      --u: calc(100cqi / 1200);
+      --mx: 0;
+      --my: 0;
+      --brick-w: 20%;
+      --brick-h: 14.44%;
+      --hub-w: 320;
+      --hub-h: 300;
+      --toast-y: 284;
+      --ai-y: -236;
+
+      position: relative;
+      inline-size: 100%;
+      aspect-ratio: 5 / 3;
+      border: var(--border-w) solid var(--line);
+      border-radius: var(--radius-xl);
+      background: var(--glass), var(--cosmos-950);
+      box-shadow: var(--glass-hi), var(--shadow-dark);
+      overflow: hidden;
     }
 
-    /* ---- Récit collant au défilement (desktop, mouvement permis, pris en charge) ---- */
-    @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-      @supports (animation-timeline: view()) {
-        .silo__stage {
-          display: grid;
-          grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-          gap: var(--gutter);
-          block-size: 400vh;
-          view-timeline: --silo block;
-          view-timeline-inset: var(--header-h) 0;
-        }
+    /* Ciel de la scène : lueur rouge (silos) ou turquoise (relié), étoiles */
+    .silo-sky {
+      position: absolute;
+      inset: calc(-1 * var(--sp-6));
+      background-image: var(--stars);
+      translate: calc(var(--mx) * var(--parallax-bg)) calc(var(--my) * var(--parallax-bg));
 
-        .silo__steps {
-          gap: 0;
-        }
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+      }
 
-        .silo__step {
-          display: grid;
-          grid-template-columns: 1fr;
-          min-block-size: 100vh;
-          align-content: center;
-          padding: 0;
-          background: transparent;
-          border: 0;
-        }
+      &::before {
+        background: radial-gradient(ellipse 55% 60% at 50% 50%, color-mix(in srgb, var(--alert) 34%, transparent), transparent 70%);
+        opacity: calc(var(--scatter) * .55 + var(--friction) * .45);
+      }
 
-        .silo__mini {
-          display: none;
-        }
+      &::after {
+        background: radial-gradient(ellipse 60% 65% at 50% 50%, color-mix(in srgb, var(--horizon-500) 30%, transparent), transparent 70%);
+        opacity: var(--linked);
+      }
+    }
 
-        .silo__sticky {
-          position: sticky;
-          inset-block-start: var(--header-h);
-          block-size: calc(100vh - var(--header-h));
-          display: grid;
-          align-content: center;
-          gap: var(--sp-6);
-        }
+    .silo-links {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      overflow: visible;
+      translate: calc(var(--mx) * var(--parallax-links)) calc(var(--my) * var(--parallax-links));
+    }
 
-        .silo__frame {
-          padding: var(--sp-4);
-          background: var(--bg);
-          border: var(--border-w) solid var(--line);
-          border-radius: var(--radius-lg);
-          box-shadow: var(--shadow-1);
-        }
+    .silo-links--tall {
+      display: none;
+    }
 
-        .silo__controls {
-          display: none;
-        }
+    .silo-link {
+      fill: none;
+      stroke: var(--horizon-300);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-dasharray: 1;
+      stroke-dashoffset: calc(1 - var(--linked));
+      filter: drop-shadow(0 0 var(--sp-1) var(--horizon-500));
+    }
 
-        .silo__sticky-controls {
-          display: flex;
-          justify-content: center;
-        }
+    .silo-tok {
+      fill: var(--white);
+      opacity: 0;
+      filter: drop-shadow(0 0 var(--sp-1) var(--jade-400));
+    }
+
+    /* Source unique, puis tableau de bord */
+    .silo-hub {
+      position: absolute;
+      inset-inline-start: 50%;
+      inset-block-start: 50%;
+      inline-size: calc(var(--hub-w) * var(--u));
+      block-size: calc(var(--hub-h) * var(--u));
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: calc(var(--u) * 12);
+      padding: calc(var(--u) * 18);
+      border: var(--border-w) solid color-mix(in srgb, var(--jade-400) 50%, transparent);
+      border-radius: calc(var(--u) * 22);
+      background: linear-gradient(160deg, color-mix(in srgb, var(--jade-700) 38%, var(--cosmos-900)), var(--cosmos-900) 70%);
+      box-shadow: var(--glass-hi), 0 0 calc(var(--u) * 60) color-mix(in srgb, var(--horizon-500) 35%, transparent);
+      color: var(--white);
+      opacity: var(--linked);
+      scale: calc(.8 + .2 * var(--linked));
+      translate: calc(-50% + var(--mx) * var(--parallax-links)) calc(-50% + var(--my) * var(--parallax-links));
+    }
+
+    .silo-hub__head {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(var(--u) * 10);
+      font-family: var(--font-display);
+      font-weight: var(--fw-semibold);
+      font-size: clamp(var(--fs-2xs), calc(var(--u) * 22), var(--fs-sm));
+      line-height: var(--lh-tight);
+      white-space: nowrap;
+
+      & .icon {
+        inline-size: calc(var(--u) * 26);
+        block-size: calc(var(--u) * 26);
+        color: var(--jade-400);
+      }
+    }
+
+    .silo-hub__core,
+    .silo-kpis {
+      grid-area: 2 / 1;
+      min-block-size: 0;
+    }
+
+    .silo-hub__core {
+      display: grid;
+      place-items: center;
+      opacity: calc(1 - var(--auto));
+
+      & .icon {
+        inline-size: calc(var(--u) * 96);
+        block-size: calc(var(--u) * 96);
+        color: var(--jade-400);
+        filter: drop-shadow(0 0 var(--sp-3) var(--horizon-500));
+      }
+    }
+
+    .silo-kpis {
+      display: grid;
+      grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+      gap: calc(var(--u) * 12);
+      opacity: var(--auto);
+    }
+
+    .silo-kpi {
+      display: grid;
+      align-items: end;
+      min-inline-size: 0;
+      min-block-size: 0;
+      padding: calc(var(--u) * 12);
+      border: var(--border-w) solid var(--color-on-dark-line);
+      border-radius: calc(var(--u) * 12);
+      background: color-mix(in srgb, var(--cosmos-950) 70%, transparent);
+
+      & svg {
+        inline-size: 100%;
+        block-size: 100%;
+        overflow: visible;
+      }
+    }
+
+    .silo-kpi--bars {
+      grid-auto-flow: column;
+      gap: calc(var(--u) * 8);
+
+      & i {
+        block-size: var(--h);
+        border-radius: calc(var(--u) * 4) calc(var(--u) * 4) 0 0;
+        background: linear-gradient(var(--jade-400), var(--horizon-500));
+        transform: scaleY(var(--auto));
+        transform-origin: bottom;
+      }
+    }
+
+    .silo-kpi--meter {
+      align-content: center;
+      gap: calc(var(--u) * 10);
+
+      & i {
+        block-size: calc(var(--u) * 10);
+        border-radius: var(--radius-round);
+        background: linear-gradient(90deg, var(--jade-400) var(--v), var(--color-on-dark-line) var(--v));
+        transform: scaleX(var(--auto));
+        transform-origin: left;
+      }
+    }
+
+    .silo-kpi__line {
+      fill: none;
+      stroke: var(--jade-400);
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 1;
+      stroke-dashoffset: calc(1 - var(--auto));
+    }
+
+    .silo-kpi__track,
+    .silo-kpi__arc {
+      fill: none;
+      stroke-width: 9;
+    }
+
+    .silo-kpi__track {
+      stroke: var(--color-on-dark-line);
+    }
+
+    .silo-kpi__arc {
+      stroke: var(--jade-400);
+      stroke-linecap: round;
+      stroke-dasharray: 1;
+      stroke-dashoffset: calc(1 - .7 * var(--auto));
+      transform: rotate(-90deg);
+      transform-origin: center;
+    }
+
+    /* Bruit : tableurs, courriels, doublons aspirés par la source unique à l'étape 3 */
+    .silo-noise {
+      position: absolute;
+      inset: 0;
+      translate: calc(var(--mx) * var(--parallax-noise)) calc(var(--my) * var(--parallax-noise));
+    }
+
+    .silo-chip,
+    .silo-tag {
+      position: absolute;
+      inset-inline-start: calc(50% + var(--ox) * var(--u));
+      inset-block-start: calc(50% + var(--oy) * var(--u));
+      opacity: var(--noise);
+      translate: calc(-50% - (1 - var(--noise)) * var(--ox) * var(--u)) calc(-50% - (1 - var(--noise)) * var(--oy) * var(--u));
+      scale: calc(.3 + .7 * var(--noise));
+    }
+
+    .silo-chip {
+      display: grid;
+      place-items: center;
+      inline-size: calc(var(--u) * 60);
+      block-size: calc(var(--u) * 60);
+      border: var(--border-w) solid var(--line-strong);
+      border-radius: calc(var(--u) * 14);
+      background: color-mix(in srgb, var(--slate-600) 40%, var(--cosmos-900));
+      box-shadow: var(--glass-hi), var(--shadow-1);
+      color: var(--white);
+
+      & .icon {
+        inline-size: 56%;
+        block-size: 56%;
+      }
+    }
+
+    .silo-chip--late {
+      opacity: var(--friction);
+    }
+
+    .silo-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(var(--u) * 8);
+      padding: calc(var(--u) * 8) calc(var(--u) * 18);
+      border-radius: var(--radius-round);
+      background: var(--alert);
+      box-shadow: 0 0 calc(var(--u) * 28) color-mix(in srgb, var(--alert) 70%, transparent);
+      color: var(--white);
+      font-family: var(--font-display);
+      font-weight: var(--fw-semibold);
+      font-size: clamp(var(--fs-2xs), calc(var(--u) * 22), var(--fs-sm));
+      line-height: var(--lh-tight);
+      white-space: nowrap;
+
+      & .icon {
+        inline-size: calc(var(--u) * 24);
+        block-size: calc(var(--u) * 24);
+      }
+    }
+
+    .silo-tag--delay {
+      opacity: var(--friction);
+    }
+
+    /* « × 4 » devient « × 8 » quand la friction s'installe */
+    .silo-tag__n {
+      display: inline-grid;
+      font-variant-numeric: tabular-nums;
+
+      & b {
+        grid-area: 1 / 1;
+        font-weight: inherit;
+      }
+
+      & b:first-child {
+        opacity: calc(1 - var(--friction));
+      }
+
+      & b:last-child {
+        opacity: var(--friction);
+      }
+    }
+
+    /* Briques : dispersées et penchées (--scatter: 1), puis alignées et allumées */
+    .silo-bricks {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      translate: calc(var(--mx) * var(--parallax-bricks)) calc(var(--my) * var(--parallax-bricks));
+    }
+
+    .silo-brick {
+      --sx: var(--dx);
+      --sy: var(--dy);
+
+      position: absolute;
+      isolation: isolate;
+      inset-inline-start: var(--x);
+      inset-block-start: var(--y);
+      inline-size: var(--brick-w);
+      block-size: var(--brick-h);
+      display: flex;
+      align-items: center;
+      gap: calc(var(--u) * 12);
+      padding-inline: calc(var(--u) * 16);
+      border: var(--border-w) solid var(--line-strong);
+      border-radius: calc(var(--u) * 18);
+      background: linear-gradient(160deg, color-mix(in srgb, var(--white) 16%, transparent), transparent 55%), color-mix(in srgb, var(--slate-600) 46%, var(--cosmos-900));
+      box-shadow: var(--glass-hi), var(--shadow-1);
+      color: var(--white);
+      translate: calc(var(--scatter) * var(--sx) * var(--u)) calc(var(--scatter) * var(--sy) * var(--u));
+      rotate: calc(var(--scatter) * var(--r));
+
+      /* État relié : couche jade lumineuse par-dessus le verre ardoise */
+      &::before {
+        content: "";
+        position: absolute;
+        inset: calc(-1 * var(--border-w));
+        z-index: -1;
+        border: var(--border-w) solid color-mix(in srgb, var(--jade-400) 70%, transparent);
+        border-radius: inherit;
+        background: linear-gradient(160deg, color-mix(in srgb, var(--white) 22%, transparent), transparent 55%), linear-gradient(135deg, var(--jade-700), var(--jade-900));
+        box-shadow: var(--glass-hi), 0 0 calc(var(--u) * 36) color-mix(in srgb, var(--horizon-500) 50%, transparent);
+        opacity: var(--linked);
+      }
+    }
+
+    .silo-brick__icon {
+      display: grid;
+      place-items: center;
+      flex: none;
+      inline-size: calc(var(--u) * 52);
+      block-size: calc(var(--u) * 52);
+      border-radius: calc(var(--u) * 12);
+      background: color-mix(in srgb, var(--cosmos-950) 45%, transparent);
+
+      & .icon {
+        inline-size: 58%;
+        block-size: 58%;
+      }
+    }
+
+    .silo-brick__name {
+      min-inline-size: 0;
+      font-family: var(--font-display);
+      font-weight: var(--fw-semibold);
+      font-size: clamp(var(--fs-2xs), calc(var(--u) * 24), var(--fs-base));
+      line-height: var(--lh-tight);
+      white-space: nowrap;
+    }
+
+    .silo-brick__alert {
+      position: absolute;
+      inset-block-start: calc(var(--u) * -8);
+      inset-inline-end: calc(var(--u) * -8);
+      inline-size: calc(var(--u) * 22);
+      block-size: calc(var(--u) * 22);
+      border: var(--border-w) solid var(--white);
+      border-radius: var(--radius-round);
+      background: var(--alert);
+      box-shadow: 0 0 calc(var(--u) * 18) var(--alert);
+      opacity: var(--scatter);
+    }
+
+    /* Étape 4 : l'IA veille, la relance part toute seule */
+    .silo-ai,
+    .silo-toast {
+      position: absolute;
+      inset-inline-start: 50%;
+      display: inline-flex;
+      align-items: center;
+      gap: calc(var(--u) * 8);
+      border-radius: var(--radius-round);
+      font-family: var(--font-display);
+      font-weight: var(--fw-semibold);
+      font-size: clamp(var(--fs-2xs), calc(var(--u) * 22), var(--fs-sm));
+      line-height: var(--lh-tight);
+      white-space: nowrap;
+      opacity: var(--auto);
+
+      & .icon {
+        inline-size: calc(var(--u) * 26);
+        block-size: calc(var(--u) * 26);
+        flex: none;
+      }
+    }
+
+    .silo-ai {
+      inset-block-start: calc(50% + var(--ai-y) * var(--u));
+      padding: calc(var(--u) * 10) calc(var(--u) * 20);
+      border: var(--border-w) solid color-mix(in srgb, var(--jade-400) 70%, transparent);
+      background: var(--cosmos-900);
+      box-shadow: 0 0 calc(var(--u) * 30) color-mix(in srgb, var(--jade-400) 55%, transparent);
+      color: var(--white);
+      translate: calc(-50% + var(--mx) * var(--parallax-noise)) calc(-50% + var(--my) * var(--parallax-noise) - (1 - var(--auto)) * var(--sp-3));
+
+      & .icon {
+        color: var(--jade-400);
+      }
+    }
+
+    .silo-toast {
+      inset-block-start: calc(50% + var(--toast-y) * var(--u));
+      padding: calc(var(--u) * 12) calc(var(--u) * 22);
+      border: var(--border-w) solid color-mix(in srgb, var(--jade-400) 45%, transparent);
+      background: var(--color-tint);
+      box-shadow: var(--shadow-1);
+      color: var(--white);
+      translate: calc(-50% + var(--mx) * var(--parallax-noise)) calc(-50% + var(--my) * var(--parallax-noise) + (1 - var(--auto)) * var(--sp-3));
+
+      & .icon {
+        color: var(--jade-400);
+      }
+    }
+
+    /* ---------- Composition haute (conteneur étroit : téléphone) ---------- */
+    @container silo (width < 600px) {
+      .silo-stage {
+        --u: calc(100cqi / 720);
+        --brick-w: 27.78%;
+        --brick-h: 12.5%;
+        --hub-w: 400;
+        --hub-h: 330;
+        --toast-y: 244;
+        --ai-y: -246;
+
+        aspect-ratio: 3 / 4;
+      }
+
+      .silo-links--wide {
+        display: none;
+      }
+
+      .silo-links--tall {
+        display: block;
+      }
+
+      .silo-brick {
+        --sx: var(--tdx);
+        --sy: var(--tdy);
+
+        inset-inline-start: var(--tx);
+        inset-block-start: var(--ty);
+        flex-direction: column;
+        justify-content: center;
+        gap: calc(var(--u) * 8);
+        padding-inline: calc(var(--u) * 6);
+      }
+
+      .silo-brick__icon {
+        inline-size: calc(var(--u) * 46);
+        block-size: calc(var(--u) * 46);
+      }
+    }
+
+    .silo__cta {
+      @media (min-width: 1024px) {
+        grid-column: 1;
+        padding-inline-start: var(--sp-4);
       }
     }
   }
 
   @layer motion {
-    @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    @supports (offset-path: path("M0 0")) {
+      .silo-tok {
+        offset-path: var(--p);
+        offset-rotate: 0deg;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      :global(html:not([data-motion="paused"])) .silo {
+        /* Les briques s'emboîtent : ressort léger, départs décalés */
+        & .silo-brick {
+          transition:
+            translate var(--dur-snap) var(--ease-spring),
+            rotate var(--dur-snap) var(--ease-spring);
+          transition-delay: calc(var(--i) * var(--dur-micro) * .7);
+        }
+
+        & .silo-brick::before,
+        & .silo-brick__alert,
+        & .silo-sky::before,
+        & .silo-sky::after,
+        & .silo-tag__n b {
+          transition: opacity var(--dur-slow) var(--ease-out);
+        }
+
+        & :is(.silo-hub, .silo-chip, .silo-tag, .silo-ai, .silo-toast) {
+          transition:
+            opacity var(--dur-slow) var(--ease-out),
+            translate var(--dur-snap) var(--ease-out),
+            scale var(--dur-snap) var(--ease-spring);
+        }
+
+        & .silo-chip {
+          transition-delay: calc(var(--i) * var(--dur-micro) * .5);
+        }
+
+        & :is(.silo-ai, .silo-toast) {
+          transition-delay: var(--dur-slow);
+        }
+
+        & :is(.silo-hub__core, .silo-kpis) {
+          transition: opacity var(--dur-slow) var(--ease-out);
+        }
+
+        & .silo-link {
+          transition: stroke-dashoffset var(--dur-snap) var(--ease-out);
+          transition-delay: calc(var(--linked) * (var(--dur-base) + var(--i) * var(--dur-micro)));
+        }
+
+        & :is(.silo-kpi--bars i, .silo-kpi--meter i) {
+          transition: transform var(--dur-snap) var(--ease-spring);
+          transition-delay: calc(var(--auto) * (var(--dur-base) + var(--i) * var(--dur-micro)));
+        }
+
+        & :is(.silo-kpi__line, .silo-kpi__arc) {
+          transition: stroke-dashoffset var(--dur-flow-step) var(--ease-out) var(--dur-base);
+        }
+
+        & .silo-links,
+        & .silo-bricks,
+        & .silo-noise,
+        & .silo-sky {
+          transition: translate var(--dur-slow) var(--ease-out);
+        }
+      }
+
+      /* Mouvements d'ambiance : dérive des silos, alertes, jetons qui circulent une fois relié */
+      :global(html:not([data-motion="paused"])) .silo:has(.silo__radio:is([value="1"], [value="2"]):checked) {
+        & .silo-brick__icon,
+        & .silo-brick__name {
+          animation: silo-drift var(--dur-drift) ease-in-out infinite alternate;
+          animation-delay: calc(var(--i) * var(--dur-flow-step) * -1.3);
+        }
+
+        & .silo-brick__alert {
+          animation: silo-pulse var(--dur-loop) ease-in-out infinite;
+        }
+
+        & .silo-chip {
+          animation: silo-bob var(--dur-float) ease-in-out infinite;
+          animation-delay: calc(var(--i) * var(--dur-flow-step) * -.7);
+        }
+      }
+
+      :global(html:not([data-motion="paused"])) .silo:has(.silo__radio[value="2"]:checked) .silo-tag {
+        animation: silo-shake var(--dur-loop) ease-in-out infinite;
+      }
+
+      @supports (offset-path: path("M0 0")) {
+        :global(html:not([data-motion="paused"])) .silo:has(.silo__radio[value="4"]:checked) .silo-tok {
+          animation: silo-flow var(--dur-loop) linear infinite;
+          animation-delay: calc(var(--dur-snap) + var(--i) * var(--dur-loop) / 6);
+        }
+      }
+
+      :global(html:not([data-motion="paused"])) .silo:has(.silo__radio:is([value="3"], [value="4"]):checked) .silo-hub__core .icon {
+        animation: silo-pulse var(--dur-loop) ease-in-out infinite;
+      }
+
+      /* Lecture automatique : la barre de l'étape en cours se remplit */
+      :global(html:not([data-motion="paused"])) .silo.is-auto .silo__radio:checked + .silo__label + .silo__copy::after {
+        animation: silo-progress var(--dur-stage) linear both;
+      }
+
+      :global(html:not([data-motion="paused"])) .silo.is-auto .silo__radio[value="4"]:checked + .silo__label + .silo__copy::after {
+        animation-duration: var(--dur-stage-last);
+      }
+
+      .silo__label,
+      .silo__copy {
+        transition:
+          background-color var(--dur-base) var(--ease-out),
+          border-color var(--dur-base) var(--ease-out),
+          color var(--dur-base) var(--ease-out);
+      }
+
+      /* Parallaxe au défilement (là où c'est pris en charge) : le ciel de la scène glisse doucement */
       @supports (animation-timeline: view()) {
-        .silo__bar {
-          animation: silo-step linear both;
+        :global(html:not([data-motion="paused"])) .silo-sky {
+          animation: silo-sky linear both;
           animation-duration: var(--dur-timeline);
-          animation-timeline: --silo;
-          animation-range: contain calc(var(--n) * 25%) contain calc(var(--n) * 25% + 25%);
+          animation-timeline: view();
         }
       }
     }
 
-    /* Cartes des étapes : aucune révélation (< 1024 px, elles vivent dans une rangée défilante). */
-
-    @keyframes silo-step {
-      0% {
-        opacity: .25;
+    @keyframes silo-drift {
+      from {
+        transform: translateY(calc(var(--float-shift) * -.5));
       }
 
-      5%,
-      95% {
+      to {
+        transform: translateY(calc(var(--float-shift) * .5));
+      }
+    }
+
+    @keyframes silo-bob {
+      50% {
+        transform: translateY(calc(-1 * var(--float-shift))) rotate(-4deg);
+      }
+    }
+
+    @keyframes silo-pulse {
+      50% {
+        transform: scale(1.18);
+      }
+    }
+
+    @keyframes silo-shake {
+      0%,
+      86%,
+      100% {
+        transform: none;
+      }
+
+      89% {
+        transform: translateX(calc(-1 * var(--error-shift)));
+      }
+
+      94% {
+        transform: translateX(var(--error-shift));
+      }
+    }
+
+    @keyframes silo-flow {
+      0% {
+        offset-distance: 0%;
+        opacity: 0;
+      }
+
+      12%,
+      88% {
         opacity: 1;
       }
 
       100% {
-        opacity: .25;
+        offset-distance: 100%;
+        opacity: 0;
+      }
+    }
+
+    @keyframes silo-progress {
+      from {
+        transform: scaleX(0);
+      }
+
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    @keyframes silo-sky {
+      from {
+        transform: translateY(calc(-1 * var(--sp-6)));
+      }
+
+      to {
+        transform: translateY(var(--sp-6));
       }
     }
   }
 </style>
 
 <script>
-  // Bouton pause : arrête (ou reprend) toute animation de la page, choix mémorisé.
-  const root = document.documentElement;
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]')) {
-    const label = button.querySelector('[data-motion-label]');
-    const sync = () => {
-      const paused = root.dataset.motion === 'paused';
-      if (label) label.textContent = (paused ? button.dataset.labelPlay : button.dataset.labelPause) ?? '';
+  import { pointerParallax } from '../lib/parallax';
+
+  const root = document.querySelector<HTMLElement>('[data-silo]');
+  const stage = root?.querySelector<HTMLElement>('[data-silo-stage]');
+  if (root && stage) {
+    const radios = [...root.querySelectorAll<HTMLInputElement>('.silo__radio')];
+    const replay = root.querySelector<HTMLButtonElement>('[data-silo-replay]');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const still = () => reduce.matches || document.documentElement.dataset.motion === 'paused';
+    const ms = (name: string) => parseFloat(getComputedStyle(root).getPropertyValue(name)) * 1000;
+    const LAST = radios.length - 1;
+
+    let timer = 0;
+    let auto = false;
+    let visible = false;
+
+    const show = (i: number) => {
+      const radio = radios[i];
+      if (radio) radio.checked = true;
     };
-    sync();
-    button.addEventListener('click', () => {
-      const paused = root.dataset.motion !== 'paused';
-      if (paused) root.dataset.motion = 'paused';
-      else delete root.dataset.motion;
-      try {
-        if (paused) localStorage.setItem('ameb-motion', 'paused');
-        else localStorage.removeItem('ameb-motion');
-      } catch {
-        /* stockage indisponible : la pause vaut pour cette page */
+    const current = () => Math.max(0, radios.findIndex((r) => r.checked));
+    const schedule = () => {
+      window.clearTimeout(timer);
+      if (!auto || !visible || still()) return;
+      const i = current();
+      timer = window.setTimeout(
+        () => {
+          show(i === LAST ? 0 : i + 1);
+          schedule();
+        },
+        ms(i === LAST ? '--dur-stage-last' : '--dur-stage'),
+      );
+    };
+    const setAuto = (on: boolean) => {
+      auto = on;
+      root.classList.toggle('is-auto', on);
+      if (!on) window.clearTimeout(timer);
+    };
+    /** Lecture automatique depuis l'étape 1 (ou état final si le mouvement est coupé). */
+    const start = () => {
+      if (still()) {
+        setAuto(false);
+        show(LAST);
+        return;
       }
-      sync();
-    });
+      setAuto(true);
+      show(0);
+      schedule();
+    };
+
+    // Dès qu'on choisit une étape soi-même (ou qu'on y entre au clavier), la lecture automatique s'arrête.
+    const steps = root.querySelector('.silo__steps');
+    for (const type of ['pointerdown', 'keydown', 'focusin', 'change']) steps?.addEventListener(type, () => setAuto(false));
+
+    if (replay) {
+      replay.hidden = false;
+      replay.addEventListener('click', start);
+    }
+
+    new IntersectionObserver(
+      ([entry]) => {
+        visible = entry?.isIntersecting ?? false;
+        schedule();
+      },
+      { threshold: 0.35 },
+    ).observe(stage);
+
+    // Interrupteur global des animations (pied de page) : état final à l'arrêt, reprise à la relance.
+    document.addEventListener('ameb:motion', start);
+    reduce.addEventListener('change', start);
+
+    start();
+    pointerParallax(stage);
   }
 </script>

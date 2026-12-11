@@ -118,10 +118,10 @@ const label = t(lang, 'flow.label');
       display: grid;
       gap: var(--sp-4);
       padding: var(--sp-6);
-      background: var(--bg);
+      background: var(--glass), var(--surface);
       border: var(--border-w) solid var(--line);
       border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-1);
+      box-shadow: var(--glass-hi);
     }
 
     .flow--mini {
@@ -154,9 +154,9 @@ const label = t(lang, 'flow.label');
       font-weight: var(--fw-semibold);
 
       &[aria-selected="true"] {
-        background: var(--bg);
-        color: var(--jade-900);
-        box-shadow: var(--shadow-1);
+        background: var(--surface-2);
+        color: var(--color-link);
+        box-shadow: var(--glass-hi);
       }
     }
 
@@ -183,9 +183,10 @@ const label = t(lang, 'flow.label');
       inline-size: var(--node);
       block-size: var(--node);
       border-radius: var(--radius-round);
-      background: var(--jade-600);
-      color: var(--white);
-      border: var(--focus-w) solid var(--jade-600);
+      background: var(--color-action);
+      color: var(--color-on-strong);
+      border: var(--focus-w) solid var(--color-accent);
+      box-shadow: var(--glow-soft);
 
       & svg {
         inline-size: calc(var(--node) / 2);
@@ -213,7 +214,7 @@ const label = t(lang, 'flow.label');
         inset-block: 0;
         inset-inline-start: calc(var(--token) / 2 - var(--border-w));
         inline-size: var(--focus-w);
-        background: var(--jade-600);
+        background: var(--color-accent);
       }
     }
 
@@ -229,8 +230,8 @@ const label = t(lang, 'flow.label');
       inline-size: var(--token);
       block-size: var(--token);
       border-radius: var(--radius-round);
-      background: var(--jade-600);
-      box-shadow: 0 0 0 var(--sp-1) var(--jade-100);
+      background: var(--color-accent);
+      box-shadow: 0 0 0 var(--sp-1) var(--color-tint-line);
       opacity: 0;
     }
 
@@ -318,8 +319,8 @@ const label = t(lang, 'flow.label');
       :global(html:not([data-motion="paused"])) .flow.is-armed {
         & .flow__circle {
           background: var(--bg);
-          color: var(--slate-600);
-          border-color: var(--slate-600);
+          color: var(--color-idle);
+          border-color: var(--color-control-line);
         }
 
         & .flow__track::before {
@@ -399,14 +400,14 @@ const label = t(lang, 'flow.label');
     @keyframes flow-node {
       from {
         background: var(--bg);
-        color: var(--slate-600);
-        border-color: var(--slate-600);
+        color: var(--color-idle);
+        border-color: var(--color-control-line);
       }
 
       to {
-        background: var(--jade-600);
-        color: var(--white);
-        border-color: var(--jade-600);
+        background: var(--color-action);
+        color: var(--color-on-strong);
+        border-color: var(--color-accent);
       }
     }
 
@@ -416,7 +417,7 @@ const label = t(lang, 'flow.label');
       }
 
       to {
-        background: var(--jade-600);
+        background: var(--color-accent);
       }
     }
 

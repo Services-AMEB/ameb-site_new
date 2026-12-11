@@ -25,7 +25,7 @@ The text, diagrams, illustrations, wordmark and layout of the website belong to 
 
 ## Trademarks
 
-“ameb,” its wordmark and the slogan “Vos opérations, en pilote automatique.” are trademarks used by Services AMEB inc. (verification in the trademarks register [TO BE CONFIRMED]). Other names mentioned on the website belong to their respective owners.
+“ameb,” its wordmark and the slogan “Vos opérations, en pilote automatique.” are trademarks used by Services AMEB inc. (verification in the trademarks register [TO BE CONFIRMED]). Other names and logos shown on the website, including those of the tools we connect, are trademarks of their respective owners. Their presence only means that we work with these tools: it does not imply any affiliation or partnership.
 
 ## Credits
 
