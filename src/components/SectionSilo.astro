@@ -757,7 +757,9 @@ const BARS = [42, 60, 74, 96];
         z-index: -1;
         border: var(--border-w) solid color-mix(in srgb, var(--jade-400) 70%, transparent);
         border-radius: inherit;
-        background: linear-gradient(160deg, color-mix(in srgb, var(--white) 22%, transparent), transparent 55%), linear-gradient(135deg, var(--jade-700), var(--jade-900));
+
+        /* Reflet plafonné à 10 % : au-delà, le libellé blanc passe sous 4,5:1 (tests/unit/contrast.test.ts). */
+        background: linear-gradient(160deg, color-mix(in srgb, var(--white) 10%, transparent), transparent 55%), linear-gradient(135deg, var(--jade-700), var(--jade-900));
         box-shadow: var(--glass-hi), 0 0 calc(var(--u) * 36) color-mix(in srgb, var(--horizon-500) 50%, transparent);
         opacity: var(--linked);
       }

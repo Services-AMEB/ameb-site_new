@@ -94,6 +94,8 @@ Tout le texte vit dans `src/content/<collection>/{fr,en}/<clé>.md` (même nom d
 | `npm run check` | types, contenu interdit, parité FR/EN, registre à jour |
 | `npm run lint` | ESLint + Stylelint (jetons obligatoires) |
 | `npm run build && npm run verify:dist` | liens, ancres, budgets gzip, H1 unique, parité H2, typographie FR |
-| `npm test` | unitaires + Playwright (a11y, privacy, forms, i18n, reduced-motion, interactions, visual) |
+| `npm test` | unitaires (dont le contraste des jetons) + Playwright (a11y, privacy, forms, i18n, reduced-motion, interactions) |
 | `npm run test:a11y` | axe + Pa11y CI (lancer d'abord `node scripts/serve.ts 4324`) |
 | `npm run test:lh` | Lighthouse CI (8 URL, mobile, ≥ 95, budgets) |
+
+Les captures d'écran de référence (`tests/visual.spec.ts`) sont produites et comparées par la CI seulement : après un changement visuel voulu, ouvrez Actions → CI → « Run workflow », choisissez la branche et cochez « captures ». Le robot pousse les nouvelles captures sur la branche; relancez ensuite « Run workflow » sans la case pour obtenir le résultat complet.

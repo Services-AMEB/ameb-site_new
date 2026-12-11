@@ -1,5 +1,13 @@
-/** Captures de référence des 4 gabarits (accueil, service, secteur, diagnostic), desktop + mobile. */
+/**
+ * Captures de référence des 4 gabarits (accueil, service, secteur, diagnostic), desktop + mobile.
+ *
+ * Le rendu (polices, anticrénelage) diffère d'une machine à l'autre : les captures sont produites par
+ * le job « captures » de la CI (Actions → CI → Run workflow, case « captures ») et comparées en CI
+ * seulement. Des captures produites ailleurs feraient échouer la CI : ne pas en committer.
+ */
 import { test, expect } from '@playwright/test';
+
+test.skip(!process.env.CI, 'captures de référence : produites et comparées en CI seulement');
 
 const TEMPLATES = {
   accueil: '/',

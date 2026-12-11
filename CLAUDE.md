@@ -9,7 +9,7 @@ Référence : `docs/brief.md` (fait foi) et `docs/plan-implementation.md`. Déci
 - `npm run preview` — sert `dist/` + `/api/contact` comme en production (`node scripts/serve.ts`)
 - `npm run check` — `astro check` + `check-content` + `check-parity`
 - `npm run lint` — ESLint + Stylelint (jetons obligatoires)
-- `npm test` — tests unitaires (`node --test`) + Playwright (a11y, privacy, forms, i18n, reduced-motion, visual)
+- `npm test` — tests unitaires (`node --test`) + Playwright (a11y, privacy, forms, i18n, reduced-motion; captures visuelles comparées en CI seulement)
 - `npm run test:a11y` — axe sur tout le plan du site + Pa11y CI (serveur `preview` sur le port 4324)
 - `npm run test:lh` — Lighthouse CI mobile (8 URL, ≥ 95 ×4, budgets)
 - `npm run verify:dist` — liens, ancres, budgets gzip, H1 unique, parité H2, typographie FR
@@ -52,4 +52,6 @@ Référence : `docs/brief.md` (fait foi) et `docs/plan-implementation.md`. Déci
 - Mention sur les marques de tiers : dans « Mentions légales », pas dans le hero.
 - Plages unicode des polices : « œ » doit rester dans le sous-ensemble latin (sinon 85 Ko de plus).
 - Markdown : processeur Sätteri (Astro 7) — plugin `src/lib/remark-typo.ts`.
-- Captures visuelles : régénérer avec `npx playwright test tests/visual.spec.ts --update-snapshots` après un changement voulu.
+- Captures visuelles (ADR-015) : produites et comparées en CI seulement (le rendu diffère d'une machine à l'autre). Après un changement visuel voulu : Actions → CI → « Run workflow » sur la branche, case « captures » cochée; le robot pousse les captures; relancer ensuite sans la case. Ne jamais committer des captures produites ailleurs.
+- Contraste sur un dégradé : axe ne peut pas le mesurer (« à vérifier », plafonné à un avertissement dans `.pa11yci.json`). C'est `tests/unit/contrast.test.ts` qui le calcule à partir des jetons : tout nouveau fond sombre ou nouvelle couleur de texte s'y ajoute.
+- Polices du premier écran (Sora 700, Inter, Sora 600) préchargées dans `Base.astro` : sans cela, le texte se décale à l'arrivée des polices (CLS, limite 0,05 dans Lighthouse CI).
