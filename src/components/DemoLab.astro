@@ -75,18 +75,19 @@ const TABS: { id: string; label: UiKey; icon: IconName }[] = [
   @layer components {
     .dl {
       background: var(--grad-dark);
-      color: var(--white);
+      border-block: var(--border-w) solid var(--color-on-dark-line);
+      color: var(--color-on-strong);
 
       & h2 {
-        color: var(--white);
+        color: var(--color-on-strong);
       }
 
       & .section__head p {
-        color: var(--on-dark-2);
+        color: var(--color-text-2);
       }
 
       & :focus-visible {
-        outline-color: var(--jade-400);
+        outline-color: var(--color-accent);
       }
     }
 
@@ -95,7 +96,7 @@ const TABS: { id: string; label: UiKey; icon: IconName }[] = [
       font-weight: var(--fw-semibold);
       letter-spacing: var(--tracking-eyebrow);
       text-transform: uppercase;
-      color: var(--jade-400) !important;
+      color: var(--color-accent) !important;
     }
 
     .dl__tabs {
@@ -108,7 +109,7 @@ const TABS: { id: string; label: UiKey; icon: IconName }[] = [
       max-inline-size: 100%;
       border: var(--border-w) solid var(--color-on-dark-line);
       border-radius: var(--radius-lg);
-      background: var(--ink-900);
+      background: var(--surface);
 
       &[hidden] {
         display: none;
@@ -134,7 +135,7 @@ const TABS: { id: string; label: UiKey; icon: IconName }[] = [
         border: 0;
         border-radius: var(--radius-md);
         background: transparent;
-        color: var(--on-dark-2);
+        color: var(--color-text-2);
         font-family: var(--font-display);
         font-weight: var(--fw-semibold);
         font-size: var(--fs-xs);
@@ -150,12 +151,13 @@ const TABS: { id: string; label: UiKey; icon: IconName }[] = [
         }
 
         &:hover {
-          color: var(--white);
+          color: var(--color-on-strong);
         }
 
         &[aria-selected="true"] {
           background: var(--white);
           color: var(--jade-900);
+          box-shadow: var(--glow-soft);
         }
       }
     }
@@ -166,7 +168,7 @@ const TABS: { id: string; label: UiKey; icon: IconName }[] = [
     }
 
     .dl__panel-title {
-      color: var(--white);
+      color: var(--color-on-strong);
       margin-block-end: var(--sp-4);
     }
 
@@ -195,12 +197,12 @@ const TABS: { id: string; label: UiKey; icon: IconName }[] = [
       align-items: start;
       max-inline-size: 60ch;
       font-size: var(--fs-sm);
-      color: var(--on-dark-2);
+      color: var(--color-text-2);
 
       & .icon {
         inline-size: var(--icon-sm);
         block-size: var(--icon-sm);
-        color: var(--jade-400);
+        color: var(--color-accent);
       }
     }
   }

@@ -49,7 +49,7 @@ function sceneCss(css: string): string {
       depth--;
       if (depth === 0) {
         const rule = css.slice(start, i + 1);
-        if (/silo|\.s-[a-z]|s-(align|fill|in|out|fold|shift|fall|pulse|count|pop|trace|assemble|ai-move|loop)\b|--retype/.test(rule)) out.push(rule);
+        if (/silo/.test(rule)) out.push(rule);
         start = i + 1;
       }
     }
@@ -107,9 +107,9 @@ for (const file of pages) {
   if (cssGz > BUDGET.css) problems.push(`${rel} : CSS ${(cssGz / KB).toFixed(1)} Ko gzip > 30 Ko`);
   if (jsGz > BUDGET.js) problems.push(`${rel} : JS ${(jsGz / KB).toFixed(1)} Ko gzip > 20 Ko`);
   if (rel === '/index.html' || rel === '/en/index.html') {
-    const scene = html.match(/<div class="silo-scene"[^>]*data-state="live"[\s\S]*?<\/svg>[\s\S]*?<\/div>\s*<\/div>/)?.[0] ?? '';
+    const scene = html.match(/<div class="silo-stage"[^>]*data-silo-stage[\s\S]*?<button[^>]*data-silo-replay/)?.[0] ?? '';
     const sceneGz = gz(scene + sceneCss(cssText));
-    report.push(`${rel} scène silo (SVG + CSS) : ${(sceneGz / KB).toFixed(1)} Ko gzip`);
+    report.push(`${rel} scène silo (HTML + CSS) : ${(sceneGz / KB).toFixed(1)} Ko gzip`);
     if (!scene) problems.push(`${rel} : scène silo introuvable`);
     if (sceneGz > BUDGET.scene) problems.push(`${rel} : scène silo ${(sceneGz / KB).toFixed(1)} Ko gzip > 10 Ko`);
   }

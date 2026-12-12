@@ -8,7 +8,7 @@
     min-block-size: var(--control-h);
     padding: 0 var(--sp-6);
     border: var(--border-w) solid transparent;
-    border-radius: var(--radius-sm);
+    border-radius: var(--btn-radius);
     font-family: var(--font-display);
     font-size: var(--fs-btn);
     font-weight: var(--fw-semibold);
@@ -33,6 +33,8 @@
   .btn--primary {
     background: var(--color-action);
     color: var(--color-on-strong);
+    border-color: var(--color-tint-line);
+    box-shadow: var(--btn-glow);
 
     &:hover {
       background: var(--color-action-hover);
@@ -40,26 +42,26 @@
   }
 
   .btn--secondary {
-    background: var(--bg);
-    color: var(--color-action);
-    border-color: var(--color-action);
+    background: var(--btn-2-bg);
+    color: var(--btn-2-ink);
+    border-color: var(--btn-2-line);
 
     &:hover {
-      background: var(--jade-050);
+      background: var(--color-tint-soft);
     }
   }
 
   .btn--ghost {
     background: transparent;
-    color: var(--color-action);
+    color: var(--color-link);
     padding-inline: var(--sp-3);
 
     &:hover {
-      background: var(--jade-050);
+      background: var(--color-tint-soft);
     }
   }
 
-  /* Variante claire : sur fond jade profond */
+  /* Variante claire : bouton blanc sur fond sombre ou jade profond */
   .btn--light {
     background: var(--white);
     color: var(--jade-900);
@@ -115,20 +117,22 @@
     inline-size: var(--sp-12);
     block-size: var(--sp-12);
     border-radius: var(--radius-md);
-    background: var(--jade-100);
-    color: var(--jade-900);
+    background: var(--color-tint);
+    border: var(--border-w) solid var(--color-tint-line);
+    color: var(--color-link);
   }
 
-  /* ---------- Carte ---------- */
+  /* ---------- Carte (panneau de verre sur fond sombre) ---------- */
   .card {
     position: relative;
     display: grid;
     gap: var(--sp-3);
     align-content: start;
     padding: var(--sp-6);
-    background: var(--surface);
+    background: var(--glass), var(--surface);
     border: var(--border-w) solid var(--line);
     border-radius: var(--radius-lg);
+    box-shadow: var(--glass-hi);
 
     & h3 {
       font-size: var(--fs-lg);
@@ -139,14 +143,11 @@
     }
   }
 
-  .card--white {
-    background: var(--bg);
-  }
-
   .card--link:hover,
   .card--link:focus-within {
     box-shadow: var(--shadow-2);
-    border-color: var(--jade-100);
+    border-color: var(--color-tint-line);
+    background: var(--glass), var(--surface-2);
   }
 
   /* Toute la carte est cliquable via le lien du titre */
@@ -193,15 +194,15 @@
     gap: var(--sp-1);
     padding: var(--sp-1) var(--sp-3);
     border-radius: var(--radius-round);
-    background: var(--jade-100);
-    color: var(--jade-900);
+    background: var(--color-tint);
+    color: var(--color-link);
     font-size: var(--fs-sm);
     font-weight: var(--fw-semibold);
     line-height: var(--lh-snug);
     inline-size: fit-content;
   }
 
-  /* Étiquette au-dessus d'un titre : petites capitales espacées (--jade-400 sur fond sombre) */
+  /* Étiquette au-dessus d'un titre : petites capitales espacées */
   .eyebrow {
     font-family: var(--font-display);
     font-size: var(--fs-eyebrow);
@@ -209,7 +210,7 @@
     letter-spacing: var(--tracking-eyebrow);
     line-height: var(--lh-snug);
     text-transform: uppercase;
-    color: var(--jade-900);
+    color: var(--color-link);
   }
 
   /* ---------- Encadré ---------- */
@@ -219,12 +220,12 @@
     gap: var(--sp-4);
     padding: var(--sp-6);
     border-radius: var(--radius-md);
-    background: var(--jade-050);
-    border: var(--border-w) solid var(--jade-100);
+    background: var(--color-tint-soft);
+    border: var(--border-w) solid var(--color-tint-line);
     max-inline-size: var(--measure);
 
     & > svg {
-      color: var(--jade-900);
+      color: var(--color-link);
       margin-block-start: var(--sp-1);
     }
 
@@ -241,7 +242,8 @@
 
   /* ---------- Bandeau fort (jade profond) ---------- */
   .strong-band {
-    background: var(--jade-900);
+    background: var(--grad-strong);
+    border-block: var(--border-w) solid var(--color-tint-line);
     color: var(--color-on-strong);
 
     & h2,
@@ -259,46 +261,16 @@
     }
   }
 
-  /* ---------- Section sombre (ADR-012) ----------
-   * Redéfinit les couleurs sémantiques : titres et texte en blanc, texte secondaire en
-   * --on-dark-2, liens et focus en --jade-400. Boutons : variante claire (btn--light).
+  /* ---------- Bande lumineuse (ADR-012, ADR-014) ----------
+   * Le thème de base est déjà sombre : cette classe ajoute la lueur d'horizon et les filets.
    */
   .section--dark {
-    --color-text: var(--white);
-    --color-text-2: var(--on-dark-2);
-    --color-muted: var(--on-dark-2);
-    --color-link: var(--jade-400);
-    --color-focus: var(--jade-400);
-    --color-accent: var(--jade-400);
-    --color-on-strong-2: var(--on-dark-2);
-    --color-on-strong-line: var(--color-on-dark-line);
-
     background: var(--grad-dark);
-    background-color: var(--ink-950);
-    color: var(--color-text);
+    background-color: var(--bg-alt);
+    border-block: var(--border-w) solid var(--color-on-dark-line);
 
     & a:not(.btn):hover {
       color: var(--white);
-    }
-
-    & .eyebrow,
-    & .checklist svg {
-      color: var(--jade-400);
-    }
-
-    & .card {
-      background: var(--ink-900);
-      border-color: var(--ink-800);
-    }
-
-    & .icon-tile {
-      background: var(--ink-800);
-      color: var(--jade-400);
-    }
-
-    & ::selection {
-      background: var(--jade-400);
-      color: var(--ink-950);
     }
   }
 
@@ -334,7 +306,8 @@
     font-weight: var(--fw-bold);
     font-size: var(--fs-proof);
     line-height: var(--lh-tight);
-    color: var(--jade-900);
+    color: var(--color-link);
+    text-shadow: var(--glow-soft);
     font-variant-numeric: tabular-nums;
   }
 
@@ -353,7 +326,7 @@
     }
 
     & svg {
-      color: var(--jade-600);
+      color: var(--color-accent);
       inline-size: var(--icon-sm);
       block-size: var(--icon-sm);
       margin-block-start: var(--sp-1);
@@ -362,8 +335,8 @@
 
   /* ---------- Marqueur [À CONFIRMER] ---------- */
   .tbc {
-    background: var(--jade-100);
-    color: var(--jade-900);
+    background: var(--color-tint);
+    color: var(--color-link);
     border-radius: var(--radius-sm);
     padding-inline: var(--sp-1);
     font-weight: var(--fw-semibold);
@@ -391,18 +364,18 @@
     inline-size: 100%;
     min-block-size: var(--control-h);
     padding: var(--sp-3) var(--sp-4);
-    border: var(--border-w) solid var(--slate-600);
+    border: var(--border-w) solid var(--color-control-line);
     border-radius: var(--radius-sm);
-    background: var(--bg);
+    background: var(--field-bg);
     color: var(--color-text);
     font-size: var(--fs-base);
 
     &:hover {
-      border-color: var(--slate-700);
+      border-color: var(--color-text-2);
     }
 
     &[aria-invalid="true"] {
-      border-color: var(--alert);
+      border-color: var(--color-danger);
       border-width: var(--focus-w);
     }
   }
@@ -416,7 +389,7 @@
     display: flex;
     gap: var(--sp-2);
     align-items: start;
-    color: var(--alert);
+    color: var(--color-danger);
     font-size: var(--fs-sm);
     font-weight: var(--fw-semibold);
 
@@ -440,7 +413,7 @@
     & input {
       inline-size: var(--target-min);
       block-size: var(--target-min);
-      accent-color: var(--jade-900);
+      accent-color: var(--color-accent);
       margin-block-start: var(--sp-1);
     }
   }
@@ -463,14 +436,14 @@
   }
 
   .form-status--success {
-    background: var(--jade-100);
-    color: var(--jade-900);
+    background: var(--color-tint);
+    color: var(--color-link);
   }
 
   .form-status--error {
     background: var(--surface);
-    color: var(--alert);
-    border: var(--border-w) solid var(--alert);
+    color: var(--color-danger);
+    border: var(--border-w) solid var(--color-danger);
   }
 
   .form-privacy {
@@ -488,7 +461,7 @@
   .faq details {
     border: var(--border-w) solid var(--line);
     border-radius: var(--radius-md);
-    background: var(--bg);
+    background: var(--glass), var(--surface);
   }
 
   .faq summary {
@@ -510,7 +483,7 @@
 
     & svg {
       flex: none;
-      color: var(--jade-900);
+      color: var(--color-link);
     }
   }
 
@@ -549,7 +522,7 @@
     inset-block: var(--sp-6);
     inset-inline-start: calc(var(--sp-6) - var(--border-w));
     inline-size: var(--focus-w);
-    background: var(--jade-600);
+    background: var(--color-accent);
     transform-origin: top;
 
     @media (min-width: 900px) {
@@ -580,7 +553,9 @@
     inline-size: var(--sp-12);
     block-size: var(--sp-12);
     border-radius: var(--radius-round);
-    background: var(--jade-900);
+    background: var(--color-action);
+    border: var(--border-w) solid var(--color-tint-line);
+    box-shadow: var(--btn-glow);
     color: var(--color-on-strong);
     font-family: var(--font-display);
     font-weight: var(--fw-bold);

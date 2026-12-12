@@ -1,5 +1,5 @@
 ---
-/** CTA final : fond sombre (section--dark, comme le pied de page), bouton clair. */
+/** CTA final : écho du hero (décor cosmique, titre centré, bouton lumineux). */
 import Button from './Button.astro';
 import { url, type Lang } from '../i18n/routes';
 import { t } from '../i18n/ui';
@@ -13,47 +13,46 @@ interface Props {
 const { lang, placement = 'final', title } = Astro.props;
 ---
 
-<section class="final-cta section--dark" aria-labelledby={`cta-${placement}`}>
+<section class="final-cta cosmos" aria-labelledby={`cta-${placement}`}>
   <div class="container final-cta__inner">
     <h2 id={`cta-${placement}`}>{title ?? t(lang, 'final.title')}</h2>
-    <div class="final-cta__actions">
-      <Button href={url('diagnostic', lang)} variant="light" icon="arrow-right" track="cta_diagnostic" placement={placement}>
-        {t(lang, 'cta.diagnostic')}
-      </Button>
-      <p>{t(lang, 'final.note')}</p>
-    </div>
+    <Button href={url('diagnostic', lang)} icon="arrow-right" track="cta_diagnostic" placement={placement} class="final-cta__btn">
+      {t(lang, 'cta.diagnostic')}
+    </Button>
+    <p class="final-cta__note">{t(lang, 'final.note')}</p>
   </div>
 </section>
 
 <style>
   @layer components {
     .final-cta {
-      padding-block: var(--section-space);
+      --arc-top: calc(100% - var(--sp-16));
+
+      padding-block: var(--section-space) calc(var(--section-space) + var(--sp-12));
+      background: var(--grad-dark);
+      border-block-start: var(--border-w) solid var(--color-on-dark-line);
     }
 
     .final-cta__inner {
       display: grid;
-      gap: var(--sp-8);
-
-      @media (min-width: 900px) {
-        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-        align-items: center;
-      }
+      gap: var(--sp-6);
+      justify-items: center;
+      text-align: center;
     }
 
     .final-cta h2 {
-      font-size: var(--fs-h2);
+      font-size: var(--fs-h1);
       max-inline-size: 18ch;
+      text-shadow: 0 var(--focus-w) var(--sp-4) color-mix(in srgb, var(--white) 18%, transparent);
     }
 
-    .final-cta__actions {
-      display: grid;
-      gap: var(--sp-4);
-      justify-items: start;
+    .final-cta :global(.final-cta__btn) {
+      padding-inline: var(--sp-8);
+      box-shadow: var(--glow-cta);
+    }
 
-      & p {
-        color: var(--color-on-strong-2);
-      }
+    .final-cta__note {
+      color: var(--color-text-2);
     }
   }
 </style>

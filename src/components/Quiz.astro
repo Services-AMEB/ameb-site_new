@@ -101,7 +101,7 @@ const profiles = quiz.profiles.map((p) => ({
     .quiz__track {
       block-size: var(--sp-2);
       border-radius: var(--radius-round);
-      background: var(--jade-100);
+      background: var(--color-tint);
       overflow: hidden;
     }
 
@@ -109,7 +109,7 @@ const profiles = quiz.profiles.map((p) => ({
       display: block;
       block-size: 100%;
       inline-size: calc(var(--p, 0.1) * 100%);
-      background: var(--jade-900);
+      background: var(--color-action);
       border-radius: inherit;
     }
 
@@ -137,7 +137,7 @@ const profiles = quiz.profiles.map((p) => ({
     }
 
     .quiz__num {
-      color: var(--jade-900);
+      color: var(--color-link);
     }
 
     .quiz__options {
@@ -159,16 +159,16 @@ const profiles = quiz.profiles.map((p) => ({
       & input {
         inline-size: var(--target-min);
         block-size: var(--target-min);
-        accent-color: var(--jade-900);
+        accent-color: var(--color-accent);
       }
 
       &:hover {
-        border-color: var(--slate-600);
+        border-color: var(--color-control-line);
       }
 
       &:has(input:checked) {
-        border-color: var(--jade-900);
-        background: var(--jade-050);
+        border-color: var(--color-accent);
+        background: var(--color-tint-soft);
       }
 
       &:has(input:focus-visible) {
@@ -189,8 +189,8 @@ const profiles = quiz.profiles.map((p) => ({
       gap: var(--sp-4);
       padding: var(--sp-8);
       border-radius: var(--radius-lg);
-      background: var(--jade-050);
-      border: var(--border-w) solid var(--jade-100);
+      background: var(--color-tint-soft);
+      border: var(--border-w) solid var(--color-tint-line);
     }
 
     .quiz__result-kicker {

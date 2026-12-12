@@ -25,7 +25,7 @@ Les textes, les schémas, les illustrations, le mot-symbole et la mise en page d
 
 ## Marques
 
-« ameb », son mot-symbole et le slogan « Vos opérations, en pilote automatique. » sont des marques utilisées par Services AMEB inc. (vérification au registre des marques [À CONFIRMER]). Les autres noms mentionnés sur le site appartiennent à leurs propriétaires respectifs.
+« ameb », son mot-symbole et le slogan « Vos opérations, en pilote automatique. » sont des marques utilisées par Services AMEB inc. (vérification au registre des marques [À CONFIRMER]). Les autres noms et logos affichés sur le site, dont ceux des outils que nous relions, sont des marques de commerce de leurs propriétaires respectifs. Leur présence indique seulement que nous travaillons avec ces outils : elle ne signifie ni affiliation ni partenariat.
 
 ## Crédits
 

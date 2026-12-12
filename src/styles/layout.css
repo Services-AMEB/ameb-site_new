@@ -14,12 +14,11 @@
     padding-block: var(--section-space);
   }
 
-  .section--alt {
-    background: var(--jade-050);
-  }
-
+  /* Sections alternées : bande légèrement plus claire, lueur d'horizon en haut, filets fins. */
+  .section--alt,
   .section--surface {
-    background: var(--surface);
+    background: var(--grad-band), var(--bg-alt);
+    border-block: var(--border-w) solid var(--color-on-dark-line);
   }
 
   .section__head {
@@ -134,7 +133,7 @@
       margin-inline: calc(-1 * var(--sp-4));
       padding: var(--sp-1) var(--sp-4) var(--sp-4);
       scrollbar-width: thin;
-      scrollbar-color: var(--jade-600) var(--line);
+      scrollbar-color: var(--color-accent) var(--line);
 
       & > * {
         scroll-snap-align: start;
@@ -176,6 +175,55 @@
     }
   }
 
+  /*
+   * Décor cosmique (ADR-014) : étoiles (::before) et arc d'horizon lumineux (::after),
+   * les mêmes que dans le hero de l'accueil. Purement décoratif, aucun contenu.
+   */
+  .cosmos {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+    }
+
+    &::before {
+      inset: 0;
+      z-index: -2;
+      background-image: var(--stars);
+      opacity: .6;
+    }
+
+    &::after {
+      z-index: -1;
+
+      /* Largeur minimale : sur petit écran, l'horizon reste une courbe douce, pas un dôme. */
+      inset-inline-start: 50%;
+      inline-size: max(140%, var(--arc-w));
+      translate: -50%;
+      inset-block-start: var(--arc-top, calc(100% - var(--sp-12)));
+      block-size: var(--arc-h);
+      border: calc(var(--border-w) * 1.5) solid color-mix(in srgb, var(--horizon-300) 80%, transparent);
+      border-radius: 50%;
+      background: radial-gradient(ellipse 60% 30% at 50% 0%, var(--cosmos-800), var(--cosmos-950) 75%);
+      box-shadow:
+        0 0 var(--sp-12) color-mix(in srgb, var(--horizon-500) 40%, transparent),
+        inset 0 var(--sp-4) var(--sp-12) calc(-1 * var(--sp-4)) color-mix(in srgb, var(--horizon-500) 45%, transparent);
+      mask-image: linear-gradient(90deg, transparent 12%, var(--cosmos-950) 35%, var(--cosmos-950) 65%, transparent 88%);
+    }
+  }
+
+  /* En-tête de page intérieure : passe sous l'en-tête translucide, comme le hero. */
+  .page-hero {
+    margin-block-start: calc(-1 * var(--header-full));
+    padding-block: var(--header-full) var(--sp-12);
+    background: radial-gradient(ellipse 100% 120% at 50% 0%, var(--cosmos-800) 0%, var(--cosmos-900) 55%, var(--cosmos-950) 100%);
+  }
+
   .page-head {
     padding-block: var(--sp-12) var(--sp-8);
     display: grid;
@@ -187,6 +235,7 @@
 
     & h1 {
       max-inline-size: 22ch;
+      text-shadow: 0 var(--focus-w) var(--sp-4) color-mix(in srgb, var(--white) 18%, transparent);
     }
   }
 
@@ -226,7 +275,7 @@
     }
 
     & blockquote {
-      border-inline-start: var(--sp-1) solid var(--jade-100);
+      border-inline-start: var(--sp-1) solid var(--color-tint-line);
       padding-inline-start: var(--sp-4);
       color: var(--color-text-2);
     }
@@ -252,7 +301,7 @@
     inset-block-start: var(--sp-2);
     z-index: 100;
     padding: var(--sp-3) var(--sp-4);
-    background: var(--jade-900);
+    background: var(--color-action);
     color: var(--color-on-strong);
     border-radius: var(--radius-sm);
     font-weight: var(--fw-semibold);

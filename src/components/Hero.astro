@@ -4,7 +4,8 @@
  * Fond cosmique, horizon lumineux, sphères en verre portant les logos des outils qu'on relie.
  * Le H1 est visible immédiatement (élément LCP) : ni animation, ni révélation, ni parallaxe sur le texte.
  * Clic sur une sphère : fenêtre `popover` native (fonctionne sans JS), positionnée près de la sphère avec JS.
- * Mouvement : flottement, scintillement et parallaxe coupés en mouvement réduit, en pause et au toucher.
+ * Mouvement : flottement, scintillement et parallaxe coupés en mouvement réduit, en pause (interrupteur
+ * du pied de page) et au toucher.
  */
 import Button from './Button.astro';
 import Icon from './Icon.astro';
@@ -41,7 +42,7 @@ const STARS = [
     <div class="hero__stars">
       {STARS.map(([top, left, twinkle], i) => <span class:list={['hero__star', twinkle && 'is-twinkle']} style={`--t: ${top}%; --l: ${left}%; --i: ${i}`} />)}
     </div>
-    <svg class="hero__horizon" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" focusable="false">
+    <svg class="hero__horizon" viewBox="0 610 1600 400" preserveAspectRatio="xMidYMin slice" focusable="false">
       <defs>
         <radialGradient id="hz-planet" cx="50%" cy="20%" r="80%">
           <stop offset="0%" class="hz-planet-0"></stop>
@@ -124,14 +125,6 @@ const STARS = [
     </ul>
   </div>
 
-  <div class="container hero__foot">
-    <p class="hero__tm">{t(lang, 'orbit.trademarks')}</p>
-    <button type="button" class="hero__pause" data-motion-toggle data-label-pause={t(lang, 'silo.pause')} data-label-play={t(lang, 'silo.play')}>
-      <span class="hero__pause-icon"><Icon name="pause" /></span>
-      <span class="hero__play-icon"><Icon name="play" /></span>
-      <span data-motion-label>{t(lang, 'silo.pause')}</span>
-    </button>
-  </div>
 </section>
 
 <style>
@@ -145,14 +138,21 @@ const STARS = [
       overflow: hidden;
       display: grid;
       gap: var(--sp-8);
-      padding-block: var(--sp-16) var(--sp-6);
+
+      /* Le hero passe sous l'en-tête translucide : un seul ciel, sans couture. */
+      margin-block-start: calc(-1 * var(--header-full));
+      padding-block: calc(var(--header-full) + var(--sp-12)) var(--sp-12);
       background: var(--cosmos-950);
       color: var(--white);
 
       @media (min-width: 1024px) {
-        min-block-size: var(--hero-min);
-        align-content: center;
-        padding-block: var(--sp-24) var(--sp-6);
+        /* La hauteur de l'en-tête s'ajoute : le texte reste centré dans la zone des orbes. */
+        min-block-size: calc(var(--hero-min) + var(--header-full));
+
+        /* Texte calé par le bas : les boutons restent à distance fixe du bas du hero,
+           donc toujours devant le sommet de l'horizon (voir .hero__horizon). */
+        align-content: end;
+        padding-block: calc(var(--header-full) + var(--sp-16)) var(--hero-pad-end);
       }
     }
 
@@ -199,11 +199,22 @@ const STARS = [
     }
 
     .hero__horizon {
-      position: absolute;
-      inset: 0;
-      inline-size: 100%;
-      block-size: 100%;
-      translate: calc(var(--mx) * var(--parallax-arc)) calc(var(--my) * var(--parallax-arc));
+      /* Petits écrans : l'horizon est dessiné par le bloc des outils (voir .hero__orbit),
+         pour ne jamais traverser le texte. */
+      display: none;
+
+      @media (min-width: 1024px) {
+        display: block;
+        position: absolute;
+        inset-block-end: 0;
+        inset-inline: 0;
+        inline-size: 100%;
+
+        /* Le sommet du liseré passe derrière les boutons, jamais à travers le texte. */
+        block-size: var(--hero-horizon);
+        overflow: visible;
+        translate: calc(var(--mx) * var(--parallax-arc)) calc(var(--my) * var(--parallax-arc));
+      }
     }
 
     .hz-planet-0 { stop-color: var(--cosmos-800); }
@@ -324,11 +335,21 @@ const STARS = [
       gap: var(--sp-3) var(--sp-4);
       inline-size: 100%;
 
+      & > :global(*) {
+        pointer-events: auto;
+      }
+
       @media (max-width: 639px) {
         flex-direction: column;
         align-items: stretch;
         max-inline-size: 24rem;
       }
+    }
+
+    /* La rangée de boutons occupe toute la largeur : seuls les boutons captent le pointeur,
+       sinon elle recouvre les orbes voisins (sélecteur renforcé : prime sur « .hero__content > * »). */
+    .hero .hero__content > .hero__actions {
+      pointer-events: none;
     }
 
     .hero :global(.hero__cta) {
@@ -350,7 +371,7 @@ const STARS = [
     }
 
     .hero :global(.hero__cta--ghost) {
-      background: color-mix(in srgb, var(--cosmos-900) 70%, transparent);
+      background: color-mix(in srgb, var(--cosmos-900) 92%, transparent);
       border-color: var(--color-on-dark-line);
       backdrop-filter: blur(var(--blur-glass));
       box-shadow: var(--shadow-dark);
@@ -362,6 +383,7 @@ const STARS = [
 
     .hero__proof {
       font-size: var(--fs-sm);
+      line-height: var(--lh-proof);
       color: var(--on-dark-2);
     }
 
@@ -370,10 +392,28 @@ const STARS = [
       position: relative;
       z-index: 1;
 
+      /* Petits écrans : la planète se lève derrière les outils. */
+      &::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset-block: calc(-1 * var(--sp-4)) calc(-1 * var(--sp-12));
+        inset-inline: -20%;
+        border-block-start: var(--focus-w) solid var(--horizon-300);
+        border-start-start-radius: 50% var(--sp-24);
+        border-start-end-radius: 50% var(--sp-24);
+        background: radial-gradient(ellipse 70% 100% at 50% 0%, var(--cosmos-800) 0%, var(--cosmos-900) 45%, var(--cosmos-950) 100%);
+        box-shadow: 0 calc(-1 * var(--sp-2)) var(--blur-halo) color-mix(in srgb, var(--horizon-500) 40%, transparent);
+      }
+
       @media (min-width: 1024px) {
         position: absolute;
-        inset: 0;
+        inset: var(--header-full) 0 0;
         pointer-events: none;
+
+        &::before {
+          content: none;
+        }
       }
     }
 
@@ -613,67 +653,6 @@ const STARS = [
       outline: var(--focus-w) solid var(--jade-400);
       outline-offset: var(--focus-offset);
     }
-
-    /* ---------- Pied du hero ---------- */
-    .hero__foot {
-      position: relative;
-      z-index: 2;
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--sp-2) var(--sp-4);
-      align-items: center;
-      justify-content: space-between;
-      margin-block-start: var(--sp-4);
-
-      @media (min-width: 1024px) {
-        flex-direction: column-reverse;
-        align-items: start;
-        justify-content: start;
-      }
-    }
-
-    .hero__tm {
-      font-size: var(--fs-2xs);
-      color: var(--on-dark-2);
-    }
-
-    .hero__pause {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--sp-2);
-      min-block-size: var(--sp-8);
-      padding-inline: var(--sp-3);
-      border: var(--border-w) solid color-mix(in srgb, var(--jade-400) 40%, transparent);
-      border-radius: var(--radius-round);
-      background: color-mix(in srgb, var(--cosmos-900) 70%, transparent);
-      color: var(--on-dark-2);
-      font-size: var(--fs-xs);
-      font-weight: var(--fw-semibold);
-      cursor: pointer;
-
-      &:hover {
-        color: var(--white);
-      }
-
-      &:focus-visible {
-        outline: var(--focus-w) solid var(--jade-400);
-        outline-offset: var(--focus-offset);
-      }
-
-      & .icon {
-        inline-size: var(--sp-4);
-        block-size: var(--sp-4);
-      }
-    }
-
-    .hero__play-icon,
-    :global(html[data-motion="paused"]) .hero__pause-icon {
-      display: none;
-    }
-
-    :global(html[data-motion="paused"]) .hero__play-icon {
-      display: inline-flex;
-    }
   }
 
   @layer motion {
@@ -730,27 +709,12 @@ const STARS = [
 </style>
 
 <script>
+  import { pointerParallax } from '../lib/parallax';
+
   const hero = document.querySelector<HTMLElement>('[data-hero-orbit]');
   if (hero) {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
-    const paused = () => document.documentElement.dataset.motion === 'paused';
-
     // Parallaxe au pointeur (jamais au défilement) : décor et sphères seulement, pas le texte.
-    let frame = 0;
-    hero.addEventListener('pointermove', (e) => {
-      if (reduce.matches || !fine.matches || paused()) return;
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const r = hero.getBoundingClientRect();
-        hero.style.setProperty('--mx', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
-        hero.style.setProperty('--my', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
-      });
-    });
-    hero.addEventListener('pointerleave', () => {
-      hero.style.setProperty('--mx', '0');
-      hero.style.setProperty('--my', '0');
-    });
+    pointerParallax(hero);
 
     // Fenêtres d'information : placées près de la sphère; faisceau sur l'orbite tant qu'une est ouverte.
     const GAP = 12;
