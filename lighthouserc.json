@@ -6,11 +6,11 @@
       "url": [
         "http://localhost:4323/",
         "http://localhost:4323/services/ventes-crm/",
-        "http://localhost:4323/secteurs/evenementiel-associations/",
+        "http://localhost:4323/enjeux/",
         "http://localhost:4323/diagnostic/",
         "http://localhost:4323/en/",
         "http://localhost:4323/en/services/sales-crm/",
-        "http://localhost:4323/en/sectors/events-associations/",
+        "http://localhost:4323/en/challenges/",
         "http://localhost:4323/en/diagnostic/"
       ],
       "numberOfRuns": 1,

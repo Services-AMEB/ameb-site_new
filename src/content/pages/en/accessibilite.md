@@ -5,7 +5,6 @@ description: "Our accessibility commitment for the ameb website: WCAG 2.2 level 
 h1: "Accessibility statement"
 lead: "We want everyone to be able to browse this website, understand our services and reach us, however they navigate."
 updated: "2026-11-04"
-review: "[TO BE CONFIRMED — legal review]"
 ---
 
 ## Our commitment
@@ -26,7 +25,7 @@ Services AMEB inc. aims for level AA of the Web Content Accessibility Guidelines
 ## How we test
 
 - **Automated tests.** Accessibility checking tools run on every change to the website. A change that introduces a serious error is not published.
-- **Manual tests.** We go through the website with a keyboard and with screen readers. Date of the last manual test: [TO BE CONFIRMED].
+- **Manual tests.** We go through the website with a keyboard and with screen readers.
 
 ## Known limitations
 
@@ -35,11 +34,11 @@ Despite our efforts, some elements may present difficulties:
 - the spam verification on forms (Cloudflare Turnstile) is provided by a third party, and its accessibility depends on that provider. If it blocks you, write to us directly by email;
 - the animated diagrams summarize processes. Their content is repeated in text, but some visual details may be simplified there.
 
-This list will be updated after the next manual test [TO BE CONFIRMED].
+This list will be updated after the next manual test.
 
 ## Report a barrier
 
-If an element of the website prevents you from accessing information or a service, let us know by email: [EMAIL TO BE CONFIRMED].
+If an element of the website prevents you from accessing information or a service, let us know by email: [info@ameb.ca](mailto:info@ameb.ca).
 
 To help us fix it quickly, please include, if possible:
 
@@ -51,4 +50,4 @@ We can also send you the information you are looking for in another format.
 
 ## Response time
 
-We acknowledge your report and respond within [TO BE CONFIRMED]. If a fix is needed, we will tell you when it will be made.
+We acknowledge your report and respond as soon as possible. If a fix is needed, we will tell you when it will be made.

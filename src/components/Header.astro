@@ -1,6 +1,6 @@
 ---
 /**
- * En-tête collant en verre sombre (même univers que le hero, ADR-014) : logo, 5 entrées,
+ * En-tête collant en verre sombre (même univers que le hero, ADR-014) : logo, 3 entrées (tâche 038),
  * sélecteur de langue, CTA en pastille lumineuse. Menu mobile en <dialog> plein écran.
  */
 import Logo from './Logo.astro';
@@ -18,19 +18,12 @@ interface Props {
 const { lang, routeKey } = Astro.props;
 
 const main: { key: RouteKey; label: UiKey }[] = [
-  { key: 'services', label: 'nav.services' },
-  { key: 'secteurs', label: 'nav.secteurs' },
-  { key: 'diagnostic', label: 'nav.diagnostic' },
-  { key: 'realisations', label: 'nav.realisations' },
-  { key: 'a-propos', label: 'nav.aPropos' },
-];
-const more: { key: RouteKey; label: UiKey }[] = [
+  { key: 'enjeux', label: 'nav.enjeux' },
   { key: 'approche', label: 'nav.approche' },
-  { key: 'outils', label: 'nav.outils' },
-  { key: 'confiance', label: 'nav.confiance' },
-  { key: 'ressources', label: 'nav.ressources' },
-  { key: 'contact', label: 'nav.contact' },
+  { key: 'services', label: 'nav.services' },
 ];
+/** Menu mobile seulement : le diagnostic a son bouton au pied du menu. */
+const more: { key: RouteKey; label: UiKey }[] = [{ key: 'contact', label: 'nav.contact' }];
 
 /** Section active : la clé elle-même ou un parent (services/… → services). */
 const isCurrent = (key: RouteKey) => routeKey === key || routeKey.startsWith(`${key}/`);
@@ -117,7 +110,7 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
       display: none;
       margin-inline-start: auto;
 
-      @media (min-width: 1100px) {
+      @media (min-width: 900px) {
         display: block;
       }
     }
@@ -162,7 +155,7 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
       gap: var(--sp-2);
       margin-inline-start: auto;
 
-      @media (min-width: 1100px) {
+      @media (min-width: 900px) {
         margin-inline-start: 0;
       }
     }
@@ -192,7 +185,7 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
     }
 
     .site-header__actions .menu-toggle {
-      @media (min-width: 1100px) {
+      @media (min-width: 900px) {
         display: none;
       }
     }

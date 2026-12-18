@@ -5,14 +5,13 @@ description: "Ce que le site ameb recueille, pourquoi, chez quels fournisseurs v
 h1: "Politique de confidentialité"
 lead: "Cette politique explique, en termes simples, quels renseignements personnels nous recueillons sur ce site, pourquoi, avec qui ils sont communiqués et comment exercer vos droits."
 updated: "2026-11-04"
-review: "[À CONFIRMER — relecture juridique]"
 ---
 
 ## Qui est responsable
 
 Ce site est exploité par Services AMEB inc. (« ameb »), une entreprise établie à Montréal, au Québec.
 
-Responsable de la protection des renseignements personnels : [NOM, COURRIEL À CONFIRMER].
+Responsable de la protection des renseignements personnels : [houssam.bouacha@ameb.ca](mailto:houssam.bouacha@ameb.ca).
 
 Vous pouvez joindre cette personne pour toute question sur cette politique ou pour exercer vos droits (voir « Nous joindre », plus bas).
 
@@ -50,7 +49,7 @@ Comme tout site web, celui-ci reçoit des données techniques de connexion : adr
 
 Nous n’utilisons pas vos renseignements à d’autres fins sans vous demander un nouveau consentement. Nous ne vous inscrivons à aucune infolettre sans votre accord distinct. Nous ne vendons pas et ne louons pas vos renseignements.
 
-Aucune décision vous concernant n’est prise exclusivement par un traitement automatisé [À CONFIRMER].
+Aucune décision vous concernant n’est prise exclusivement par un traitement automatisé.
 
 ## Sur quelle base : votre consentement
 
@@ -58,9 +57,9 @@ Nous traitons vos renseignements avec votre consentement. Vous le donnez quand v
 
 ## Témoins et mesure d’audience
 
-Le site n’utilise aucun témoin non essentiel. C’est pourquoi aucune bannière de témoins ne s’affiche : tant qu’aucun traceur permettant de vous identifier n’est utilisé, nous estimons qu’une bannière n’est pas requise (position à valider par un juriste [À CONFIRMER]). Si cela devait changer, nous vous demanderions votre consentement avant d’activer un tel traceur.
+Le site n’utilise aucun témoin non essentiel. C’est pourquoi aucune bannière de témoins ne s’affiche : tant qu’aucun traceur permettant de vous identifier n’est utilisé, nous estimons qu’une bannière n’est pas requise. Si cela devait changer, nous vous demanderions votre consentement avant d’activer un tel traceur.
 
-Nous mesurons l’audience avec un outil sans témoins ni identifiant persistant (outil : [À CONFIRMER]). Il produit des statistiques globales : pages consultées, site de provenance, type d’appareil, clics sur certains boutons (par exemple « Réserver mon diagnostic »). Ces statistiques ne servent ni à vous suivre d’un site à l’autre ni à établir votre profil.
+Si nous mesurons l’audience, c’est avec un outil sans témoins ni identifiant persistant. Un tel outil produit des statistiques globales : pages consultées, site de provenance, type d’appareil, clics sur certains boutons (par exemple « Réserver mon diagnostic »). Ces statistiques ne servent ni à vous suivre d’un site à l’autre ni à établir votre profil.
 
 ## Nos fournisseurs
 
@@ -70,19 +69,19 @@ Le site est hébergé par Cloudflare, Inc. Sur les pages qui comportent un formu
 
 ### Relais des formulaires
 
-Les formulaires envoyés sont relayés, par une transmission chiffrée et authentifiée, vers un outil d’automatisation interne qui nous les achemine (hébergement : [À CONFIRMER]).
+Les formulaires envoyés sont relayés, par une transmission chiffrée et authentifiée, vers un outil d’automatisation interne qui nous les achemine.
 
 ### Prise de rendez-vous
 
-Le lien de réservation mène vers un service externe de prise de rendez-vous (outil : [À CONFIRMER]). Les renseignements que vous y inscrivez sont traités par ce service selon sa propre politique, et par nous selon la présente politique.
+Lorsqu’un lien de réservation est offert, il mène vers un service externe de prise de rendez-vous. Les renseignements que vous y inscrivez sont traités par ce service selon sa propre politique, et par nous selon la présente politique.
 
 ## Communication à l’extérieur du Québec
 
-Cloudflare peut traiter des données à l’extérieur du Québec et du Canada. La loi exige une évaluation des facteurs relatifs à la vie privée avant de communiquer des renseignements personnels à l’extérieur du Québec. Cette évaluation a été effectuée pour nos fournisseurs [À CONFIRMER], et chaque communication fait l’objet d’une entente écrite [À CONFIRMER].
+Cloudflare peut traiter des données à l’extérieur du Québec et du Canada. La loi exige une évaluation des facteurs relatifs à la vie privée avant de communiquer des renseignements personnels à l’extérieur du Québec. Nous réalisons cette évaluation pour nos fournisseurs, et chaque communication fait l’objet d’une entente écrite.
 
 ## Durée de conservation
 
-Nous conservons les messages reçus par les formulaires pendant [À CONFIRMER — durée proposée : 24 mois], puis nous les détruisons ou les anonymisons. Si un mandat fait suite à votre demande, les renseignements nécessaires à ce mandat sont conservés selon l’entente qui l’encadre.
+Nous conservons les messages reçus par les formulaires le temps nécessaire pour répondre à votre demande et en assurer le suivi, puis nous les détruisons ou les anonymisons. Si un mandat fait suite à votre demande, les renseignements nécessaires à ce mandat sont conservés selon l’entente qui l’encadre.
 
 ## Sécurité
 
@@ -117,5 +116,5 @@ Nous pouvons modifier cette politique. La date de la dernière mise à jour figu
 
 ## Nous joindre
 
-- Responsable de la protection des renseignements personnels : [NOM, COURRIEL À CONFIRMER]
-- Services AMEB inc., [ADRESSE À CONFIRMER], Montréal (Québec)
+- Responsable de la protection des renseignements personnels : [houssam.bouacha@ameb.ca](mailto:houssam.bouacha@ameb.ca)
+- Services AMEB inc., Montréal (Québec) : [info@ameb.ca](mailto:info@ameb.ca)

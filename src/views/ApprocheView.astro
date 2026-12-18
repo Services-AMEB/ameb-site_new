@@ -1,6 +1,10 @@
 ---
+/**
+ * Approche (tâche 038, absorbe « À propos ») : positionnement de l'entreprise, démarche en
+ * quatre étapes, Zoho comme plateforme de prédilection (ADR-016), ce que vous recevez.
+ * Aucune personne nommée.
+ */
 import Page from '../layouts/Page.astro';
-import Card from '../components/Card.astro';
 import Icon from '../components/Icon.astro';
 import type { Lang } from '../i18n/routes';
 import { t } from '../i18n/ui';
@@ -17,6 +21,13 @@ const titles = [t(lang, 'steps.1.title'), t(lang, 'steps.2.title'), t(lang, 'ste
 ---
 
 <Page lang={lang} routeKey="approche" title={data.title} description={data.description} h1={data.h1} lead={data.lead} crumbs={[{ label: t(lang, 'nav.approche') }]}>
+  <section class="section" aria-labelledby="h-position">
+    <div class="container prose">
+      <h2 id="h-position">{data.position.h2}</h2>
+      {data.position.paragraphs.map((p) => <p>{p}</p>)}
+    </div>
+  </section>
+
   <section class="section section--surface" aria-labelledby="h-steps">
     <div class="container">
       <div class="section__head"><h2 id="h-steps">{data.steps.h2}</h2></div>
@@ -32,7 +43,12 @@ const titles = [t(lang, 'steps.1.title'), t(lang, 'steps.2.title'), t(lang, 'ste
                 </h3>
                 <p class="approach__lead">{s.text}</p>
                 <ul class="checklist">
-                  {s.details.map((d) => <li><Icon name="check" /><span>{d}</span></li>)}
+                  {s.details.map((d) => (
+                    <li>
+                      <Icon name="check" />
+                      <span>{d}</span>
+                    </li>
+                  ))}
                 </ul>
               </div>
             </li>
@@ -42,56 +58,58 @@ const titles = [t(lang, 'steps.1.title'), t(lang, 'steps.2.title'), t(lang, 'ste
     </div>
   </section>
 
-  <section class="section" aria-labelledby="h-agnostic">
+  <section class="section" aria-labelledby="h-tools">
     <div class="container split split--even">
       <div class="stack">
-        <h2 id="h-agnostic">{data.agnostic.h2}</h2>
-        <p class="lead">{data.agnostic.text}</p>
+        <h2 id="h-tools">{data.tools.h2}</h2>
+        <p class="lead">{data.tools.text}</p>
       </div>
       <ul class="checklist">
-        {data.agnostic.points.map((p) => <li><Icon name="check" /><span>{p}</span></li>)}
+        {
+          data.tools.points.map((p) => (
+            <li>
+              <Icon name="check" />
+              <span>{p}</span>
+            </li>
+          ))
+        }
       </ul>
     </div>
   </section>
 
-  <section class="section section--alt" aria-labelledby="h-receive">
+  <section class="section section--surface" aria-labelledby="h-receive">
     <div class="container">
       <div class="section__head"><h2 id="h-receive">{data.receive.h2}</h2></div>
-      <div class="cards cards--3">
-        {data.receive.items.map((r) => <Card title={r.title} text={r.text} icon={r.icon} variant="white" />)}
-      </div>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="h-thread">
-    <div class="container">
-      <div class="callout">
-        <Icon name="workflow" />
-        <div>
-          <h2 id="h-thread">{data.thread.title}</h2>
-          <p>{data.thread.text}</p>
-        </div>
-      </div>
+      <ul class="points points--3" role="list">
+        {
+          data.receive.items.map((r) => (
+            <li class="reveal">
+              <span class="icon-tile">
+                <Icon name={r.icon} />
+              </span>
+              <h3>{r.title}</h3>
+              <p>{r.text}</p>
+            </li>
+          ))
+        }
+      </ul>
     </div>
   </section>
 </Page>
 
 <style>
   @layer components {
+    /* Quatre étapes empilées, sans panneau bordé (tâche 038). */
     .approach {
       display: grid;
-      gap: var(--sp-6);
+      gap: var(--sp-12);
+      max-inline-size: calc(var(--measure) + var(--sp-24));
     }
 
     .approach__step {
       display: grid;
       grid-template-columns: var(--sp-12) 1fr;
       gap: var(--sp-6);
-      padding: var(--sp-8);
-      background: var(--bg);
-      border: var(--border-w) solid var(--line);
-      border-radius: var(--radius-lg);
-      max-inline-size: calc(var(--measure) + var(--sp-24));
     }
 
     .approach__lead {

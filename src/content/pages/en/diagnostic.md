@@ -1,15 +1,9 @@
 ---
 page: "diagnostic"
-title: "Fixed-price operational diagnostic for SMBs"
-description: "A fixed price, a map of your processes, quantified pain points and a prioritized automation plan. Potentially eligible for ESSOR."
+title: "Operational diagnostic: your processes, a prioritized plan"
+description: "A map of your processes, your quantified pain points and a prioritized plan to simplify, connect and automate them."
 h1: "The ameb operational diagnostic"
-lead: "A fixed price, a clear map, a prioritized plan."
-price:
-  h2: "A fixed, published price"
-  amount: "Fixed price: $[PRICE TO BE CONFIRMED]"
-  credit: "Fully credited toward implementation if you start within 60 days [TO BE CONFIRMED]"
-  duration: "Duration: [TO BE CONFIRMED]"
-  note: "The price covers the meetings, the analysis and the delivery of the plan: you know in advance what you will pay."
+lead: "A clear map of your processes and a prioritized plan, before we touch your tools."
 deliverables:
   h2: "What you receive"
   items:
@@ -22,8 +16,8 @@ deliverables:
     - title: "A prioritized automation plan"
       text: "Projects ranked by expected gain and required effort, so you start with what pays off fastest."
       icon: "clipboard-list"
-    - title: "Recommended tool choices, platform-agnostic"
-      text: "The tools to keep, connect or add, chosen for your processes rather than from a vendor catalogue."
+    - title: "Recommended tool choices"
+      text: "The tools to keep, connect or add, chosen for your processes."
       icon: "workflow"
 process:
   h2: "How the diagnostic unfolds"
@@ -32,17 +26,14 @@ process:
     - "Interviews with the people involved and observation of your actual processes."
     - "The analysis: we map your flows, quantify the pain points and assess the options."
     - "Delivery of the plan, in a meeting, with the priorities and next steps."
-funding:
-  title: "Funding"
-  text: "Potentially eligible for Investissement Québec’s ESSOR program (Component 1B). We check your eligibility with you. [Terms TO BE CONFIRMED]"
 form:
   h2: "Book my diagnostic"
   lead: "Four fields, including one sentence on what costs you the most time. We reply by email to set up a first meeting."
 faq:
-  - q: "How much does the diagnostic cost, and is the amount credited?"
-    a: "The diagnostic is offered at a fixed price: $[PRICE TO BE CONFIRMED]. It is fully credited toward implementation if you start within 60 days [TO BE CONFIRMED]."
+  - q: "How much does the diagnostic cost?"
+    a: "The diagnostic is done at a fixed price, set according to the scope of your operations and agreed with you before we start: you know in advance what you will pay."
   - q: "How long does the diagnostic take?"
-    a: "Duration: [TO BE CONFIRMED]. We set the schedule with you at the kickoff meeting, based on your teams’ availability."
+    a: "It depends on the number of processes and teams to cover. We set the schedule with you at the kickoff meeting, based on your teams’ availability."
   - q: "What do we need to prepare?"
     a: "Very little: a list of your current tools, a few examples of the documents or reports you use, and time with the people who do the work day to day."
   - q: "What if we don’t automate anything afterwards?"

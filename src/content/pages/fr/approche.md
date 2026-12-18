@@ -1,27 +1,31 @@
 ---
 page: "approche"
-title: "Notre approche : du diagnostic au pilote automatique"
-description: "Quatre étapes : diagnostic, plan, mise en place, pilote automatique. Une méthode agnostique des plateformes, documentée et transmise à votre équipe."
-h1: "Une méthode en quatre étapes, du diagnostic au pilote automatique"
-lead: "On comprend vos opérations avant de toucher à vos outils. Puis on avance par étapes, en testant et en documentant tout ce qu’on met en place."
+title: "Notre approche : les processus d’abord, les outils ensuite"
+description: "ameb est une firme-conseil : on structure vos processus, puis on choisit, relie et automatise vos outils. Zoho est notre plateforme de prédilection."
+h1: "Les processus d’abord, les outils ensuite"
+lead: "ameb est une firme-conseil en processus et en automatisation. On comprend d’abord comment votre entreprise fonctionne, puis on choisit et on relie les outils qui vont l’aider."
+position:
+  h2: "Notre positionnement"
+  paragraphs:
+    - "Un outil ne règle pas un processus flou : il l’accélère. C’est pourquoi on aide d’abord les entreprises à développer et à standardiser leurs processus, avec les personnes qui font le travail."
+    - "Ensuite seulement, on intègre les outils externes qui facilitent et automatisent ces processus. Tout dépend de l’entreprise : certaines ont besoin d’un seul flux, d’autres d’une plateforme complète."
+    - "On accompagne les PME comme les grandes entreprises du Québec, à partir de Montréal."
 steps:
-  h2: "Les quatre étapes"
+  h2: "Notre démarche en quatre étapes"
   items:
     - text: "On cartographie vos opérations réelles."
       details:
         - "Entrevues avec les personnes qui font le travail au quotidien."
         - "Inventaire de vos outils, de vos fichiers et de vos échanges de données."
         - "Repérage des ressaisies, des délais et des points de friction."
-        - "Estimation du temps que coûte chaque irritant."
-    - text: "On priorise ce qui rapporte le plus vite."
+    - text: "On standardise et on priorise."
       details:
+        - "Des processus clairs et communs, validés avec vos équipes."
         - "Chaque chantier classé selon le gain attendu et l’effort requis."
-        - "Des choix d’outils recommandés, en partant de ceux que vous avez déjà."
-        - "Un plan par étapes, validé avec vous avant toute mise en place."
-    - text: "On connecte, on automatise, on teste."
+        - "Un plan par étapes, approuvé avec vous avant toute mise en place."
+    - text: "On relie, on automatise, on teste."
       details:
         - "Intégrations entre vos applications et flux automatisés."
-        - "Comptes nominatifs et accès au moindre privilège."
         - "Tests avec vos données et vos cas réels avant la mise en production."
         - "Mise en production par étapes, pour limiter l’impact sur vos opérations."
     - text: "On documente, on forme, on surveille."
@@ -29,13 +33,11 @@ steps:
         - "Documentation de chaque flux, remise à votre équipe."
         - "Formation des personnes qui utilisent les outils au quotidien."
         - "Surveillance des flux et alertes en cas d’erreur."
-        - "Accès retirés en fin de mandat."
-agnostic:
-  h2: "Agnostiques, par principe"
-  text: "On ne revend pas de logiciel. On part de vos processus, puis on choisit et on relie les bons outils, y compris ceux que vous avez déjà."
+tools:
+  h2: "Zoho, notre plateforme de prédilection"
+  text: "Quand une plateforme s’impose, on recommande Zoho : une suite d’applications qui couvre les ventes, les finances, le service et les opérations, et qui se relie bien au reste. On la propose quand elle convient à vos processus."
   points:
-    - "On ne revend pas de licences."
-    - "Vos outils actuels sont le point de départ."
+    - "Vos outils actuels restent le point de départ : on garde ce qui fonctionne."
     - "Chaque recommandation d’outil est justifiée par vos processus."
     - "Vous gardez vos données, vos accès et votre documentation."
 receive:
@@ -50,7 +52,4 @@ receive:
     - title: "Surveillance"
       text: "Après la mise en production, on surveille les flux pour repérer les erreurs et les corriger."
       icon: "timer"
-thread:
-  title: "Le fil conducteur"
-  text: "Le fil conducteur : des flux automatisés et des intégrations entre vos applications. À chaque étape, le but reste le même : qu’une information saisie une fois circule seule, là où elle est utile."
 ---

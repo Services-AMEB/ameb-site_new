@@ -3,6 +3,8 @@ title: "Automatisation TI pour fournisseurs de TI gérées"
 description: "Pour les fournisseurs de TI gérées et les équipes TI internes : orchestration, documentation automatique, provisionnement et facturation du temps."
 order: 9
 icon: "server-cog"
+family: "ia-ti"
+demo: "triage"
 name: "Automatisation TI et MSP"
 summary: "Pour les fournisseurs de TI gérées et les équipes TI internes : billets récurrents résolus par script, documentation et temps facturé à jour."
 h1: "Vos billets récurrents, résolus par script"
@@ -25,13 +27,6 @@ capabilities:
     text: "Le temps saisi sur les billets et les interventions automatisées alimente directement la facturation, client par client. Ententes de service et banques d’heures sont suivies au même endroit."
   - title: "Des rapports clients à jour"
     text: "Chaque client reçoit un rapport clair de ce qui a été fait, résolu et prévu. Le rapport se prépare à partir des données réelles, sans compilation manuelle."
-flow: "msp"
-steps:
-  - "On analyse votre historique de billets pour repérer les demandes récurrentes et le temps qu’elles mobilisent."
-  - "On choisit les tâches à scripter en premier, on fixe les approbations requises et on définit les règles de documentation et de facturation."
-  - "On écrit et on teste les scripts dans un environnement contrôlé, puis on les relie à votre système de billets et à votre facturation."
-  - "On documente chaque script, on forme vos techniciens à les maintenir et on surveille les exécutions pour corriger les échecs."
-case: "firme-services-professionnels"
 faq:
   - q: "Travaillez-vous avec nos outils actuels de supervision et de billets ?"
     a: "Oui, c’est le point de départ. On relie les scripts à vos outils actuels de supervision, de billets et de documentation, sans vous imposer une nouvelle plateforme."
@@ -40,5 +35,5 @@ faq:
   - q: "Qui maintient les scripts après le mandat ?"
     a: "Votre équipe, si vous le souhaitez. Chaque script est documenté, versionné et expliqué à vos techniciens lors de la formation."
   - q: "Combien de temps avant les premiers billets automatisés ?"
-    a: "Cela dépend de la qualité de votre historique de billets et du nombre d’outils à relier. À titre indicatif : [À CONFIRMER]. On commence par les tâches les plus fréquentes et les moins risquées."
+    a: "Cela dépend de la qualité de votre historique de billets et du nombre d’outils à relier. On commence par les tâches les plus fréquentes et les moins risquées."
 ---

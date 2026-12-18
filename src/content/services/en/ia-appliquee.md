@@ -3,6 +3,8 @@ title: "Applied AI: sorting, summaries and document analysis"
 description: "Agents, assistants, document analysis and incoming request sorting, with a human in the loop and no automated decision without validation."
 order: 8
 icon: "bot"
+family: "ia-ti"
+demo: "triage"
 name: "Applied AI"
 summary: "AI that sorts your requests, summarizes your documents and prepares answers, with a person who validates before any action."
 h1: "AI that sorts, summarizes and prepares, while you decide"
@@ -25,13 +27,6 @@ capabilities:
     text: "Agents chain several steps together, such as preparing a quote from a request, within limits set with you. No decision is applied without human validation."
   - title: "A framework for your sensitive data"
     text: "We define with you what data AI can process, where it is processed and who can see the results. Sensitive information is excluded or masked according to your rules, and every use is documented."
-flow: "services-pros"
-steps:
-  - "We identify the sorting, reading and preparation tasks that take up your team’s time, and the data they involve."
-  - "We choose the most useful and least risky use cases, and set the human validation point for each one."
-  - "We build AI into your existing flows, test it on your real documents and measure its errors before go-live."
-  - "We train your team to validate results, document the usage rules and monitor answer quality over time."
-case: "firme-services-professionnels"
 faq:
   - q: "Does AI make decisions for us?"
     a: "No. AI sorts, summarizes and prepares; a person on your team validates before any action that commits your organization. Law 25 also sets rules for decisions based exclusively on automated processing of personal information."
@@ -40,5 +35,5 @@ faq:
   - q: "What happens if AI gets it wrong?"
     a: "It will sometimes: that is why every flow includes a human validation point. The errors found are used to adjust the instructions, and quality is monitored over time."
   - q: "How long for a first use case?"
-    a: "It depends on the complexity of the task and the data to connect. As a guideline: [TO BE CONFIRMED]. We start with a simple, measurable case before expanding."
+    a: "It depends on the complexity of the task and the data to connect. We start with a simple, measurable case before expanding."
 ---

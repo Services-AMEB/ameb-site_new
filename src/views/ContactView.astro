@@ -3,7 +3,6 @@ import Page from '../layouts/Page.astro';
 import ContactForm from '../components/ContactForm.astro';
 import Button from '../components/Button.astro';
 import Icon from '../components/Icon.astro';
-import Txt from '../components/Txt.astro';
 import type { Lang } from '../i18n/routes';
 import { t } from '../i18n/ui';
 import { getPage } from '../lib/content';
@@ -16,7 +15,6 @@ interface Props {
 const { lang } = Astro.props;
 const { data } = await getPage('contact', lang);
 const booking = import.meta.env.PUBLIC_BOOKING_URL?.trim();
-const isConfirmed = (v: string) => !/CONFIRM/.test(v);
 ---
 
 <Page lang={lang} routeKey="contact" title={data.title} description={data.description} h1={data.h1} lead={data.lead} crumbs={[{ label: t(lang, 'nav.contact') }]} cta={false} jsonLd={organizationLd(lang, Astro.site)}>
@@ -28,41 +26,31 @@ const isConfirmed = (v: string) => !/CONFIRM/.test(v);
         <ContactForm lang={lang} kind="contact" />
       </div>
       <div class="stack stack-lg">
-        <div class="card card--white">
+        <div class="contact__card">
           <h2 class="contact__h">{data.details.h2}</h2>
           <dl class="contact__list">
             <div>
               <dt><Icon name="mail" /> {t(lang, 'form.email')}</dt>
-              <dd>{isConfirmed(data.details.email) ? <a href={`mailto:${data.details.email}`}>{data.details.email}</a> : <Txt text={data.details.email} />}</dd>
+              <dd><a href={`mailto:${data.details.email}`}>{data.details.email}</a></dd>
             </div>
             <div>
-              <dt><Icon name="phone" /> {lang === 'fr' ? 'Téléphone' : 'Phone'}</dt>
-              <dd>{isConfirmed(data.details.phone) ? <a href={`tel:${data.details.phone.replace(/\s/g, '')}`}>{data.details.phone}</a> : <Txt text={data.details.phone} />}</dd>
-            </div>
-            <div>
-              <dt><Icon name="map-pin" /> {lang === 'fr' ? 'Adresse' : 'Address'}</dt>
-              <dd><Txt text={data.details.address} /></dd>
-            </div>
-            <div>
-              <dt><Icon name="clock" /> {lang === 'fr' ? 'Heures' : 'Hours'}</dt>
-              <dd><Txt text={data.details.hours} /></dd>
+              <dt><Icon name="map-pin" /> {lang === 'fr' ? 'Région' : 'Area'}</dt>
+              <dd>{data.details.area}</dd>
             </div>
           </dl>
         </div>
-        <div class="card card--white">
-          <h2 class="contact__h">{data.booking.title}</h2>
-          <p>{data.booking.text}</p>
-          {
-            booking ? (
+        {
+          booking && (
+            <div class="contact__card">
+              <h2 class="contact__h">{data.booking.title}</h2>
+              <p>{data.booking.text}</p>
               <Button href={booking} variant="secondary" icon="external-link" track="booking_click" placement="contact" external>
                 {t(lang, 'cta.booking')}
                 <span class="visually-hidden">{t(lang, 'a11y.newTab')}</span>
               </Button>
-            ) : (
-              <p><Txt text={t(lang, 'common.toConfirm')} /></p>
-            )
-          }
-        </div>
+            </div>
+          )
+        }
       </div>
     </div>
   </section>
@@ -70,6 +58,14 @@ const isConfirmed = (v: string) => !/CONFIRM/.test(v);
 
 <style>
   @layer components {
+    .contact__card {
+      display: grid;
+      gap: var(--sp-4);
+      padding: var(--sp-8);
+      border-radius: var(--radius-lg);
+      background: var(--color-tint-soft);
+    }
+
     .contact__h {
       font-size: var(--fs-xl);
     }

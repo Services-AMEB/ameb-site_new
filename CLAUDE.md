@@ -18,13 +18,14 @@ Référence : `docs/brief.md` (fait foi) et `docs/plan-implementation.md`. Déci
 - `npm run deploy:dev` / `npm run deploy` — Worker « ameb-site-dev » (noindex) / « ameb-site » (production)
 
 ## Règles absolues (brief §1)
-1. Aucun nom de client ni de concurrent, aucun produit de l'éditeur principal (voir `docs/interdits.txt`) dans `src/` ou `public/`. Le nom « Zoho » est permis seulement comme un outil parmi d'autres (orbite du hero, ADR-013), jamais comme partenariat.
-2. Aucun chiffre inventé (résultat, taux, délai, prix) : `[À CONFIRMER]` / `[TO BE CONFIRMED]`, puis `npm run a-confirmer`.
-3. Français québécois, vouvoiement, titres en phrase, aucun emoji; les espaces insécables sont ajoutées par `src/lib/typo.ts` (jamais « : » en dur dans un gabarit : utiliser `colon(lang)` ou `t()`).
-4. Chaque page FR a son équivalent EN (mêmes sections, mêmes H2); l'EN n'est jamais plus complet.
-5. Couleurs, tailles, espacements, durées : jetons `var(--…)` de `src/styles/tokens.css` uniquement (Stylelint l'impose).
-6. Aucune dépendance nouvelle sans justification dans la PR; pas de framework client, pas de Tailwind.
-7. Aucune ressource tierce au premier rendu (sauf analytics sans témoins); Turnstile chargé à la première interaction d'un formulaire.
+1. Aucun nom de client ni de concurrent, aucun produit de l'éditeur principal (voir `docs/interdits.txt`) dans `src/` ou `public/`. « Zoho » est permis comme outil parmi d'autres (orbite du hero, ADR-013) et comme « plateforme de prédilection » (ADR-016), jamais comme partenariat ni affiliation.
+2. Aucun chiffre inventé (résultat, taux, délai, prix). Rien d'inachevé à l'écran (ADR-016) : si une information manque, retirer la phrase; `[À CONFIRMER]` n'est qu'un brouillon et `verify:dist` refuse toute page publique qui en affiche un. Inscrire ce qui manque dans `docs/a-confirmer.md` (`npm run a-confirmer`).
+3. Le site décrit les problèmes des entreprises et la réponse d'ameb (processus d'abord, outils ensuite), jamais une personne : aucun fondateur nommé (ADR-016).
+4. Français québécois, vouvoiement, titres en phrase, aucun emoji; les espaces insécables sont ajoutées par `src/lib/typo.ts` (jamais « : » en dur dans un gabarit : utiliser `colon(lang)` ou `t()`).
+5. Chaque page FR a son équivalent EN (mêmes sections, mêmes H2); l'EN n'est jamais plus complet.
+6. Couleurs, tailles, espacements, durées : jetons `var(--…)` de `src/styles/tokens.css` uniquement (Stylelint l'impose).
+7. Aucune dépendance nouvelle sans justification dans la PR; pas de framework client, pas de Tailwind.
+8. Aucune ressource tierce au premier rendu (sauf analytics sans témoins); Turnstile chargé à la première interaction d'un formulaire.
 
 ## Organisation
 - Une tâche = une branche = une PR, décrite dans `docs/taches/NNN-titre.md` (objectif, fichiers, critères d'acceptation, commandes de vérification).
@@ -34,7 +35,8 @@ Référence : `docs/brief.md` (fait foi) et `docs/plan-implementation.md`. Déci
 
 ## Où vit quoi
 - Textes : `src/content/<collection>/{fr,en}/<clé>.md` (même nom de fichier dans les deux langues, schémas zod dans `src/content.config.ts`); chaînes d'interface : `src/i18n/ui.ts`.
-- URL : `src/i18n/routes.ts` (table unique FR ↔ EN; ajouter une page = ajouter une clé).
+- URL : `src/i18n/routes.ts` (table unique FR ↔ EN; ajouter une page = ajouter une clé). Page retirée : redirection 301 dans `public/_redirects` (testée).
+- Plan du site (ADR-016) : Accueil, Enjeux (PME, grandes entreprises, situations types de `src/content/situations/`), Approche, Services (quatre familles, `src/lib/services.ts`), Diagnostic, Contact; Outils, Ressources, Confiance et pages légales en pied de page.
 - Pages : `src/pages/**` (3 lignes) → vues `src/views/*View.astro` partagées par les deux langues.
 - Composants : `src/components/` (SectionSilo = concept A, scène animée à quatre étapes, ADR-014; FlowLine = B, BeforeAfter = C; Demo* = démos simulées, données dans `src/data/demos/`, ADR-012 : jamais d’appel réseau, toujours « Simulation » / « Données fictives »).
 - API : `worker/index.ts` (Cloudflare Workers, `wrangler.jsonc`) ou `functions/api/contact.ts` (Pages) → `src/server/contact.ts` (Turnstile → zod → n8n signé HMAC).
@@ -42,6 +44,7 @@ Référence : `docs/brief.md` (fait foi) et `docs/plan-implementation.md`. Déci
 - Thème (ADR-014) : sombre « cosmos » par défaut; n'utiliser que les jetons sémantiques (`--bg`, `--surface`, `--color-text`, `--color-link`, `--color-action`…), jamais `--jade-900` ou `--slate-*` en direct pour du texte. `.theme-light` rétablit le thème clair dans une zone (fenêtres `Demo*`). Décors : `.cosmos` (étoiles + horizon), `.page-hero` (en-tête de page sous l'en-tête translucide).
 
 ## Pièges connus
+- Densité (ADR-016) : une page = une histoire (problème → réponse d'ameb → prochaine étape). Trois colonnes au plus, `.points` (filet fin) plutôt que des cartes bordées, un seul bouton d'action par écran.
 - Mouvement : état final écrit par défaut; animations sous `prefers-reduced-motion: no-preference` (+ `@supports` pour `animation-timeline`), `animation-timeline` déclaré après le raccourci `animation`, `animation-duration: var(--dur-timeline)` (Firefox).
 - `html[data-motion="paused"]` coupe toute animation (interrupteur `[data-motion-toggle]` du pied de page, mémorisé, événement `ameb:motion`). Ne pas le supprimer : exigence WCAG 2.2.2. Il n'a pas sa place dans le hero ni dans la scène silo (demande du propriétaire).
 - Jamais de révélation (`.reveal`) sur le H1, le sous-titre du hero ni la première section sous l'en-tête.

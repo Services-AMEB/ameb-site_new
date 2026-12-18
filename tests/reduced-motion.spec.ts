@@ -1,7 +1,7 @@
 /** Mouvement réduit : aucun élément animé; interrupteur du pied de page : arrête tout et persiste. */
 import { test, expect, type Page } from '@playwright/test';
 
-const PAGES = ['/', '/en/', '/services/ventes-crm/', '/secteurs/cliniques/', '/diagnostic/', '/approche/', '/styleguide/'];
+const PAGES = ['/', '/en/', '/services/ventes-crm/', '/enjeux/', '/diagnostic/', '/approche/', '/styleguide/'];
 
 async function animated(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -27,8 +27,9 @@ for (const path of PAGES) {
 
 test('mouvement réduit : FlowLine tout allumé, scène silo à l’état final', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/styleguide/');
+  await expect(page.locator('main .flow').first()).not.toHaveClass(/is-armed/);
   await page.goto('/');
-  await expect(page.locator('.flow').first()).not.toHaveClass(/is-armed/);
   await expect(page.locator('#silo-step-4')).toBeChecked();
   await expect(page.locator('[data-silo]')).not.toHaveClass(/is-auto/);
   // Briques emboîtées, source unique visible, bruit masqué.
