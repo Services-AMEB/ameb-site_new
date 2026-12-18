@@ -121,7 +121,12 @@ jobs:
         run: npx playwright test
 
       - name: Pa11y CI
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: '1'
         run: |
+          # Chromium de Playwright (étape « Navigateur Playwright ») : le cache npm peut restaurer
+          # pa11y-ci sans le Chrome que Puppeteer télécharge à l'installation (ADR-009).
+          export PUPPETEER_EXECUTABLE_PATH="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")"
           node scripts/serve.ts 4324 &
           npx --yes wait-on@8.0.4 http://localhost:4324/
           npx --yes pa11y-ci@5.0.0 --config .pa11yci.json --sitemap http://localhost:4324/sitemap-0.xml --sitemap-find https://ameb.ca --sitemap-replace http://localhost:4324
