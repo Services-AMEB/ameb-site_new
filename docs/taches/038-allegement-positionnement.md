@@ -28,6 +28,12 @@ Rendre le site plus sérieux et plus léger : il décrit les problèmes des PME 
 - Styles : `.points` dans `src/styles/components.css`.
 - Vérifications : `scripts/check-dist.ts` (marqueurs affichés), `scripts/a-confirmer.ts`, `tests/unit/redirects.test.ts` (nouveau), `tests/{demos,interactions,privacy,reduced-motion,visual}.spec.ts`, `lighthouserc.json`.
 
+## Lighthouse en CI
+
+Une passe unique donnait 93 à l'accueil sur la machine de CI (99 en local). À 8× de ralentissement, l'accueil d'avant la tâche variait déjà de 93 à 99 : c'est la mesure qui varie, pas une régression. `lighthouserc.json` fait désormais trois passes par URL et juge chacune sur sa passe médiane (ADR-009); seuil inchangé (95).
+
+Essai écarté : `content-visibility: auto` sur les sections sous la ligne de flottaison réduisait le temps de blocage, mais les captures pleine page (Playwright, outil de capture du navigateur) montraient ces sections vides.
+
 ## Critères d'acceptation
 
 - 25 pages publiques par langue; accueil d'environ 6 écrans sur bureau.
