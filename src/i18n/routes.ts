@@ -16,6 +16,7 @@ type Pair = { fr: string; en: string };
 
 export const ROUTES = {
   home: { fr: '/', en: '/en/' },
+  enjeux: { fr: '/enjeux/', en: '/en/challenges/' },
 
   services: { fr: '/services/', en: '/en/services/' },
   'services/ventes-crm': { fr: '/services/ventes-crm/', en: '/en/services/sales-crm/' },
@@ -28,37 +29,14 @@ export const ROUTES = {
   'services/ia-appliquee': { fr: '/services/ia-appliquee/', en: '/en/services/applied-ai/' },
   'services/automatisation-ti-msp': { fr: '/services/automatisation-ti-msp/', en: '/en/services/msp-it-automation/' },
 
-  secteurs: { fr: '/secteurs/', en: '/en/sectors/' },
-  'secteurs/evenementiel-associations': {
-    fr: '/secteurs/evenementiel-associations/',
-    en: '/en/sectors/events-associations/',
-  },
-  'secteurs/services-professionnels': {
-    fr: '/secteurs/services-professionnels/',
-    en: '/en/sectors/professional-services/',
-  },
-  'secteurs/cliniques': { fr: '/secteurs/cliniques/', en: '/en/sectors/clinics/' },
-
   diagnostic: { fr: '/diagnostic/', en: '/en/diagnostic/' },
 
   outils: { fr: '/outils/', en: '/en/tools/' },
   'outils/calculateur-ressaisie': { fr: '/outils/calculateur-ressaisie/', en: '/en/tools/re-entry-calculator/' },
   'outils/autoevaluation': { fr: '/outils/autoevaluation/', en: '/en/tools/self-assessment/' },
 
-  realisations: { fr: '/realisations/', en: '/en/case-studies/' },
-  'realisations/association-congres': {
-    fr: '/realisations/association-congres/',
-    en: '/en/case-studies/association-conference/',
-  },
-  'realisations/firme-services-professionnels': {
-    fr: '/realisations/firme-services-professionnels/',
-    en: '/en/case-studies/professional-services-firm/',
-  },
-  'realisations/clinique': { fr: '/realisations/clinique/', en: '/en/case-studies/clinic/' },
-
   approche: { fr: '/approche/', en: '/en/approach/' },
   confiance: { fr: '/confiance/', en: '/en/trust/' },
-  'a-propos': { fr: '/a-propos/', en: '/en/about/' },
 
   ressources: { fr: '/ressources/', en: '/en/resources/' },
   'ressources/sortir-d-excel': {
@@ -84,7 +62,7 @@ export type RouteKey = keyof typeof ROUTES;
 /** Pages exclues du plan du site et marquées noindex. */
 export const NOINDEX_ROUTES: readonly RouteKey[] = ['styleguide', '404'];
 
-/** Clés de route d'un groupe (« services/… », « secteurs/… »). */
+/** Clés de route d'un groupe (« services/… », « ressources/… »). */
 export function childRoutes<P extends string>(prefix: P): Extract<RouteKey, `${P}/${string}`>[] {
   return (Object.keys(ROUTES) as RouteKey[]).filter((k) => k.startsWith(`${prefix}/`)) as Extract<
     RouteKey,

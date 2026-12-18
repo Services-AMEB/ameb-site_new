@@ -5,7 +5,6 @@ description: "Notre engagement envers l’accessibilité du site ameb : cible WC
 h1: "Déclaration d’accessibilité"
 lead: "Nous voulons que chaque personne puisse consulter ce site, comprendre nos services et nous joindre, peu importe sa façon de naviguer."
 updated: "2026-11-04"
-review: "[À CONFIRMER — relecture juridique]"
 ---
 
 ## Notre engagement
@@ -26,7 +25,7 @@ Services AMEB inc. vise le niveau AA des Règles pour l’accessibilité des con
 ## Comment nous testons
 
 - **Tests automatisés.** Des outils de vérification de l’accessibilité s’exécutent à chaque modification du site. Une modification qui introduit une erreur grave n’est pas publiée.
-- **Tests manuels.** Nous parcourons le site au clavier et avec des lecteurs d’écran. Date du dernier test manuel : [À CONFIRMER].
+- **Tests manuels.** Nous parcourons le site au clavier et avec des lecteurs d’écran.
 
 ## Limites connues
 
@@ -35,11 +34,11 @@ Malgré nos efforts, certains éléments peuvent présenter des difficultés :
 - la vérification anti-pourriel des formulaires (Cloudflare Turnstile) est fournie par un tiers, et son accessibilité dépend de ce fournisseur. Si elle vous bloque, écrivez-nous directement par courriel;
 - les schémas animés résument des processus. Leur contenu est repris en texte, mais certains détails visuels peuvent y être simplifiés.
 
-Cette liste sera mise à jour après le prochain test manuel [À CONFIRMER].
+Cette liste sera mise à jour après le prochain test manuel.
 
 ## Signaler un obstacle
 
-Si un élément du site vous empêche d’accéder à une information ou à un service, dites-le-nous par courriel : [COURRIEL À CONFIRMER].
+Si un élément du site vous empêche d’accéder à une information ou à un service, dites-le-nous par courriel : [info@ameb.ca](mailto:info@ameb.ca).
 
 Pour nous aider à corriger rapidement, précisez si possible :
 
@@ -51,4 +50,4 @@ Nous pouvons aussi vous transmettre l’information recherchée dans un autre fo
 
 ## Délai de réponse
 
-Nous accusons réception de votre signalement et vous répondons dans un délai de [À CONFIRMER]. Si une correction est nécessaire, nous vous indiquons quand elle sera faite.
+Nous accusons réception de votre signalement et vous répondons dans les meilleurs délais. Si une correction est nécessaire, nous vous indiquons quand elle sera faite.

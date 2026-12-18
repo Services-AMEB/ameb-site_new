@@ -1,65 +1,45 @@
 ---
 page: "accueil"
-title: "Automatisation, IA et données pour PME du Québec"
-description: "On relie vos outils, on automatise ce qui se répète et on vous donne une vue claire en temps réel. Firme montréalaise au service des PME du Québec."
+title: "Processus, intégration et automatisation d’entreprise"
+description: "ameb structure vos processus, puis relie et automatise vos outils. Firme-conseil montréalaise au service des PME et des grandes entreprises du Québec."
 hero:
-  eyebrow: "Automatisation · IA · Données · Marketing"
+  eyebrow: "Processus · Intégration · Automatisation · IA"
   h1: "Vos opérations, en pilote automatique."
-  lead: "On relie vos outils, on automatise ce qui se répète et on vous donne une vue claire en temps réel, peu importe la plateforme."
-  proof: "Fondée à Montréal · Expérience terrain en événementiel, TI gérées et cliniques"
-pains:
-  h2: "Ça vous dit quelque chose ?"
+  lead: "On structure vos processus, puis on choisit et on relie les outils qui les font rouler seuls. Pour les PME comme pour les grandes entreprises."
+  proof: "Les processus d’abord, les outils ensuite · Firme-conseil établie à Montréal"
+problems:
+  h2: "Ce qui ralentit vos équipes"
   items:
     - title: "La même information tapée plusieurs fois"
-      text: "Un nom, une adresse, un montant : chaque équipe les ressaisit dans son propre outil, avec les erreurs qui suivent."
+      text: "Chaque équipe ressaisit les mêmes données dans son propre outil, avec les erreurs qui suivent."
       icon: "copy"
     - title: "Des demandes perdues dans les courriels"
-      text: "Les demandes arrivent dans plusieurs boîtes de réception et personne ne sait vraiment qui s’en occupe."
+      text: "Les demandes arrivent par plusieurs canaux, et personne ne sait vraiment qui s’en occupe."
       icon: "inbox"
-    - title: "Des rapports montés à la main dans Excel"
-      text: "Chaque fin de mois, quelqu’un copie et colle des chiffres pour monter un rapport déjà dépassé."
+    - title: "Des façons de faire qui varient"
+      text: "Sans processus commun, chaque dossier se traite différemment, et rien ne peut s’automatiser."
+      icon: "route"
+    - title: "Des rapports montés à la main"
+      text: "Chaque fin de mois, quelqu’un copie des chiffres dans Excel pour un rapport déjà dépassé."
       icon: "sheet"
-    - title: "Des factures et des relances qui traînent"
-      text: "Les factures partent en retard, les relances se font de mémoire et les encaissements attendent."
-      icon: "clock"
-cost:
-  h2: "Ce que coûte le statu quo"
-  before: "Une personne qui passe 5 heures par semaine à ressaisir ou à chercher de l’information coûte environ"
-  after: "par année en temps perdu."
-  note: "Estimation : 5 h par semaine × 48 semaines × 45 $ de l’heure, en coût horaire chargé."
-  link: "Faites le calcul pour votre équipe"
-automate:
-  h2: "Ce qu’on automatise"
-  lead: "Des ventes à la facturation, des demandes entrantes aux tableaux de bord : on relie les étapes pour que l’information circule seule."
-sectors:
-  h2: "Par secteur"
-  lead: "Des flux pensés pour les réalités de chaque secteur, de la première demande au dernier suivi."
-approach:
-  h2: "Notre approche"
-  lead: "Quatre étapes, dans cet ordre : on comprend vos opérations avant de toucher à vos outils."
+  cost:
+    before: "Cinq heures de ressaisie par semaine coûtent environ"
+    after: "par personne et par année (48 semaines à 45 $ l’heure)."
+    link: "Faire le calcul pour votre équipe"
+  link: "Voir les enjeux des PME et des grandes entreprises"
+help:
+  h2: "Comment ameb vous aide"
+  lead: "Dans cet ordre, et selon votre réalité : chaque entreprise part d’un point différent."
   steps:
-    - "On cartographie vos opérations réelles."
-    - "On priorise ce qui rapporte le plus vite."
-    - "On connecte, on automatise, on teste."
-    - "On documente, on forme, on surveille."
-agnostic:
-  h2: "Agnostiques, par principe"
-  text: "On ne revend pas de logiciel. On part de vos processus, puis on choisit et on relie les bons outils, y compris ceux que vous avez déjà."
-  points:
-    - "On ne revend pas de licences."
-    - "Vos outils actuels sont le point de départ."
-    - "Le choix des outils part de vos processus, jamais l’inverse."
-cases:
-  h2: "Réalisations"
-  lead: "Des cas anonymisés : la situation de départ, ce qu’on a mis en place et ce qui a changé."
-trust:
-  h2: "Confiance"
-  items:
-    - text: "Vos données restent à vous."
-      icon: "shield-check"
-    - text: "Accès au moindre privilège, retirés en fin de mandat."
-      icon: "key-round"
-    - text: "Documentation remise à la fin de chaque mandat."
-      icon: "file-check"
-  link: "Voir nos engagements de confiance"
+    - title: "Structurer vos processus"
+      text: "On cartographie la façon dont le travail se fait vraiment, puis on établit avec vous une façon de faire claire et commune."
+    - title: "Choisir et relier vos outils"
+      text: "On garde ce qui fonctionne et on relie le reste. Quand une plateforme s’impose, Zoho est notre choix de prédilection."
+    - title: "Automatiser ce qui se répète"
+      text: "Flux automatisés, IA appliquée et tableaux de bord : l’information circule seule, et vos équipes se concentrent sur leur travail."
+  link: "Découvrir notre approche"
+demo:
+  h2: "Voyez l’IA trier vos demandes"
+  lead: "Une demande arrive : l’IA la classe, repère l’essentiel et prépare une réponse qu’une personne valide avant l’envoi."
+  link: "Voir tous les services"
 ---

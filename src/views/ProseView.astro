@@ -20,7 +20,7 @@ const { Content } = await render(entry);
 
 <Page lang={lang} routeKey={page} title={data.title} description={data.description} h1={data.h1} lead={data.lead} crumbs={[{ label: data.h1 }]} cta={false}>
   <p slot="head-extra" class="cluster prose-meta">
-    <span class="badge"><Txt text={data.review} /></span>
+    {data.review && <span class="badge"><Txt text={data.review} /></span>}
     <span class="muted">{t(lang, 'common.updated')} <time datetime={data.updated.toISOString().slice(0, 10)}>{formatDate(data.updated, lang)}</time></span>
   </p>
   <div class="container section prose-page">

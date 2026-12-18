@@ -1,7 +1,7 @@
 ---
 page: "services"
-title: "Services d’automatisation, d’IA et de données"
-description: "Ventes, facturation, marketing, événements, service client, projets, données, IA et TI gérées : ce qu’on automatise, fonction par fonction."
-h1: "Ce qu’on automatise, fonction par fonction"
-lead: "Chaque service part d’irritants concrets, puis montre ce qu’on met en place. Le fil conducteur : des flux automatisés et des intégrations entre vos applications."
+title: "Services : processus, intégration et automatisation"
+description: "Ventes, marketing, service, projets, facturation, données, IA et TI : ce qu’on structure, relie et automatise, en quatre familles de services."
+h1: "Ce qu’on structure, relie et automatise"
+lead: "Neuf services, regroupés en quatre familles. Chacun part d’irritants concrets, puis montre ce qu’on met en place."
 ---

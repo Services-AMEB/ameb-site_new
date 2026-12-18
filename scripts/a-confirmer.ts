@@ -21,13 +21,16 @@ const PAGE_KEYS: Record<string, RouteKey> = {
 };
 const COLLECTION_PREFIX: Record<string, string> = {
   services: 'services',
-  secteurs: 'secteurs',
-  cas: 'realisations',
   blogue: 'ressources',
+};
+/** Collections sans page propre : affichées dans une autre page (situations types → Enjeux). */
+const COLLECTION_PAGE: Record<string, RouteKey> = {
+  situations: 'enjeux',
 };
 
 function pageFor(collection: string, key: string): string {
-  const routeKey = (collection === 'pages' ? (PAGE_KEYS[key] ?? key) : `${COLLECTION_PREFIX[collection]}/${key}`) as RouteKey;
+  const fixed = COLLECTION_PAGE[collection];
+  const routeKey = (fixed ?? (collection === 'pages' ? (PAGE_KEYS[key] ?? key) : `${COLLECTION_PREFIX[collection]}/${key}`)) as RouteKey;
   return ROUTES[routeKey]?.fr ?? '?';
 }
 

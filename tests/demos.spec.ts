@@ -1,17 +1,15 @@
-/** Démos simulées (ADR-012) : onglets, tri, parcours, tableau de bord; aucune requête réseau. */
+/** Démos simulées (ADR-012) : une par page de service, une seule sur l'accueil; aucune requête réseau. */
 import { test, expect } from '@playwright/test';
+import { PUBLIC_KEYS, ROUTES } from './support/urls.ts';
 
-test('onglets des démos au clavier', async ({ page }) => {
+test('accueil : une seule démo (tri par IA), et une démo sur chaque page de service', async ({ page }) => {
   await page.goto('/');
-  const tabs = page.locator('[data-demo-tabs]').getByRole('tab');
-  await expect(tabs).toHaveCount(3);
-  await tabs.first().focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#demo-panel-journey')).toBeVisible();
-  await expect(page.locator('#demo-panel-triage')).toBeHidden();
-  await page.keyboard.press('End');
-  await expect(page.locator('#demo-panel-dashboard')).toBeVisible();
+  await expect(page.locator('[data-triage]')).toHaveCount(1);
+  await expect(page.locator('[data-journey-demo], [data-dashboard]')).toHaveCount(0);
+  for (const key of PUBLIC_KEYS.filter((k) => k.startsWith('services/'))) {
+    await page.goto(ROUTES[key].fr);
+    await expect(page.locator('[data-triage], [data-journey-demo], [data-dashboard]'), key).toHaveCount(1);
+  }
 });
 
 test('tri par IA : exemple et texte libre, sans requête réseau', async ({ page }) => {

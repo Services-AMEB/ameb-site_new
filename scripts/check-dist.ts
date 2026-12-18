@@ -3,7 +3,9 @@
  *  - liens internes et ancres valides;
  *  - budgets par page (gzip) : HTML ≤ 50 Ko, CSS ≤ 30 Ko, JS ≤ 20 Ko; scène SVG + CSS ≤ 10 Ko;
  *  - parité FR/EN des pages : même nombre de H2, un seul H1;
- *  - typographie FR : aucune espace ordinaire avant « ; : ! ? » dans le texte des pages FR.
+ *  - typographie FR : aucune espace ordinaire avant « ; : ! ? » dans le texte des pages FR;
+ *  - rien d'inachevé à l'écran (tâche 038) : aucun marqueur [À CONFIRMER] / [TO BE CONFIRMED]
+ *    dans le texte d'une page publique (le guide de style, non indexé, en montre un exemple).
  * Usage : npm run build && node scripts/check-dist.ts
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -118,6 +120,12 @@ for (const file of pages) {
   // Un seul H1
   const h1 = (html.match(/<h1[\s>]/g) ?? []).length;
   if (h1 !== 1) problems.push(`${rel} : ${h1} H1 (1 attendu)`);
+
+  // Rien d'inachevé à l'écran (tâche 038) : une information manquante se retire, elle ne s'affiche pas.
+  if (!/\/styleguide\//.test(rel)) {
+    const marker = visibleText(html).match(/\[[^\]\u0000]*(?:CONFIRMER|CONFIRMED)[^\]\u0000]*\]/);
+    if (marker) problems.push(`${rel} : marqueur affiché ${marker[0]}`);
+  }
 
   // Typographie FR
   if (/<html lang="fr-CA"/.test(html)) {

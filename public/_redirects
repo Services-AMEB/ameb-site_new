@@ -1,0 +1,13 @@
+# Pages retirées à la tâche 038 (allègement) : redirections permanentes vers leur nouvel emplacement.
+/a-propos /approche/ 301
+/a-propos/ /approche/ 301
+/en/about /en/approach/ 301
+/en/about/ /en/approach/ 301
+/secteurs /enjeux/ 301
+/secteurs/* /enjeux/ 301
+/en/sectors /en/challenges/ 301
+/en/sectors/* /en/challenges/ 301
+/realisations /enjeux/ 301
+/realisations/* /enjeux/ 301
+/en/case-studies /en/challenges/ 301
+/en/case-studies/* /en/challenges/ 301

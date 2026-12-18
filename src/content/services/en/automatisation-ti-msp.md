@@ -3,6 +3,8 @@ title: "IT automation for managed service providers"
 description: "For managed service providers and in-house IT teams: orchestration, automatic documentation, provisioning and time billing."
 order: 9
 icon: "server-cog"
+family: "ia-ti"
+demo: "triage"
 name: "IT and MSP automation"
 summary: "For managed service providers and in-house IT teams: recurring tickets resolved by script, documentation and billed time kept up to date."
 h1: "Your recurring tickets, resolved by script"
@@ -25,13 +27,6 @@ capabilities:
     text: "Time entered on tickets and automated interventions feeds billing directly, client by client. Service agreements and blocks of hours are tracked in one place."
   - title: "Up-to-date client reports"
     text: "Each client receives a clear report of what was done, resolved and planned. The report is prepared from actual data, with no manual compiling."
-flow: "msp"
-steps:
-  - "We analyze your ticket history to spot recurring requests and the time they take up."
-  - "We choose the tasks to script first, set the required approvals and define the documentation and billing rules."
-  - "We write and test the scripts in a controlled environment, then connect them to your ticketing system and your billing."
-  - "We document each script, train your technicians to maintain them and monitor runs to fix failures."
-case: "firme-services-professionnels"
 faq:
   - q: "Do you work with our current monitoring and ticketing tools?"
     a: "Yes, that is the starting point. We connect the scripts to your current monitoring, ticketing and documentation tools, without imposing a new platform."
@@ -40,5 +35,5 @@ faq:
   - q: "Who maintains the scripts after the engagement?"
     a: "Your team, if you wish. Each script is documented, version-controlled and explained to your technicians during training."
   - q: "How long before the first automated tickets?"
-    a: "It depends on the quality of your ticket history and the number of tools to connect. As a guideline: [TO BE CONFIRMED]. We start with the most frequent and least risky tasks."
+    a: "It depends on the quality of your ticket history and the number of tools to connect. We start with the most frequent and least risky tasks."
 ---

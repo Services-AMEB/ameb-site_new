@@ -1,6 +1,7 @@
 ---
 /**
- * Pied de page : 4 colonnes, RPRP, nom légal, et l'interrupteur des animations (WCAG 2.2.2) :
+ * Pied de page : marque, courriel, RPRP, trois colonnes d'une douzaine de liens (tâche 038),
+ * et l'interrupteur des animations (WCAG 2.2.2) :
  * il arrête ou relance tout mouvement de la page (html[data-motion="paused"], choix mémorisé).
  */
 import Icon from './Icon.astro';
@@ -8,7 +9,6 @@ import Logo from './Logo.astro';
 import LangSwitch from './LangSwitch.astro';
 import { url, type Lang, type RouteKey } from '../i18n/routes';
 import { t, type UiKey } from '../i18n/ui';
-import { keyOf, listEntries } from '../lib/content';
 import { colon } from '../lib/typo';
 
 interface Props {
@@ -17,18 +17,17 @@ interface Props {
 }
 
 const { lang, routeKey } = Astro.props;
-const services = await listEntries('services', lang);
-const secteurs = await listEntries('secteurs', lang);
-
 const company: { key: RouteKey; label: UiKey }[] = [
-  { key: 'diagnostic', label: 'nav.diagnostic' },
+  { key: 'enjeux', label: 'nav.enjeux' },
   { key: 'approche', label: 'nav.approche' },
-  { key: 'realisations', label: 'nav.realisations' },
-  { key: 'outils', label: 'nav.outils' },
-  { key: 'confiance', label: 'nav.confiance' },
-  { key: 'a-propos', label: 'nav.aPropos' },
-  { key: 'ressources', label: 'nav.ressources' },
+  { key: 'services', label: 'nav.services' },
+  { key: 'diagnostic', label: 'nav.diagnostic' },
   { key: 'contact', label: 'nav.contact' },
+];
+const more: { key: RouteKey; label: UiKey }[] = [
+  { key: 'outils', label: 'nav.outils' },
+  { key: 'ressources', label: 'nav.ressources' },
+  { key: 'confiance', label: 'nav.confiance' },
 ];
 const legal: { key: RouteKey; label: string }[] = [
   { key: 'confidentialite', label: lang === 'fr' ? 'Politique de confidentialité' : 'Privacy policy' },
@@ -46,43 +45,30 @@ const year = 2026;
       <address class="site-footer__address">
         <strong>{t(lang, 'footer.legalName')}</strong><br />
         {t(lang, 'footer.city')}<br />
-        {t(lang, 'footer.address')}
+        <a href={`mailto:${t(lang, 'footer.email')}`}>{t(lang, 'footer.email')}</a>
       </address>
       <p class="site-footer__rprp">
-        {t(lang, 'footer.rprp')}{colon(lang)} {t(lang, 'footer.rprpValue')}
+        {t(lang, 'footer.rprp')}{colon(lang)} <a href={`mailto:${t(lang, 'footer.rprpValue')}`}>{t(lang, 'footer.rprpValue')}</a>
       </p>
-      <p><a href={url('contact', lang)} class="site-footer__help">{t(lang, 'footer.help')}</a></p>
     </div>
     <nav class="site-footer__nav" aria-label={t(lang, 'a11y.footerNav')}>
-      <div>
-        <h2 class="site-footer__title">{t(lang, 'footer.services')}</h2>
-        <ul role="list">
-          {
-            services.map((s) => (
-              <li>
-                <a href={url(`services/${keyOf(s)}` as RouteKey, lang)}>{s.data.name}</a>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-      <div>
-        <h2 class="site-footer__title">{t(lang, 'footer.secteurs')}</h2>
-        <ul role="list">
-          {
-            secteurs.map((s) => (
-              <li>
-                <a href={url(`secteurs/${keyOf(s)}` as RouteKey, lang)}>{s.data.name}</a>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
       <div>
         <h2 class="site-footer__title">{t(lang, 'footer.entreprise')}</h2>
         <ul role="list">
           {
             company.map((c) => (
+              <li>
+                <a href={url(c.key, lang)}>{t(lang, c.label)}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div>
+        <h2 class="site-footer__title">{t(lang, 'footer.more')}</h2>
+        <ul role="list">
+          {
+            more.map((c) => (
               <li>
                 <a href={url(c.key, lang)}>{t(lang, c.label)}</a>
               </li>
@@ -166,11 +152,6 @@ const year = 2026;
       &:hover {
         text-decoration: underline;
       }
-    }
-
-    .site-footer__help {
-      font-weight: var(--fw-semibold);
-      text-decoration: underline !important;
     }
 
     .site-footer__nav {

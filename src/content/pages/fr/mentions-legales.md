@@ -5,15 +5,13 @@ description: "Éditeur du site ameb, hébergement, propriété intellectuelle, m
 h1: "Mentions légales"
 lead: "Les renseignements essentiels sur l’éditeur de ce site et sur les conditions dans lesquelles vous pouvez l’utiliser."
 updated: "2026-11-04"
-review: "[À CONFIRMER — relecture juridique]"
 ---
 
 ## Éditeur du site
 
 - Services AMEB inc. (« ameb »)
-- Numéro d’entreprise du Québec (NEQ) : [À CONFIRMER]
-- Adresse : [À CONFIRMER], Montréal (Québec)
-- Courriel : [À CONFIRMER]
+- Siège : Montréal (Québec)
+- Courriel : [info@ameb.ca](mailto:info@ameb.ca)
 
 ## Hébergement
 
@@ -25,7 +23,7 @@ Les textes, les schémas, les illustrations, le mot-symbole et la mise en page d
 
 ## Marques
 
-« ameb », son mot-symbole et le slogan « Vos opérations, en pilote automatique. » sont des marques utilisées par Services AMEB inc. (vérification au registre des marques [À CONFIRMER]). Les autres noms et logos affichés sur le site, dont ceux des outils que nous relions, sont des marques de commerce de leurs propriétaires respectifs. Leur présence indique seulement que nous travaillons avec ces outils : elle ne signifie ni affiliation ni partenariat.
+« ameb », son mot-symbole et le slogan « Vos opérations, en pilote automatique. » sont des marques utilisées par Services AMEB inc.. Les autres noms et logos affichés sur le site, dont ceux des outils que nous relions, sont des marques de commerce de leurs propriétaires respectifs. Leur présence indique seulement que nous travaillons avec ces outils : elle ne signifie ni affiliation ni partenariat.
 
 ## Crédits
 

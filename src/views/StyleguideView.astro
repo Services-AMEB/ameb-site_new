@@ -3,7 +3,6 @@
 import Page from '../layouts/Page.astro';
 import Button from '../components/Button.astro';
 import Card from '../components/Card.astro';
-import CaseCard from '../components/CaseCard.astro';
 import Steps from '../components/Steps.astro';
 import FAQ from '../components/FAQ.astro';
 import FlowLine from '../components/FlowLine.astro';
@@ -12,7 +11,7 @@ import Logo from '../components/Logo.astro';
 import Icon from '../components/Icon.astro';
 import { ICONS, type IconName } from '../components/icons/lucide';
 import type { Lang } from '../i18n/routes';
-import { getPage, listEntries } from '../lib/content';
+import { getPage } from '../lib/content';
 import { typo } from '../lib/typo';
 
 interface Props {
@@ -21,7 +20,6 @@ interface Props {
 
 const { lang } = Astro.props;
 const { data } = await getPage('styleguide', lang);
-const cas = await listEntries('cas', lang);
 const fr = lang === 'fr';
 const colors = ['jade-900', 'jade-700', 'jade-600', 'jade-100', 'jade-050', 'slate-800', 'slate-700', 'slate-600', 'jade-400', 'cosmos-950', 'cosmos-900', 'cosmos-800', 'horizon-300', 'surface', 'line', 'bg', 'alert'];
 const spaces = ['sp-1', 'sp-2', 'sp-3', 'sp-4', 'sp-6', 'sp-8', 'sp-12', 'sp-16', 'sp-24', 'sp-32'];
@@ -81,8 +79,12 @@ const icons = Object.keys(ICONS) as IconName[];
       <div class="cards cards--3">
         <Card title="Card" text="Lorem ipsum dolor sit amet." icon="workflow" />
         <Card title="Card (lien)" text="Lorem ipsum dolor sit amet." href="#sg-cards" more="En savoir plus" variant="white" />
-        {cas[0] && <CaseCard entry={cas[0]} lang={lang} />}
       </div>
+      <ul class="points points--3 mt-8" role="list">
+        <li><h3>Point</h3><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p></li>
+        <li><h3>Point</h3><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p></li>
+        <li><h3>Point</h3><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p></li>
+      </ul>
       <div class="callout mt-8"><Icon name="info" /><div><h3>Callout</h3><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p></div></div>
     </section>
 

@@ -5,15 +5,13 @@ description: "Publisher of the ameb website, hosting, intellectual property, tra
 h1: "Legal notice"
 lead: "The essential information about the publisher of this website and the conditions under which you may use it."
 updated: "2026-11-04"
-review: "[TO BE CONFIRMED — legal review]"
 ---
 
 ## Website publisher
 
 - Services AMEB inc. (“ameb”)
-- Québec enterprise number (NEQ): [TO BE CONFIRMED]
-- Address: [TO BE CONFIRMED], Montréal, Québec
-- Email: [TO BE CONFIRMED]
+- Head office: Montréal, Québec
+- Email: [info@ameb.ca](mailto:info@ameb.ca)
 
 ## Hosting
 
@@ -25,7 +23,7 @@ The text, diagrams, illustrations, wordmark and layout of the website belong to 
 
 ## Trademarks
 
-“ameb,” its wordmark and the slogan “Vos opérations, en pilote automatique.” are trademarks used by Services AMEB inc. (verification in the trademarks register [TO BE CONFIRMED]). Other names and logos shown on the website, including those of the tools we connect, are trademarks of their respective owners. Their presence only means that we work with these tools: it does not imply any affiliation or partnership.
+“ameb,” its wordmark and the slogan “Vos opérations, en pilote automatique.” are trademarks used by Services AMEB inc.. Other names and logos shown on the website, including those of the tools we connect, are trademarks of their respective owners. Their presence only means that we work with these tools: it does not imply any affiliation or partnership.
 
 ## Credits
 

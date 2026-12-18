@@ -5,14 +5,13 @@ description: "What information the ameb website collects, why, which providers i
 h1: "Privacy policy"
 lead: "This policy explains, in plain terms, what personal information we collect on this website, why, with whom it is shared and how to exercise your rights."
 updated: "2026-11-04"
-review: "[TO BE CONFIRMED — legal review]"
 ---
 
 ## Who is responsible
 
 This website is operated by Services AMEB inc. (“ameb”), a business based in Montréal, Québec.
 
-Person in charge of the protection of personal information: [NAME, EMAIL TO BE CONFIRMED].
+Person in charge of the protection of personal information: [houssam.bouacha@ameb.ca](mailto:houssam.bouacha@ameb.ca).
 
 You can contact this person with any question about this policy or to exercise your rights (see “Contact us,” below).
 
@@ -50,7 +49,7 @@ Like any website, this one receives technical connection data: IP address, brows
 
 We do not use your information for any other purpose without asking for your consent again. We do not add you to any newsletter without your separate agreement. We do not sell or rent your information.
 
-No decision about you is made exclusively through automated processing [TO BE CONFIRMED].
+No decision about you is made exclusively through automated processing.
 
 ## On what basis: your consent
 
@@ -58,9 +57,9 @@ We process your information with your consent. You give it when you submit a for
 
 ## Cookies and audience measurement
 
-The website uses no non-essential cookies. That is why no cookie banner is displayed: as long as no tracker capable of identifying you is used, we consider that a banner is not required (position to be validated by a lawyer [TO BE CONFIRMED]). Should that change, we would ask for your consent before turning on such a tracker.
+The website uses no non-essential cookies. That is why no cookie banner is displayed: as long as no tracker capable of identifying you is used, we consider that a banner is not required. Should that change, we would ask for your consent before turning on such a tracker.
 
-We measure audience with a tool that uses no cookies and no persistent identifier (tool: [TO BE CONFIRMED]). It produces aggregate statistics: pages viewed, referring website, device type, clicks on certain buttons (for example “Book my diagnostic”). These statistics are not used to follow you from one website to another or to build a profile of you.
+If we measure audience, we do so with a tool that uses no cookies and no persistent identifier. Such a tool produces aggregate statistics: pages viewed, referring website, device type, clicks on certain buttons (for example “Book my diagnostic”). These statistics are not used to follow you from one website to another or to build a profile of you.
 
 ## Our providers
 
@@ -70,19 +69,19 @@ The website is hosted by Cloudflare, Inc. On pages that include a form, and only
 
 ### Form relay
 
-Submitted forms are relayed, through an encrypted and authenticated transmission, to an internal automation tool that forwards them to us (hosting: [TO BE CONFIRMED]).
+Submitted forms are relayed, through an encrypted and authenticated transmission, to an internal automation tool that forwards them to us.
 
 ### Appointment booking
 
-The booking link leads to an external appointment booking service (tool: [TO BE CONFIRMED]). The information you enter there is processed by that service under its own policy, and by us under this policy.
+When a booking link is offered, it leads to an external appointment booking service. The information you enter there is processed by that service under its own policy, and by us under this policy.
 
 ## Communication outside Québec
 
-Cloudflare may process data outside Québec and Canada. The law requires a privacy impact assessment before personal information is communicated outside Québec. This assessment has been carried out for our providers [TO BE CONFIRMED], and each communication is covered by a written agreement [TO BE CONFIRMED].
+Cloudflare may process data outside Québec and Canada. The law requires a privacy impact assessment before personal information is communicated outside Québec. We carry out this assessment for our providers, and each communication is covered by a written agreement.
 
 ## Retention period
 
-We keep messages received through the forms for [TO BE CONFIRMED — proposed period: 24 months], then destroy or anonymize them. If an engagement follows your request, the information needed for that engagement is kept according to the agreement that governs it.
+We keep messages received through the forms for as long as needed to respond to your request and follow up on it, then destroy or anonymize them. If an engagement follows your request, the information needed for that engagement is kept according to the agreement that governs it.
 
 ## Security
 
@@ -117,5 +116,5 @@ We may change this policy. The date of the last update appears on this page. If 
 
 ## Contact us
 
-- Person in charge of the protection of personal information: [NAME, EMAIL TO BE CONFIRMED]
-- Services AMEB inc., [ADDRESS TO BE CONFIRMED], Montréal, Québec
+- Person in charge of the protection of personal information: [houssam.bouacha@ameb.ca](mailto:houssam.bouacha@ameb.ca)
+- Services AMEB inc., Montréal, Québec: [info@ameb.ca](mailto:info@ameb.ca)

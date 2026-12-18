@@ -1,65 +1,45 @@
 ---
 page: "accueil"
-title: "Automation, AI and data for Québec SMBs"
-description: "We connect your tools, automate what repeats and give you a clear, real-time view. A Montréal firm serving Québec SMBs."
+title: "Business process, integration and automation"
+description: "ameb structures your processes, then connects and automates your tools. A Montréal consulting firm serving SMBs and large companies in Québec."
 hero:
-  eyebrow: "Automation · AI · Data · Marketing"
+  eyebrow: "Processes · Integration · Automation · AI"
   h1: "Your operations, on autopilot."
-  lead: "We connect your tools, automate what repeats and give you a clear, real-time view, whatever the platform."
-  proof: "Founded in Montréal · Hands-on experience in events, managed IT and clinics"
-pains:
-  h2: "Sound familiar?"
+  lead: "We structure your processes, then choose and connect the tools that run them on their own. For SMBs and large companies alike."
+  proof: "Processes first, tools second · A consulting firm based in Montréal"
+problems:
+  h2: "What slows your teams down"
   items:
-    - title: "The same information typed in several times"
-      text: "A name, an address, an amount: each team re-enters them in its own tool, with the errors that follow."
+    - title: "The same information typed several times"
+      text: "Each team re-enters the same data in its own tool, with the errors that follow."
       icon: "copy"
     - title: "Requests lost in email"
-      text: "Requests land in several inboxes and no one really knows who is handling them."
+      text: "Requests come in through several channels, and no one really knows who is handling them."
       icon: "inbox"
-    - title: "Reports built by hand in Excel"
-      text: "At the end of every month, someone copies and pastes figures to build a report that is already out of date."
+    - title: "Ways of working that vary"
+      text: "Without a shared process, each file is handled differently, and nothing can be automated."
+      icon: "route"
+    - title: "Reports built by hand"
+      text: "Every month-end, someone copies numbers into Excel for a report that is already out of date."
       icon: "sheet"
-    - title: "Invoices and follow-ups that drag on"
-      text: "Invoices go out late, follow-ups depend on someone’s memory and payments wait."
-      icon: "clock"
-cost:
-  h2: "What the status quo costs"
-  before: "One person who spends 5 hours a week re-entering or searching for information costs about"
-  after: "a year in lost time."
-  note: "Estimate: 5 hours a week × 48 weeks × $45 an hour, as a loaded hourly cost."
-  link: "Run the numbers for your team"
-automate:
-  h2: "What we automate"
-  lead: "From sales to billing, from incoming requests to dashboards: we connect the steps so information flows on its own."
-sectors:
-  h2: "By sector"
-  lead: "Flows designed for the realities of each sector, from the first request to the last follow-up."
-approach:
-  h2: "Our approach"
-  lead: "Four steps, in this order: we understand your operations before we touch your tools."
+  cost:
+    before: "Five hours of re-entry a week cost about"
+    after: "per person per year (48 weeks at $45 an hour)."
+    link: "Run the numbers for your team"
+  link: "See the challenges of SMBs and large companies"
+help:
+  h2: "How ameb helps"
+  lead: "In this order, and based on your reality: every company starts from a different place."
   steps:
-    - "We map your actual operations."
-    - "We prioritize what pays off fastest."
-    - "We connect, automate and test."
-    - "We document, train and monitor."
-agnostic:
-  h2: "Platform-agnostic, on principle"
-  text: "We don’t resell software. We start from your processes, then choose and connect the right tools, including the ones you already have."
-  points:
-    - "We don’t resell licences."
-    - "Your current tools are the starting point."
-    - "Tool choices follow your processes, never the other way around."
-cases:
-  h2: "Case studies"
-  lead: "Anonymized cases: the starting point, what we put in place and what changed."
-trust:
-  h2: "Trust"
-  items:
-    - text: "Your data stays yours."
-      icon: "shield-check"
-    - text: "Least-privilege access, removed at the end of the engagement."
-      icon: "key-round"
-    - text: "Documentation handed over at the end of every engagement."
-      icon: "file-check"
-  link: "See our trust commitments"
+    - title: "Structure your processes"
+      text: "We map how the work is really done, then set out with you a clear, shared way of working."
+    - title: "Choose and connect your tools"
+      text: "We keep what works and connect the rest. When a platform is needed, Zoho is our platform of choice."
+    - title: "Automate what repeats"
+      text: "Automated flows, applied AI and dashboards: information moves on its own, and your teams focus on their work."
+  link: "Discover our approach"
+demo:
+  h2: "Watch AI sort your requests"
+  lead: "A request comes in: AI classifies it, picks out what matters and drafts a reply that a person approves before it is sent."
+  link: "See all services"
 ---

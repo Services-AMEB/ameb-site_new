@@ -1,31 +1,27 @@
 ---
-/** Pages d'index : Services, Secteurs, Réalisations, Ressources. */
+/** Pages d'index : Services (quatre familles, tâche 038) et Ressources. */
 import Page from '../layouts/Page.astro';
 import Card from '../components/Card.astro';
-import CaseCard from '../components/CaseCard.astro';
-import FlowLine from '../components/FlowLine.astro';
 import Icon from '../components/Icon.astro';
 import { url, type Lang, type RouteKey } from '../i18n/routes';
 import { t, type UiKey } from '../i18n/ui';
 import { getPage, keyOf, listEntries } from '../lib/content';
 import { formatDate } from '../lib/dates';
+import { FAMILY_KEYS } from '../lib/services';
 
 interface Props {
   lang: Lang;
-  page: 'services' | 'secteurs' | 'realisations' | 'ressources';
+  page: 'services' | 'ressources';
 }
 
 const { lang, page } = Astro.props;
 const { data } = await getPage(page, lang);
 const navKey: Record<typeof page, UiKey> = {
   services: 'nav.services',
-  secteurs: 'nav.secteurs',
-  realisations: 'nav.realisations',
   ressources: 'nav.ressources',
 };
 const services = page === 'services' ? await listEntries('services', lang) : [];
-const secteurs = page === 'secteurs' ? await listEntries('secteurs', lang) : [];
-const cas = page === 'realisations' ? await listEntries('cas', lang) : [];
+const families = FAMILY_KEYS.map((key) => ({ key, items: services.filter((s) => s.data.family === key) }));
 const articles =
   page === 'ressources'
     ? (await listEntries('blogue', lang)).sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
@@ -46,28 +42,33 @@ const articles =
       {data.note && <p class="callout index-note"><Icon name="info" /><span>{data.note}</span></p>}
       {
         page === 'services' && (
-          <div class="cards cards--3">
-            {services.map((s) => (
-              <Card level="h2" title={s.data.name} text={s.data.summary} icon={s.data.icon} href={url(`services/${keyOf(s)}` as RouteKey, lang)} more={t(lang, 'cta.learnMore')} variant="white" />
+          <div class="families">
+            {families.map((f) => (
+              <section class="family" aria-labelledby={`h-${f.key}`}>
+                <div class="family__head">
+                  <h2 id={`h-${f.key}`}>{t(lang, `family.${f.key}` as UiKey)}</h2>
+                  <p>{t(lang, `family.${f.key}.text` as UiKey)}</p>
+                </div>
+                <ul class="family__list" role="list">
+                  {f.items.map((s) => (
+                    <li class="family__item">
+                      <span class="icon-tile">
+                        <Icon name={s.data.icon} />
+                      </span>
+                      <div class="family__text">
+                        <h3>
+                          <a class="family__link" href={url(`services/${keyOf(s)}` as RouteKey, lang)}>
+                            {s.data.name}
+                          </a>
+                        </h3>
+                        <p>{s.data.summary}</p>
+                      </div>
+                      <Icon name="arrow-right" />
+                    </li>
+                  ))}
+                </ul>
+              </section>
             ))}
-          </div>
-        )
-      }
-      {
-        page === 'secteurs' && (
-          <div class="cards cards--3">
-            {secteurs.map((s) => (
-              <Card level="h2" title={s.data.name} text={s.data.summary} icon={s.data.icon} href={url(`secteurs/${keyOf(s)}` as RouteKey, lang)} more={t(lang, 'cta.learnMore')} variant="white">
-                <FlowLine lang={lang} flow={s.data.flow} mini />
-              </Card>
-            ))}
-          </div>
-        )
-      }
-      {
-        page === 'realisations' && (
-          <div class="cards cards--3">
-            {cas.map((c) => <CaseCard entry={c} lang={lang} level="h2" />)}
           </div>
         )
       }
@@ -96,6 +97,92 @@ const articles =
 
     .index-date {
       font-size: var(--fs-sm);
+    }
+
+    /* Services : une rangée par famille, titre à gauche, services en liste à droite. */
+    .families {
+      display: grid;
+      gap: var(--sp-16);
+    }
+
+    .family {
+      display: grid;
+      gap: var(--sp-8);
+      padding-block-start: var(--sp-8);
+      border-block-start: var(--border-w) solid var(--line);
+
+      @media (min-width: 1024px) {
+        grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+        gap: var(--sp-16);
+      }
+    }
+
+    .family__head {
+      display: grid;
+      gap: var(--sp-3);
+      align-content: start;
+
+      & h2 {
+        font-size: var(--fs-xl);
+      }
+
+      & p {
+        color: var(--color-text-2);
+      }
+    }
+
+    .family__list {
+      list-style: none;
+      padding: 0;
+      display: grid;
+      gap: var(--sp-2);
+    }
+
+    /* Toute la rangée est cliquable (lien étiré); un seul lien par service. */
+    .family__item {
+      position: relative;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--sp-4);
+      align-items: center;
+      padding: var(--sp-4);
+      border-radius: var(--radius-md);
+      transition: background-color var(--dur-fast) var(--ease-out);
+
+      &:hover,
+      &:focus-within {
+        background: var(--color-tint-soft);
+      }
+
+      & > .icon {
+        color: var(--color-link);
+      }
+    }
+
+    .family__text {
+      display: grid;
+      gap: var(--sp-1);
+
+      & h3 {
+        font-size: var(--fs-md);
+      }
+
+      & p {
+        color: var(--color-text-2);
+        font-size: var(--fs-sm);
+      }
+    }
+
+    .family__link {
+      color: inherit;
+      text-decoration: none;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+      }
     }
   }
 </style>

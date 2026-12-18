@@ -311,6 +311,56 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /*
+   * ---------- Points aérés (tâche 038) ----------
+   * Titre + texte sans carte bordée : un filet fin au-dessus de chaque point, beaucoup d'air.
+   * Deux colonnes dès 768 px; .points--3 : trois colonnes dès 1024 px; .points--1 : une seule.
+   */
+  .points {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--sp-12) var(--gutter);
+
+    @media (min-width: 768px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    & > li {
+      display: grid;
+      gap: var(--sp-3);
+      align-content: start;
+      padding-block-start: var(--sp-6);
+      border-block-start: var(--border-w) solid var(--line);
+    }
+
+    & h3 {
+      font-size: var(--fs-lg);
+    }
+
+    & p {
+      color: var(--color-text-2);
+      max-inline-size: 48ch;
+    }
+
+    & .icon-tile,
+    & .steps__num {
+      margin-block-end: var(--sp-2);
+    }
+  }
+
+  .points--3 {
+    @media (min-width: 1024px) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .points--1 {
+    @media (min-width: 768px) {
+      grid-template-columns: none;
+    }
+  }
+
   /* ---------- Liste à puces avec coche ---------- */
   .checklist {
     list-style: none;

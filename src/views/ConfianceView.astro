@@ -2,7 +2,6 @@
 import Page from '../layouts/Page.astro';
 import BeforeAfter from '../components/BeforeAfter.astro';
 import Icon from '../components/Icon.astro';
-import Txt from '../components/Txt.astro';
 import type { Lang } from '../i18n/routes';
 import { t } from '../i18n/ui';
 import { getPage } from '../lib/content';
@@ -19,10 +18,10 @@ const { data } = await getPage('confiance', lang);
   <section class="section section--surface" aria-labelledby="h-commitments">
     <div class="container">
       <div class="section__head"><h2 id="h-commitments">{data.commitments.h2}</h2></div>
-      <ul class="cards cards--3" role="list">
+      <ul class="points" role="list">
         {
           data.commitments.items.map((c) => (
-            <li class="card card--white reveal">
+            <li>
               <span class="icon-tile"><Icon name={c.icon} /></span>
               <p class="commitment">{c.text}</p>
             </li>
@@ -32,10 +31,10 @@ const { data } = await getPage('confiance', lang);
     </div>
   </section>
 
-  <section class="section" aria-labelledby="h-health">
+  <section class="section" aria-labelledby="h-sensitive">
     <div class="container prose">
-      <h2 id="h-health">{data.health.h2}</h2>
-      {data.health.paragraphs.map((p) => <p><Txt text={p} /></p>)}
+      <h2 id="h-sensitive">{data.sensitive.h2}</h2>
+      {data.sensitive.paragraphs.map((p) => <p>{p}</p>)}
     </div>
   </section>
 
@@ -46,7 +45,7 @@ const { data } = await getPage('confiance', lang);
         <div class="stack">
           <h2 id="h-rprp">{data.rprp.h2}</h2>
           <p>{data.rprp.text}</p>
-          <p><strong><Txt text={data.rprp.contact} /></strong></p>
+          <p><a class="link" href={`mailto:${data.rprp.email}`}>{data.rprp.email}</a></p>
         </div>
       </div>
     </div>

@@ -10,18 +10,10 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { ICONS } from './components/icons/lucide';
-import { childRoutes } from './i18n/routes';
+import { DEMO_KEYS, FAMILY_KEYS } from './lib/services';
 
 const iconNames = Object.keys(ICONS) as [keyof typeof ICONS, ...(keyof typeof ICONS)[]];
 const icon = z.enum(iconNames);
-
-const strip = (key: string) => key.split('/')[1] ?? key;
-const serviceKeys = childRoutes('services').map(strip) as [string, ...string[]];
-const sectorKeys = childRoutes('secteurs').map(strip) as [string, ...string[]];
-const caseKeys = childRoutes('realisations').map(strip) as [string, ...string[]];
-
-export const FLOW_KEYS = ['evenementiel', 'clinique', 'msp', 'services-pros'] as const;
-const flow = z.enum(FLOW_KEYS);
 
 const str = () => z.string().trim().min(1);
 const titleText = z.object({ title: str(), text: str() });
@@ -39,61 +31,33 @@ const services = defineCollection({
     ...seo,
     order: z.number().int(),
     icon,
+    family: z.enum(FAMILY_KEYS),
+    demo: z.enum(DEMO_KEYS),
     /** Libellé court (menus, cartes). */
     name: str(),
-    /** Une phrase pour la carte de l'accueil. */
+    /** Une phrase pour la liste des services. */
     summary: str().max(160),
     h1: str(),
     lead: str(),
     pains: z.array(titleText).length(3),
     capabilities: z.array(titleText).min(4).max(6),
-    flow,
-    /** Texte de chacune des 4 étapes (titres fixes : Diagnostic, Plan, Mise en place, Pilote automatique). */
-    steps: z.array(str()).length(4),
-    case: z.enum(caseKeys),
     faq: z.array(qa).length(4),
   }),
 });
 
-const secteurs = defineCollection({
-  loader: glob({ pattern: '{fr,en}/*.md', base: './src/content/secteurs' }),
+/**
+ * Situations types (page Enjeux) : des exemples présentés comme tels, sans client ni résultat chiffré.
+ * Avant → ce qu'on met en place → après, trois points chacun.
+ */
+const situations = defineCollection({
+  loader: glob({ pattern: '{fr,en}/*.md', base: './src/content/situations' }),
   schema: z.object({
-    ...seo,
     order: z.number().int(),
-    icon,
     name: str(),
-    summary: str().max(160),
-    h1: str(),
-    lead: str(),
-    realities: z.array(str()).length(3),
-    flow,
-    capabilities: z
-      .array(z.object({ service: z.enum(serviceKeys), title: str(), text: str() }))
-      .min(4)
-      .max(6),
-    case: z.enum(caseKeys),
-    compliance: titleText,
-  }),
-});
-
-const cas = defineCollection({
-  loader: glob({ pattern: '{fr,en}/*.md', base: './src/content/cas' }),
-  schema: z.object({
-    ...seo,
-    order: z.number().int(),
-    sector: z.enum(sectorKeys),
-    /** Titre de la carte. */
-    name: str(),
-    summary: str().max(200),
-    h1: str(),
-    lead: str(),
-    sectorLabel: str(),
-    /** Fourchette, jamais une taille exacte (règle anti-réidentification). */
-    size: str(),
+    context: str().max(160),
     before: z.array(str()).length(3),
-    system: z.array(str()).min(3).max(6),
-    results: z.array(str()).length(2),
-    delay: str(),
+    system: z.array(str()).length(3),
+    after: z.array(str()).length(3),
   }),
 });
 
@@ -122,23 +86,44 @@ const accueil = z.object({
     lead: str(),
     proof: str(),
   }),
-  pains: z.object({ h2: str(), items: z.array(z.object({ title: str(), text: str(), icon })).length(4) }),
-  cost: z.object({ h2: str(), before: str(), after: str(), note: str(), link: str() }),
-  automate: z.object({ h2: str(), lead: str() }),
-  sectors: z.object({ h2: str(), lead: str() }),
-  approach: z.object({ h2: str(), lead: str(), steps: z.array(str()).length(4) }),
-  agnostic: z.object({ h2: str(), text: str(), points: z.array(str()).min(2).max(4) }),
-  cases: z.object({ h2: str(), lead: str() }),
-  trust: z.object({ h2: str(), items: z.array(z.object({ text: str(), icon })).length(3), link: str() }),
+  problems: z.object({
+    h2: str(),
+    items: z.array(z.object({ title: str(), text: str(), icon })).length(4),
+    /** Coût du statu quo, en une ligne : avant + montant calculé + après. */
+    cost: z.object({ before: str(), after: str(), link: str() }),
+    link: str(),
+  }),
+  help: z.object({
+    h2: str(),
+    lead: str(),
+    steps: z.array(titleText).length(3),
+    link: str(),
+  }),
+  demo: z.object({ h2: str(), lead: str(), link: str() }),
+});
+
+const enjeux = z.object({
+  page: z.literal('enjeux'),
+  ...base,
+  segments: z
+    .array(
+      z.object({
+        id: z.enum(['pme', 'grandes-entreprises']),
+        h2: str(),
+        lead: str(),
+        problems: z.array(titleText).length(3),
+        response: z.object({ title: str(), points: z.array(str()).length(3) }),
+      }),
+    )
+    .length(2),
+  situations: z.object({ h2: str(), lead: str(), note: str() }),
 });
 
 const diagnostic = z.object({
   page: z.literal('diagnostic'),
   ...base,
-  price: z.object({ h2: str(), amount: str(), credit: str(), duration: str(), note: str() }),
   deliverables: z.object({ h2: str(), items: z.array(z.object({ title: str(), text: str(), icon })).length(4) }),
   process: z.object({ h2: str(), steps: z.array(str()).length(4) }),
-  funding: titleText,
   form: z.object({ h2: str(), lead: str() }),
   faq: z.array(qa).length(4),
 });
@@ -166,42 +151,34 @@ const autoevaluation = z.object({
 const approche = z.object({
   page: z.literal('approche'),
   ...base,
+  position: z.object({ h2: str(), paragraphs: z.array(str()).min(2).max(3) }),
   steps: z.object({
     h2: str(),
-    items: z.array(z.object({ text: str(), details: z.array(str()).min(2).max(5) })).length(4),
+    items: z.array(z.object({ text: str(), details: z.array(str()).min(2).max(4) })).length(4),
   }),
-  agnostic: z.object({ h2: str(), text: str(), points: z.array(str()).min(2).max(5) }),
+  tools: z.object({ h2: str(), text: str(), points: z.array(str()).length(3) }),
   receive: z.object({ h2: str(), items: z.array(z.object({ title: str(), text: str(), icon })).length(3) }),
-  thread: titleText,
 });
 
 const confiance = z.object({
   page: z.literal('confiance'),
   ...base,
-  commitments: z.object({ h2: str(), items: z.array(z.object({ text: str(), icon })).min(4).max(6) }),
-  health: z.object({ h2: str(), paragraphs: z.array(str()).min(1).max(4) }),
-  rprp: z.object({ h2: str(), text: str(), contact: str() }),
+  commitments: z.object({ h2: str(), items: z.array(z.object({ text: str(), icon })).length(4) }),
+  sensitive: z.object({ h2: str(), paragraphs: z.array(str()).min(1).max(3) }),
+  rprp: z.object({ h2: str(), text: str(), email: z.email() }),
   beforeAfter: z.object({ h2: str(), lead: str() }),
-});
-
-const aPropos = z.object({
-  page: z.literal('a-propos'),
-  ...base,
-  founder: z.object({ h2: str(), name: str(), role: str(), bio: z.array(str()).min(1).max(4), photo: str() }),
-  experience: z.object({ h2: str(), items: z.array(titleText).length(3) }),
-  company: z.object({ h2: str(), paragraphs: z.array(str()).min(1).max(4) }),
 });
 
 const contact = z.object({
   page: z.literal('contact'),
   ...base,
-  details: z.object({ h2: str(), email: str(), phone: str(), address: str(), hours: str() }),
+  details: z.object({ h2: str(), email: z.email(), area: str() }),
   form: z.object({ h2: str(), lead: str() }),
   booking: titleText,
 });
 
 const index = z.object({
-  page: z.enum(['services', 'secteurs', 'realisations', 'ressources', '404', 'styleguide']),
+  page: z.enum(['services', 'ressources', '404', 'styleguide']),
   ...base,
   note: z.string().optional(),
 });
@@ -210,24 +187,25 @@ const prose = z.object({
   page: z.enum(['confidentialite', 'accessibilite', 'mentions-legales']),
   ...base,
   updated: z.coerce.date(),
-  review: str(),
+  /** Mention affichée en tête de page (facultative). */
+  review: str().optional(),
 });
 
 const pages = defineCollection({
   loader: glob({ pattern: '{fr,en}/*.md', base: './src/content/pages' }),
   schema: z.discriminatedUnion('page', [
     accueil,
+    enjeux,
     diagnostic,
     outils,
     calculateur,
     autoevaluation,
     approche,
     confiance,
-    aPropos,
     contact,
     index,
     prose,
   ]),
 });
 
-export const collections = { services, secteurs, cas, blogue, pages };
+export const collections = { services, situations, blogue, pages };

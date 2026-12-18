@@ -3,6 +3,8 @@ title: "IA appliquée : tri, résumés et analyse de documents"
 description: "Agents, assistants, analyse de documents et tri des demandes entrantes, avec un humain dans la boucle et aucune décision automatisée sans validation."
 order: 8
 icon: "bot"
+family: "ia-ti"
+demo: "triage"
 name: "IA appliquée"
 summary: "Une IA qui trie vos demandes, résume vos documents et prépare les réponses, avec une personne qui valide avant toute action."
 h1: "L’IA qui trie, résume et prépare, pendant que vous décidez"
@@ -25,13 +27,6 @@ capabilities:
     text: "Des agents enchaînent plusieurs étapes, comme préparer un devis à partir d’une demande, dans des limites fixées avec vous. Aucune décision n’est appliquée sans validation humaine."
   - title: "Un cadre pour vos données sensibles"
     text: "On définit avec vous les données que l’IA peut traiter, où elles sont traitées et qui peut consulter les résultats. Les renseignements sensibles sont exclus ou masqués selon vos règles, et chaque usage est documenté."
-flow: "services-pros"
-steps:
-  - "On repère les tâches de tri, de lecture et de préparation qui mobilisent votre équipe, et les données qu’elles touchent."
-  - "On choisit les cas d’usage les plus utiles et les moins risqués, et on fixe pour chacun le point de validation humaine."
-  - "On intègre l’IA à vos flux existants, on la teste sur vos vrais documents et on mesure ses erreurs avant la mise en service."
-  - "On forme votre équipe à valider les résultats, on documente les règles d’usage et on surveille la qualité des réponses dans le temps."
-case: "firme-services-professionnels"
 faq:
   - q: "L’IA prend-elle des décisions à notre place ?"
     a: "Non. L’IA trie, résume et prépare ; une personne de votre équipe valide avant toute action qui engage votre organisation. La Loi 25 encadre d’ailleurs les décisions fondées exclusivement sur un traitement automatisé de renseignements personnels."
@@ -40,5 +35,5 @@ faq:
   - q: "Que se passe-t-il si l’IA se trompe ?"
     a: "Elle se trompera parfois : c’est pourquoi chaque flux prévoit un point de validation humaine. Les erreurs relevées servent à ajuster les consignes, et la qualité est suivie dans le temps."
   - q: "Combien de temps pour un premier cas d’usage ?"
-    a: "Cela dépend de la complexité de la tâche et des données à relier. À titre indicatif : [À CONFIRMER]. On commence par un cas simple et mesurable avant d’élargir."
+    a: "Cela dépend de la complexité de la tâche et des données à relier. On commence par un cas simple et mesurable avant d’élargir."
 ---

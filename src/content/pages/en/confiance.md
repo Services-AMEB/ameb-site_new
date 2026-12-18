@@ -1,7 +1,7 @@
 ---
 page: "confiance"
 title: "Trust: your data, your access, our commitments"
-description: "Our commitments on your data, your access and confidentiality, in keeping with Law 25. Health information and our privacy officer."
+description: "Our commitments on your data, your access and confidentiality, in keeping with Law 25, and how to reach our person in charge of privacy."
 h1: "Simple, verifiable commitments"
 lead: "Automating means accessing your systems. Here is how we govern that access, from the first day to the end of the engagement."
 commitments:
@@ -11,23 +11,19 @@ commitments:
       icon: "shield-check"
     - text: "Named accounts, least privilege, access removed at the end of the engagement."
       icon: "key-round"
-    - text: "We identify with you where your data is hosted before anything is put in place."
-      icon: "map-pin"
     - text: "A confidentiality agreement signed before any access to your systems."
       icon: "handshake"
-    - text: "Every flow we put in place is documented, and that documentation is handed over to you."
-      icon: "file-check"
-health:
-  h2: "Health information"
+    - text: "We identify with you where your data is hosted before anything is put in place."
+      icon: "map-pin"
+sensitive:
+  h2: "Sensitive information"
   paragraphs:
-    - "This site does not collect any health information. Our forms ask only for your name, your email, your organization and a short message."
-    - "Our clinic engagements are governed in writing, in keeping with Law 25 and the framework that applies to health information."
-    - "Before anything is put in place, we identify with you the flows that involve health information, the people who have access to it and where that information is hosted."
-    - "The applicability of Law 5 (health and social services information) to our engagements is undergoing legal review [TO BE CONFIRMED]."
+    - "This site does not collect any sensitive information. Our forms ask only for your name, your email, your organization and a short message."
+    - "When an engagement involves sensitive information, such as health or financial data, it is governed in writing: we identify with you the flows involved, the people who have access to them and where that information is hosted."
 rprp:
   h2: "Person in charge of the protection of personal information"
   text: "For any question about your personal information, or to exercise your rights of access, correction or withdrawal of consent, write to the person in charge of the protection of personal information."
-  contact: "[NAME, EMAIL TO BE CONFIRMED]"
+  email: "houssam.bouacha@ameb.ca"
 beforeAfter:
   h2: "Before, and with ameb"
   lead: "Compare: isolated tools where information gets re-entered, then tools connected to a single source, documented and monitored."

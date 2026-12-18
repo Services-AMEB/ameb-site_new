@@ -34,6 +34,7 @@ export function organizationLd(lang: Lang, site: URL | undefined) {
       url: home,
       logo: absolute('/favicon.svg', site),
       slogan: t(lang, 'footer.tagline'),
+      email: t(lang, 'footer.email'),
     },
     {
       '@type': 'ProfessionalService',
@@ -42,6 +43,7 @@ export function organizationLd(lang: Lang, site: URL | undefined) {
       url: home,
       parentOrganization: { '@id': `${absolute('/', site)}#organization` },
       description: t(lang, 'meta.defaultDescription'),
+      email: t(lang, 'footer.email'),
       areaServed: { '@type': 'AdministrativeArea', name: 'Québec' },
       address: {
         '@type': 'PostalAddress',
