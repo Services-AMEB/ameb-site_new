@@ -9,3 +9,4 @@
 - Wrangler 4.151.3 lancé par `npx` (version figée, comme Pa11y et Lighthouse CI — ADR-009) : aucune dépendance ajoutée au projet.
 - Vérifié localement avec `wrangler dev` (runtime workerd) : pages, redirections, 404 FR/EN, `_headers`, API (405, 422 EN, 503 sans secrets, 200 avec relais signé HMAC valide) et `wrangler deploy --dry-run` pour les deux environnements.
 - Secrets (`TURNSTILE_SECRET`, `N8N_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET`) : `wrangler secret put … --env dev`, jamais dans `wrangler.jsonc`; en local, `.dev.vars` (ignoré par git).
+- Aperçus des branches (PR #5) : Workers Builds lance `npx wrangler preview` (Wrangler récent, bêta ouverte), qui refuse de publier sans bloc `previews` dans `wrangler.jsonc` (« missing a `previews` block »); tous les builds de branche échouaient depuis le 10 décembre. Bloc ajouté avec `SITE_ENV: "dev"`, valeur de préproduction.
