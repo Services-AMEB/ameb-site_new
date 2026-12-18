@@ -2,12 +2,12 @@
 /**
  * Accueil en six sections (tâche 038) : une seule histoire, problème → réponse → prochaine étape.
  * Hero, ce qui ralentit vos équipes (+ coût du statu quo en une ligne), scène silo,
- * comment ameb vous aide (trois temps), une démo (tri par IA), appel final.
+ * comment ameb vous aide (trois temps), démos en onglets au choix du visiteur (tâche 039), appel final.
  */
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
 import SectionSilo from '../components/SectionSilo.astro';
-import DemoTriage from '../components/DemoTriage.astro';
+import DemoLab from '../components/DemoLab.astro';
 import FinalCta from '../components/FinalCta.astro';
 import Icon from '../components/Icon.astro';
 import { url, type Lang } from '../i18n/routes';
@@ -88,7 +88,7 @@ const amount = formatMoney(
           {t(lang, 'demo.simNote')}
         </p>
       </div>
-      <DemoTriage lang={lang} id="home-triage" />
+      <DemoLab lang={lang} />
       <p class="mt-8"><a class="link" href={url('services', lang)}>{data.demo.link}<Icon name="arrow-right" /></a></p>
     </div>
   </section>

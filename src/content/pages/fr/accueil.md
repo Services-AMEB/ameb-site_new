@@ -39,7 +39,7 @@ help:
       text: "Flux automatisés, IA appliquée et tableaux de bord : l’information circule seule, et vos équipes se concentrent sur leur travail."
   link: "Découvrir notre approche"
 demo:
-  h2: "Voyez l’IA trier vos demandes"
-  lead: "Une demande arrive : l’IA la classe, repère l’essentiel et prépare une réponse qu’une personne valide avant l’envoi."
+  h2: "Voyez-le en action"
+  lead: "Trois simulations à essayer : choisissez un onglet pour voir l’IA trier vos demandes, un parcours marketing rouler seul ou un tableau de bord se mettre à jour."
   link: "Voir tous les services"
 ---

@@ -7,6 +7,11 @@ import { satteri } from '@astrojs/markdown-satteri';
 import { typoFrPlugin } from './src/lib/remark-typo.ts';
 import ogImages from './scripts/og-images.ts';
 
+// Aperçus de branche (Workers Builds, ADR-011) : toute branche autre que main est une préproduction,
+// jamais indexée. WORKERS_CI_BRANCH est fourni par Cloudflare; SITE_ENV explicite garde la priorité.
+const ciBranch = process.env.WORKERS_CI_BRANCH;
+if (ciBranch && ciBranch !== 'main' && !process.env.SITE_ENV) process.env.SITE_ENV = 'dev';
+
 const env = { ...loadEnv('', process.cwd(), ''), ...process.env };
 const SITE = env.SITE_URL || 'https://ameb.ca';
 

@@ -39,7 +39,7 @@ help:
       text: "Automated flows, applied AI and dashboards: information moves on its own, and your teams focus on their work."
   link: "Discover our approach"
 demo:
-  h2: "Watch AI sort your requests"
-  lead: "A request comes in: AI classifies it, picks out what matters and drafts a reply that a person approves before it is sent."
+  h2: "See it in action"
+  lead: "Three simulations to try: pick a tab to watch AI sort your requests, a marketing journey run on its own or a dashboard update itself."
   link: "See all services"
 ---

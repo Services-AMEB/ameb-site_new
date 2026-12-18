@@ -6,5 +6,6 @@
 export const FAMILY_KEYS = ['ventes-marketing', 'service-operations', 'finances-donnees', 'ia-ti'] as const;
 export type FamilyKey = (typeof FAMILY_KEYS)[number];
 
-/** Démo simulée affichée sur chaque page de service (ADR-012). */
+/** Démos simulées (ADR-012) : toutes en onglets sur l'accueil (DemoLab), une par page de service. */
 export const DEMO_KEYS = ['triage', 'journey', 'dashboard'] as const;
+export type DemoKey = (typeof DEMO_KEYS)[number];

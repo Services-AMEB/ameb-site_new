@@ -204,6 +204,10 @@ const fr = {
 
   'demo.h2': 'Voyez-le en action',
   'demo.simNote': 'Simulations : règles préparées et données fictives. Rien n’est envoyé ni enregistré.',
+  'demo.tabsLabel': 'Choisir une démonstration',
+  'demo.tab.triage': 'Tri des demandes par IA',
+  'demo.tab.journey': 'Parcours marketing',
+  'demo.tab.dashboard': 'Tableau de bord',
   'demo.badge.sim': 'Simulation',
   'demo.badge.fictive': 'Données fictives',
 
@@ -470,6 +474,10 @@ const en: Dict = {
 
   'demo.h2': 'See it in action',
   'demo.simNote': 'Simulations: prepared rules and fictional data. Nothing is sent or stored.',
+  'demo.tabsLabel': 'Choose a demo',
+  'demo.tab.triage': 'AI request triage',
+  'demo.tab.journey': 'Marketing journey',
+  'demo.tab.dashboard': 'Dashboard',
   'demo.badge.sim': 'Simulation',
   'demo.badge.fictive': 'Fictional data',
 

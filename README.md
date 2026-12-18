@@ -34,6 +34,14 @@ Le site se déploie comme **Worker à ressources statiques** : `dist/` est servi
 | dev (préproduction) | `ameb-site-dev` (`*.workers.dev`) | `noindex` + `robots.txt` « Disallow: / » | `npm run deploy:dev` |
 | production | `ameb-site` | normale | `npm run deploy` |
 
+### Aperçu d'une branche (avant la pull request)
+
+Cloudflare (Workers Builds) publie chaque branche poussée sur sa propre adresse, sans toucher au site en ligne :
+
+`https://<nom-de-branche>-ameb-site-new.mute-snow-ddc6.workers.dev` (les « / » du nom de branche deviennent des « - »).
+
+L'aperçu est en préproduction (`noindex`, `robots.txt` « Disallow: / ») et se met à jour à chaque poussée. Seule la fusion dans `main` met à jour ameb.ca.
+
 ### Mode dev, depuis votre poste
 
 ```bash

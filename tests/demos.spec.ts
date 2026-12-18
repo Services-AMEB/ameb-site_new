@@ -1,11 +1,35 @@
-/** Démos simulées (ADR-012) : une par page de service, une seule sur l'accueil; aucune requête réseau. */
+/** Démos simulées (ADR-012) : toutes en onglets sur l'accueil (tâche 039), une par page de service; aucune requête réseau. */
 import { test, expect } from '@playwright/test';
 import { PUBLIC_KEYS, ROUTES } from './support/urls.ts';
+import { DEMO_KEYS } from '../src/lib/services.ts';
 
-test('accueil : une seule démo (tri par IA), et une démo sur chaque page de service', async ({ page }) => {
+test('accueil : toutes les démos en onglets, au clavier (choix du propriétaire, tâche 039)', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('[data-triage]')).toHaveCount(1);
-  await expect(page.locator('[data-journey-demo], [data-dashboard]')).toHaveCount(0);
+  const tabs = page.locator('[data-demo-tabs]').getByRole('tab');
+  await expect(tabs).toHaveCount(DEMO_KEYS.length);
+  await expect(page.locator('#demo-panel-triage')).toBeVisible();
+  await expect(page.locator('#demo-panel-journey')).toBeHidden();
+  await tabs.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#demo-panel-journey')).toBeVisible();
+  await expect(page.locator('#demo-panel-triage')).toBeHidden();
+  await page.keyboard.press('End');
+  await expect(page.locator('#demo-panel-dashboard')).toBeVisible();
+  await tabs.first().click();
+  await expect(page.locator('#demo-panel-triage')).toBeVisible();
+});
+
+test('accueil sans JS : toutes les démos visibles, l’une sous l’autre', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/');
+  await expect(page.locator('[data-demo-tabs]')).toBeHidden();
+  for (const key of DEMO_KEYS) await expect(page.locator(`#demo-panel-${key}`)).toBeVisible();
+  await context.close();
+});
+
+test('une démo sur chaque page de service', async ({ page }) => {
   for (const key of PUBLIC_KEYS.filter((k) => k.startsWith('services/'))) {
     await page.goto(ROUTES[key].fr);
     await expect(page.locator('[data-triage], [data-journey-demo], [data-dashboard]'), key).toHaveCount(1);
