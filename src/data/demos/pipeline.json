@@ -32,10 +32,10 @@
   },
   "stages": [
     { "fr": "Demande d’information", "en": "Information request" },
-    { "fr": "À solliciter", "en": "To solicit" },
+    { "fr": "À solliciter", "en": "To contact" },
     { "fr": "En attente de rencontre", "en": "Awaiting meeting" },
     { "fr": "En négociation", "en": "In negotiation" },
-    { "fr": "Signature et processus fournisseur", "en": "Signature and vendor process" },
+    { "fr": "Signature et processus fournisseur", "en": "Signature and supplier process" },
     { "fr": "Contrat", "en": "Contract" },
     { "fr": "À facturer", "en": "To invoice" },
     { "fr": "Attente de paiement", "en": "Awaiting payment" },

@@ -261,8 +261,8 @@
     },
     {
       "n": 11,
-      "fr": "Signature + processus fournisseur",
-      "en": "Signature + supplier process"
+      "fr": "Signature et processus fournisseur",
+      "en": "Signature and supplier process"
     },
     {
       "n": 9,
@@ -315,8 +315,8 @@
   "activity": [
     {
       "time": "09:42",
-      "fr": "Contrat signé : dossier E-2041 passé à « Signature + processus fournisseur »",
-      "en": "Contract signed: file E-2041 moved to “Signature + supplier process”"
+      "fr": "Contrat signé : dossier E-2041 passé à « Signature et processus fournisseur »",
+      "en": "Contract signed: file E-2041 moved to “Signature and supplier process”"
     },
     {
       "time": "09:31",

@@ -27,7 +27,7 @@ const run = (text: string, at = ref) => triage(text, rules, { ref: at });
 const sample = (id: string) => data.samples.find((s) => s.id === id)!.body;
 
 const EXPECTED: Record<string, [category: string, priority: string, stage: string, team: string]> = {
-  ao: ['appel-offres', 'normal', 'fournisseur', 'ventes'],
+  ao: ['appel-offres', 'normal', 'solliciter', 'ventes'],
   exposant: ['exposant', 'normal', 'salon', 'evenements'],
   commandite: ['commandite', 'normal', 'rencontre', 'ventes'],
   facturation: ['facturation', 'urgent', 'paye', 'comptabilite'],

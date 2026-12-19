@@ -26,7 +26,7 @@
     "orgWords": "inc ltee ltd association groupe group fondation foundation organisme organization agence agency centre center obnl nonprofit cooperative",
     "dueMarkers": "3:date limite|echeance|depot|deadline|due=|au plus tard|no later than;1:avant|d'ici|by=|before|until|within|jusqu'au|sous=",
     "route": {
-      "appel-offres": "fournisseur ventes",
+      "appel-offres": "solliciter ventes",
       "exposant": "salon evenements",
       "commandite": "negociation ventes",
       "inscription": "facturer evenements",
@@ -330,9 +330,10 @@
       "fr": "Demande d’information",
       "en": "Information request"
     },
+    "solliciter": {"fr": "À solliciter", "en": "To contact"},
     "salon": {
       "fr": "Salon des exposants",
-      "en": "Exhibitor show"
+      "en": "Exhibitors’ fair"
     },
     "rencontre": {
       "fr": "En attente de rencontre",
@@ -348,7 +349,7 @@
     },
     "facturer": {
       "fr": "À facturer",
-      "en": "To be invoiced"
+      "en": "To invoice"
     },
     "paiement": {
       "fr": "Attente de paiement",
@@ -405,7 +406,8 @@
       "dueSla": "règle de la démo, priorité {p}",
       "missing": "à compléter",
       "qty": "Quantité",
-      "dateInfo": "Date mentionnée"
+      "dateInfo": "Date mentionnée",
+      "dueOther": "Autre échéance"
     },
     "en": {
       "received": "Received",
@@ -430,7 +432,8 @@
       "dueSla": "demo rule, {p} priority",
       "missing": "to be completed",
       "qty": "Quantity",
-      "dateInfo": "Date mentioned"
+      "dateInfo": "Date mentioned",
+      "dueOther": "Other deadline"
     }
   },
   "labels": {

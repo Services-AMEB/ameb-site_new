@@ -16,13 +16,14 @@ test('exemples : catégorie, étape du CRM, équipe et brouillon, sans requête 
   const v = (k: string) => demo.locator(`[data-v="${k}"]`);
 
   // Premier exemple, rendu au build : appel d'offres. La date limite de dépôt est l'échéance citée,
-  // la date des questions est seulement mentionnée (et fixe la tâche, plus proche).
+  // la date des questions est une autre échéance, plus proche : c'est elle qui fixe la tâche.
   await expect(v('category')).toHaveText('Appel d’offres');
-  await expect(v('stage')).toContainText('Signature et processus fournisseur');
+  await expect(v('stage')).toContainText('À solliciter');
   await expect(v('team')).toHaveText('Ventes');
   await expect(v('text').locator('mark.k-c').first()).toBeVisible();
-  await expect(v('fields').locator('div', { hasText: 'Échéance' })).toContainText('vendredi 12 mars');
-  await expect(v('fields').locator('div', { hasText: 'Date mentionnée' })).toContainText('vendredi 26 février');
+  await expect(v('fields').locator('div', { hasText: /^Échéance/ })).toContainText('vendredi 12 mars');
+  await expect(v('fields').locator('div', { hasText: 'Autre échéance' })).toContainText('vendredi 26 février');
+  await expect(v('fields')).not.toContainText('Date mentionnée');
   await expect(v('reply')).toContainText('Échéance notée : vendredi 12 mars.');
   await expect(v('due')).toContainText('vendredi 26 février');
   // Références insécables (jamais coupées à leur trait d'union)

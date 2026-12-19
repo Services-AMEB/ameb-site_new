@@ -10,7 +10,7 @@ import { draftReply, escapeHtml as h, formatDate, highlight, type Category, type
 /** Libellés utilisés par le rendu (src/data/demos/triage.json → ui). */
 export type ViewText = Record<
   | 'received' | 'today' | 'confidence' | 'lang' | 'tone' | 'also' | 'noSignal' | 'prioWhy' | 'deadline'
-  | 'dueClient' | 'dueSla' | 'missing' | 'qty' | 'dateInfo',
+  | 'dueClient' | 'dueSla' | 'missing' | 'qty' | 'dateInfo' | 'dueOther',
   string
 > & { langs: Record<Lang, string>; tones: Record<TriageResult['tone'], string> };
 
@@ -63,8 +63,9 @@ export function renderAnalysis(r: TriageResult, v: View, kit: ReplyKit, received
       [u.qty, e.quantities],
       [v.fields.reference, e.refs.map((x) => x.v)],
       [v.fields.date, [due && date(due.iso)]],
-      // Dates mentionnées : sans marqueur d'échéance, ou échéance moins forte que celle retenue.
-      [u.dateInfo, e.dates.filter((d) => d !== due).map((d) => date(d.iso))],
+      // Autres échéances (marqueur moins fort que celle retenue), puis dates sans marqueur d'échéance.
+      [u.dueOther, e.dates.filter((d) => d !== due && d.w).map((d) => date(d.iso))],
+      [u.dateInfo, e.dates.filter((d) => d !== due && !d.w).map((d) => date(d.iso))],
     ] as [string, (string | undefined)[]][]
   )
     .map(([k, x]) => [k, h(x.filter(Boolean).join(', '))])
