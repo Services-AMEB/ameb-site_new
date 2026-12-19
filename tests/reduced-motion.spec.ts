@@ -40,7 +40,7 @@ test('mouvement réduit : FlowLine tout allumé, scène silo à l’état final'
 
 test('interrupteur du pied de page : arrête toutes les animations et persiste', async ({ page }) => {
   await page.goto('/');
-  // Le flux du hero s'exécute (animé par script, ADR-020).
+  // Le réseau du hero s'anime (signaux déplacés par script, ADR-020 et ADR-021).
   await expect(page.locator('.hero')).toHaveClass(/is-flowing/);
   const pause = page.locator('[data-motion-toggle]');
   await expect(pause).toHaveCount(1);
@@ -51,7 +51,7 @@ test('interrupteur du pied de page : arrête toutes les animations et persiste',
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
   expect(await animated(page)).toEqual([]);
   await expect(page.locator('.hero')).not.toHaveClass(/is-flowing/);
-  await expect(page.locator('.flow__dot')).toHaveCount(0);
+  await expect(page.locator('.conf-pulse[r]:not([r="0"])')).toHaveCount(0);
   await expect(pause).toHaveText(/Reprendre les animations/);
   await expect(pause).toHaveAttribute('aria-pressed', 'true');
   // La scène silo revient à l'état final et ne défile plus.

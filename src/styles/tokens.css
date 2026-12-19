@@ -150,10 +150,7 @@
     --icon-sm: 20px;
     --icon-md: 24px;
     --icon-lg: 32px;
-    --flow-node: 56px; /* hero : nœud du flux (ADR-020) */
-    --flow-node-sm: 40px; /* hero : nœud du flux sur téléphone */
-    --flow-port: 8px; /* hero : port d'entrée ou de sortie d'un nœud */
-    --flow-dot: 10px; /* hero : élément qui circule sur une liaison */
+    --scene-h: 20rem; /* hero : hauteur de la scène sous le texte, sur téléphone et tablette (ADR-019) */
     --fil-w: 2px; /* trait du fil */
     --header-h: 64px;
     --header-full: calc(var(--header-h) + var(--border-w)); /* hauteur réelle (filet compris) */

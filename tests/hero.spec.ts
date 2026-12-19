@@ -1,49 +1,58 @@
-/** Hero « flux à plat » (ADR-020) : nœuds et liaisons lisibles, flux qui s'exécute par script, partout pareil. */
+/** Hero « réseau » en perspective (ADR-021) : scène 3D dessinée en code, étiquettes lisibles, signaux animés par script. */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const NODES_FR = ['Courriel', 'Formulaire', 'Appel d’offres', 'Tableur', 'Tri par l’IA', 'Fiche client', 'Devis', 'Tâche assignée', 'Tableau de bord', 'Facture'];
+/** Signaux visibles (rayon non nul) et leur position. */
+const signals = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<SVGCircleElement>('.conf-pulse')]
+      .filter((c) => Number(c.getAttribute('r')) > 0)
+      .map((c) => `${c.getAttribute('cx')},${c.getAttribute('cy')}`),
+  );
 
-test('Hero : un flux à plat, dix nœuds, le chemin jade de l’appel d’offres à la facture', async ({ page }) => {
+test('Hero : un réseau en perspective, chemin jade, trois étiquettes tirées du site, aucun logo', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const flow = page.locator('[data-flow]');
-  await expect(flow).toHaveAttribute('role', 'img');
-  await expect(flow).toHaveAttribute('aria-label', /tri par l’IA/);
-  await expect(flow.locator('.flow__label')).toHaveText(NODES_FR);
-  await expect(flow.locator('.flow__edge')).toHaveCount(11);
-  await expect(flow.locator('.flow__edge.is-main')).toHaveCount(2);
-  await expect(flow.locator('.flow__node.is-main')).toHaveCount(3);
-  // Aucun logo d'éditeur; une action principale, une secondaire.
-  await expect(page.locator('.hero :is(.tool, [popover])')).toHaveCount(0);
+  const scene = page.locator('.hero__scene');
+  await expect(scene).toHaveAttribute('role', 'img');
+  await expect(scene).toHaveAttribute('aria-label', /réseau/);
+  // Un vrai réseau : plusieurs rangées de nœuds, ramifications et jonctions, un seul chemin jade.
+  expect(await page.locator('.conf-node').count()).toBeGreaterThanOrEqual(15);
+  expect(await page.locator('.conf-edge').count()).toBeGreaterThanOrEqual(30);
+  const fanIn = await page.evaluate(() => {
+    const ins = new Map<string, number>();
+    for (const e of document.querySelectorAll<SVGPathElement>('.conf-edge')) ins.set(e.dataset.to ?? '', (ins.get(e.dataset.to ?? '') ?? 0) + 1);
+    return [...ins.values()].filter((n) => n > 1).length;
+  });
+  expect(fanIn).toBeGreaterThanOrEqual(8);
+  await expect(page.locator('.conf-main')).toHaveCount(1);
+  await expect(page.locator('.conf-tag')).toHaveText(['Courriel trié par l’IA', 'Fiche client à jour', 'Facture envoyée']);
+  await expect(page.locator('.hero :is(.tool, .flow__node, [popover])')).toHaveCount(0);
   await expect(page.locator('.hero .btn--primary')).toHaveCount(1);
   await expect(page.locator('.hero .btn--secondary')).toHaveCount(1);
   const results = await new AxeBuilder({ page }).include('.hero').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(results.violations.filter((v) => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
 });
 
-test('Hero (EN) : libellés traduits', async ({ page }) => {
+test('Hero (EN) : étiquettes traduites', async ({ page }) => {
   await page.goto('/en/');
-  await expect(page.locator('.flow__label').first()).toHaveText('Email');
-  await expect(page.locator('.flow__label').last()).toHaveText('Invoice');
-  await expect(page.locator('[data-flow]')).toHaveAttribute('aria-label', /AI triage/);
+  await expect(page.locator('.conf-tag')).toHaveText(['Email triaged by AI', 'Customer record updated', 'Invoice sent']);
+  await expect(page.locator('.hero__scene')).toHaveAttribute('aria-label', /network/);
 });
 
-/** Boîtes des libellés, des nœuds et du texte du hero. */
+/** Boîtes visibles des étiquettes et du texte du hero. */
 const boxes = (page: Page) =>
   page.evaluate(() => {
     const rect = (el: Element) => {
       const r = el.getBoundingClientRect();
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
     };
-    return {
-      text: [...document.querySelectorAll('.hero__text > *, .hero__actions > *')].map(rect),
-      parts: [...document.querySelectorAll('.flow__label, .flow__box')].map(rect),
-      width: document.documentElement.clientWidth,
-    };
+    const text = [...document.querySelectorAll('.hero__text > *, .hero__actions > *')].map(rect);
+    const tags = [...document.querySelectorAll<HTMLElement>('.conf-tag')].filter((el) => el.offsetParent !== null).map(rect);
+    return { text, tags, width: document.documentElement.clientWidth };
   });
-const overlap = (a: DOMRectLike, b: DOMRectLike) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-type DOMRectLike = { left: number; right: number; top: number; bottom: number };
+type Box = { left: number; right: number; top: number; bottom: number };
+const overlap = (a: Box, b: Box) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
 for (const path of ['/', '/en/']) {
   for (const [width, height] of [
@@ -53,16 +62,17 @@ for (const path of ['/', '/en/']) {
     [1440, 900],
     [1920, 1080],
   ] as const) {
-    test(`Hero ${path} à ${width} px : nœuds et libellés dans l'écran, sans chevauchement; boutons sur une rangée dès 640 px`, async ({ page }) => {
+    test(`Hero ${path} à ${width} px : étiquettes dans l'écran, ni sur le texte ni entre elles; boutons sur une rangée dès 640 px`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(path);
-      const { text, parts, width: vw } = await boxes(page);
-      for (const [i, part] of parts.entries()) {
-        expect(part.left).toBeGreaterThanOrEqual(0);
-        expect(part.right).toBeLessThanOrEqual(vw);
-        for (const t of text) expect(overlap(part, t)).toBe(false);
-        for (const other of parts.slice(i + 1)) expect(overlap(part, other)).toBe(false);
+      const { text, tags, width: vw } = await boxes(page);
+      expect(tags.length).toBeGreaterThanOrEqual(2);
+      for (const [i, tag] of tags.entries()) {
+        expect(tag.left).toBeGreaterThanOrEqual(0);
+        expect(tag.right).toBeLessThanOrEqual(vw);
+        for (const t of text) expect(overlap(tag, t)).toBe(false);
+        for (const other of tags.slice(i + 1)) expect(overlap(tag, other)).toBe(false);
       }
       if (width >= 640) {
         const tops = await page.locator('.hero__actions .btn').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
@@ -75,31 +85,30 @@ for (const path of ['/', '/en/']) {
 test('Hero : immobile sous prefers-reduced-motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(2000);
   await expect(page.locator('.hero')).not.toHaveClass(/is-flowing/);
-  await expect(page.locator('.flow__dot')).toHaveCount(0);
-  await expect(page.locator('.flow__node.is-hit')).toHaveCount(0);
+  expect(await signals(page)).toEqual([]);
+  await expect(page.locator('.conf-node.is-hit')).toHaveCount(0);
 });
 
-test('Hero : le flux s’exécute après le chargement, s’arrête hors écran et avec l’interrupteur', async ({ page }) => {
+test('Hero : les signaux circulent après le chargement, s’arrêtent hors écran et avec l’interrupteur', async ({ page }) => {
   await page.goto('/');
   const hero = page.locator('.hero');
   await expect(hero).toHaveClass(/is-flowing/);
-  // Un élément circule : sa position change d'une image à l'autre, et des nœuds s'allument.
-  const where = () => page.locator('.flow__dot').first().evaluate((el) => (el as HTMLElement).style.transform);
-  await expect(page.locator('.flow__dot').first()).toBeVisible();
-  const a = await where();
-  await expect.poll(where).not.toBe(a);
-  await expect.poll(() => page.locator('.flow__node.is-hit').count(), { timeout: 4000 }).toBeGreaterThan(0);
+  // Des signaux se déplacent d'une image à l'autre et allument des nœuds (script : même rendu dans tous les navigateurs).
+  await expect.poll(async () => (await signals(page)).length).toBeGreaterThan(0);
+  const before = await signals(page);
+  await expect.poll(async () => (await signals(page)).join(' ')).not.toBe(before.join(' '));
+  await expect.poll(() => page.locator('.conf-node.is-hit').count(), { timeout: 4000 }).toBeGreaterThan(0);
   // Hors écran : plus rien ne circule.
   await page.locator('#demos').scrollIntoViewIfNeeded();
   await expect(hero).not.toHaveClass(/is-flowing/);
-  await expect(page.locator('.flow__dot')).toHaveCount(0);
+  expect(await signals(page)).toEqual([]);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(hero).toHaveClass(/is-flowing/);
   // Interrupteur du pied de page : tout s'arrête.
   await page.locator('[data-motion-toggle]').click();
   await expect(hero).not.toHaveClass(/is-flowing/);
-  await expect(page.locator('.flow__dot')).toHaveCount(0);
+  expect(await signals(page)).toEqual([]);
   await page.locator('[data-motion-toggle]').click();
 });

@@ -1,17 +1,16 @@
 ---
 /**
- * Hero de l'accueil (ADR-020, remplace la « confluence » de l'ADR-019) : un flux de travail à plat, façon n8n.
- * Trois colonnes de nœuds (déclencheurs, traitement, résultats) reliés par des courbes; le chemin
- * « appel d'offres → devis → facture » est en jade (« le fil », signature du site). Aucun logo d'éditeur.
- * Mouvement : des éléments circulent de nœud en nœud et allument le nœud qu'ils atteignent, comme un
- * flux qui s'exécute. Animé par un court script (getPointAtLength + transform) : mêmes images dans
- * Safari, Firefox et Chrome, sans pathLength ni animation-timeline (bogues et absences selon le navigateur).
- * Après le chargement seulement; en pause hors écran, en mouvement réduit et avec l'interrupteur du pied de page.
- * Le H1 n'est jamais animé (LCP). Sans JS : le flux est affiché, immobile.
+ * Hero de l'accueil (ADR-021) : la « confluence » en perspective (ADR-019), devenue un réseau.
+ * Sur un sol vu en perspective, des nœuds à plusieurs profondeurs se ramifient et se rejoignent
+ * (comme un réseau de neurones ou un flux n8n vu de biais), des affluents entrent par les côtés,
+ * et un chemin jade (« le fil », signature du site) traverse le réseau jusqu'à la personne.
+ * Géométrie calculée ici : chaque liaison est une courbe tracée sur le sol puis projetée (aucune image,
+ * aucune dépendance). Trois étiquettes HTML nomment des automatisations que le site décrit déjà.
+ * Mouvement (ADR-020) : un script fait circuler des signaux de nœud en nœud (getPointAtLength, cx / cy) et
+ * allume les nœuds atteints : même rendu dans Safari, Firefox et Chrome. Après le chargement seulement;
+ * en pause hors écran, onglet caché, mouvement réduit et interrupteur du pied de page. Le H1 n'est jamais animé.
  */
 import Button from './Button.astro';
-import Icon from './Icon.astro';
-import type { IconName } from './icons/lucide';
 import { url, type Lang } from '../i18n/routes';
 import { t, type UiKey } from '../i18n/ui';
 
@@ -24,79 +23,219 @@ interface Props {
 
 const { lang, eyebrow, h1, lead } = Astro.props;
 
-/* ---------- Flux (unités de dessin, 1000 × 900) ---------- */
-const W = 1000;
+/* ---------- Projection : sol vu en perspective (unités de dessin, 1600 × 900) ---------- */
+const W = 1600;
 const H = 900;
-const COLUMNS = [100, 500, 900] as const;
+const HORIZON = 300;
+const VPX = 1200; // point de fuite, à droite : la gauche reste calme pour le texte
+const DEPTH = 600; // gz = 1 : bas de l'image
+const SPREAD = 600;
+type G = { gx: number; gz: number };
+type Pt = { x: number; y: number; gz: number };
+const project = ({ gx, gz }: G): Pt => ({ x: VPX + (gx * SPREAD) / gz, y: HORIZON + DEPTH / gz, gz });
+const r1 = (v: number) => Math.round(v * 10) / 10;
 
-type Node = { id: string; icon: IconName; col: 0 | 1 | 2; y: number; main?: boolean };
-const NODES: Node[] = [
-  { id: 'mail', icon: 'mail', col: 0, y: 120 },
-  { id: 'form', icon: 'clipboard-list', col: 0, y: 340 },
-  { id: 'tender', icon: 'file-text', col: 0, y: 560, main: true },
-  { id: 'sheet', icon: 'sheet', col: 0, y: 780 },
-  { id: 'triage', icon: 'bot', col: 1, y: 200 },
-  { id: 'crm', icon: 'users', col: 1, y: 450 },
-  { id: 'quote', icon: 'file-check', col: 1, y: 700, main: true },
-  { id: 'task', icon: 'list-checks', col: 2, y: 200 },
-  { id: 'dashboard', icon: 'chart-column', col: 2, y: 450 },
-  { id: 'invoice', icon: 'receipt', col: 2, y: 700, main: true },
+/**
+ * Nœuds (gx : écart latéral, gz : distance; plus gz est grand, plus le nœud est loin), en cinq rangées.
+ * `edge` : point d'entrée ou de sortie hors champ, non dessiné. Au-dessus des boutons, rien ne passe à gauche
+ * de x ≈ 820 (le texte y est posé); les affluents de gauche entrent plus bas, sous les boutons.
+ */
+type NodeDef = G & { id: string; edge?: boolean };
+const NODES: NodeDef[] = [
+  // Sources : elles émergent de l'horizon
+  { id: 'h0', gx: -6, gz: 30, edge: true },
+  { id: 'h1', gx: 3, gz: 30, edge: true },
+  { id: 'h2', gx: 12, gz: 30, edge: true },
+  // Rangée 0 (au loin) → rangée 4 (au premier plan)
+  { id: 'a0', gx: -4, gz: 7 },
+  { id: 'a1', gx: -1.6, gz: 7 },
+  { id: 'a2', gx: 0.8, gz: 7 },
+  { id: 'a3', gx: 3.2, gz: 7 },
+  { id: 'b0', gx: -2.6, gz: 4.2 },
+  { id: 'b1', gx: -0.9, gz: 4.2 },
+  { id: 'b2', gx: 0.9, gz: 4.2 },
+  { id: 'b3', gx: 2.6, gz: 4.2 },
+  { id: 'c0', gx: -1.6, gz: 2.7 },
+  { id: 'c1', gx: -0.2, gz: 2.7 },
+  { id: 'c2', gx: 1.3, gz: 2.7 },
+  { id: 'd0', gx: -1.5, gz: 1.85 },
+  { id: 'd1', gx: -0.35, gz: 1.85 },
+  { id: 'd2', gx: 0.8, gz: 1.85 },
+  { id: 'e0', gx: -1.2, gz: 1.3 },
+  { id: 'e1', gx: -0.3, gz: 1.3 },
+  { id: 'e2', gx: 0.7, gz: 1.3 },
+  // Affluents et sorties hors champ
+  { id: 'in-right', gx: 9, gz: 5, edge: true },
+  { id: 'in-right-near', gx: 5, gz: 2.2, edge: true },
+  { id: 'in-left', gx: -5, gz: 1.5, edge: true },
+  { id: 'in-left-near', gx: -4, gz: 1.1, edge: true },
+  { id: 'out-left', gx: -1.9, gz: 0.95, edge: true },
+  { id: 'out-main', gx: -0.55, gz: 0.92, edge: true },
+  { id: 'out-right', gx: 1.2, gz: 0.95, edge: true },
 ];
 
-/** Liaisons (de → vers). `main` : le chemin jade, de l'appel d'offres à la facture. */
-const LINKS: { from: string; to: string; main?: boolean }[] = [
-  { from: 'mail', to: 'triage' },
-  { from: 'form', to: 'triage' },
-  { from: 'form', to: 'crm' },
-  { from: 'tender', to: 'crm' },
-  { from: 'tender', to: 'quote', main: true },
-  { from: 'sheet', to: 'quote' },
-  { from: 'triage', to: 'task' },
-  { from: 'crm', to: 'task' },
-  { from: 'crm', to: 'dashboard' },
-  { from: 'quote', to: 'dashboard' },
-  { from: 'quote', to: 'invoice', main: true },
+/** Chemin jade : de l'horizon jusqu'à la personne, en serpentant dans le réseau. */
+const MAIN = ['h1', 'a1', 'b1', 'c1', 'd1', 'e1', 'out-main'];
+
+/** Liaisons (du plus loin vers le plus près) : ramifications, jonctions et affluents. */
+const LINKS: [string, string][] = [
+  ['h0', 'a0'],
+  ['h0', 'a1'],
+  ['h1', 'a1'],
+  ['h1', 'a2'],
+  ['h2', 'a2'],
+  ['h2', 'a3'],
+  ['a0', 'b0'],
+  ['a0', 'b1'],
+  ['a1', 'b1'],
+  ['a1', 'b2'],
+  ['a2', 'b1'],
+  ['a2', 'b2'],
+  ['a2', 'b3'],
+  ['a3', 'b3'],
+  ['in-right', 'b3'],
+  ['b0', 'c0'],
+  ['b0', 'c1'],
+  ['b1', 'c1'],
+  ['b2', 'c1'],
+  ['b2', 'c2'],
+  ['b3', 'c2'],
+  ['c0', 'd0'],
+  ['c0', 'd1'],
+  ['c1', 'd1'],
+  ['c1', 'd2'],
+  ['c2', 'd2'],
+  ['c2', 'd1'],
+  ['in-right-near', 'd2'],
+  ['in-left', 'd0'],
+  ['d0', 'e0'],
+  ['d0', 'e1'],
+  ['d1', 'e1'],
+  ['d2', 'e1'],
+  ['d2', 'e2'],
+  ['in-left-near', 'e0'],
+  ['e0', 'out-left'],
+  ['e1', 'out-main'],
+  ['e2', 'out-right'],
 ];
 
 const byId = new Map(NODES.map((n) => [n.id, n]));
-const point = (id: string) => {
-  const n = byId.get(id)!;
-  return [COLUMNS[n.col], n.y] as const;
-};
-/** Courbe horizontale d'un centre de nœud à l'autre (le nœud, opaque, en cache les extrémités). */
-const edges = LINKS.map((l) => {
-  const [x1, y1] = point(l.from);
-  const [x2, y2] = point(l.to);
-  const dx = (x2 - x1) / 2;
-  return { ...l, d: `M${x1} ${y1}C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}` };
+const isMain = (from: string, to: string) => MAIN.indexOf(to) === MAIN.indexOf(from) + 1 && MAIN.includes(from);
+
+/** Courbe tracée sur le sol (elle part et arrive en direction de la personne), puis projetée. */
+const SAMPLES = 32;
+function onGround(a: G, b: G): Pt[] {
+  const dz = a.gz - b.gz;
+  const c1 = { gx: a.gx, gz: a.gz - dz * 0.5 };
+  const c2 = { gx: b.gx, gz: b.gz + dz * 0.5 };
+  return Array.from({ length: SAMPLES + 1 }, (_, k) => {
+    const t = k / SAMPLES;
+    const u = 1 - t;
+    const w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t] as const;
+    const pts = [a, c1, c2, b];
+    return project({
+      gx: pts.reduce((s, p, i) => s + w[i]! * p.gx, 0),
+      gz: pts.reduce((s, p, i) => s + w[i]! * p.gz, 0),
+    });
+  });
+}
+const pathOf = (pts: Pt[]) => `M${pts.map((p) => `${r1(p.x)} ${r1(p.y)}`).join('L')}`;
+
+const edges = LINKS.map(([from, to]) => {
+  const pts = onGround(byId.get(from)!, byId.get(to)!);
+  const gz = (byId.get(from)!.gz + byId.get(to)!.gz) / 2;
+  return { from, to, main: isMain(from, to), pts, d: pathOf(pts), w: r1(Math.min(1.8, 0.5 + 1.6 / gz)) };
+});
+
+/** Chemin jade : un ruban qui s'élargit vers la personne, et son trait central. */
+const mainPts = MAIN.slice(1).flatMap((to, i) => edges.find((e) => e.from === MAIN[i] && e.to === to)!.pts.slice(i ? 1 : 0));
+const half = (gz: number) => 7 / gz;
+const side = (sign: 1 | -1) =>
+  mainPts.map((p, i) => {
+    const a = mainPts[Math.max(0, i - 1)]!;
+    const b = mainPts[Math.min(mainPts.length - 1, i + 1)]!;
+    const n = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    return `${r1(p.x - ((b.y - a.y) / n) * half(p.gz) * sign)} ${r1(p.y + ((b.x - a.x) / n) * half(p.gz) * sign)}`;
+  });
+const ribbon = `M${side(1).join('L')}L${side(-1).reverse().join('L')}Z`;
+const mainLine = pathOf(mainPts);
+
+/** Nœuds dessinés : ellipses posées sur le sol (aplaties par la perspective). */
+const dots = NODES.filter((n) => !n.edge).map((n) => {
+  const p = project(n);
+  const s = 0.5 + 1.2 / n.gz;
+  return { id: n.id, main: MAIN.includes(n.id), x: r1(p.x), y: r1(p.y), rx: r1(8 * s), ry: r1(3.6 * s) };
+});
+
+/** Lignes de niveau pointillées : elles donnent la profondeur du sol. */
+const contours = [16, 8, 4.5, 2.8, 1.8, 1.25].map((gz) => r1(HORIZON + DEPTH / gz));
+
+/** Signaux en circulation (réserve; le script les déplace). */
+const PULSES = 14;
+/** Points de départ des signaux : l'horizon et les affluents. */
+const SOURCES = ['h1', 'in-left', 'h2', 'h0', 'in-right', 'in-left-near', 'h1', 'in-right-near', 'h0'];
+
+/** Étiquettes : des automatisations que le site décrit (démos de tri et du pipeline). */
+type Pin = { key: UiKey; node: string; lift: number; end?: boolean; far?: boolean };
+const PINS: Pin[] = [
+  { key: 'hero.tag.triage', node: 'b3', lift: 48, end: true, far: true },
+  { key: 'hero.tag.crm', node: 'c1', lift: 56 },
+  { key: 'hero.tag.invoice', node: 'e1', lift: 56, end: true },
+];
+const pins = PINS.map((p) => {
+  const n = dots.find((d) => d.id === p.node)!;
+  return { ...p, x: n.x, y: n.y - n.ry, top: r1(n.y - n.ry - p.lift) };
 });
 const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
 ---
 
 <section class="hero" data-hero>
-  <div class="container hero__grid">
-    <div class="hero__text">
-      <p class="hero__eyebrow">{eyebrow}</p>
-      <h1>{h1}</h1>
-      <p class="hero__lead">{lead}</p>
-      <div class="hero__actions">
-        <Button href={url('diagnostic', lang)} icon="arrow-right" track="cta_diagnostic" placement="hero">{t(lang, 'cta.diagnostic')}</Button>
-        <Button href={url('outils/calculateur-ressaisie', lang)} variant="secondary">{t(lang, 'cta.calculator')}</Button>
-      </div>
+  <div class="container hero__text">
+    <p class="hero__eyebrow">{eyebrow}</p>
+    <h1>{h1}</h1>
+    <p class="hero__lead">{lead}</p>
+    <div class="hero__actions">
+      <Button href={url('diagnostic', lang)} icon="arrow-right" track="cta_diagnostic" placement="hero">{t(lang, 'cta.diagnostic')}</Button>
+      <Button href={url('outils/calculateur-ressaisie', lang)} variant="secondary">{t(lang, 'cta.calculator')}</Button>
     </div>
+  </div>
 
-    <div class="flow" role="img" aria-label={t(lang, 'hero.flow')} data-flow>
-      <svg class="flow__edges" viewBox={`0 0 ${W} ${H}`} focusable="false" aria-hidden="true">
-        {edges.map((e) => <path class:list={['flow__edge', e.main && 'is-main']} d={e.d} data-from={e.from} data-to={e.to} />)}
+  <div class="hero__scene" role="img" aria-label={t(lang, 'hero.scene')}>
+    <div class="confluence">
+      <svg
+        class="confluence__svg"
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="none"
+        focusable="false"
+        aria-hidden="true"
+        data-horizon={HORIZON}
+        data-sources={SOURCES.join(' ')}
+      >
+        <defs>
+          <linearGradient id="conf-channel" x1="0" y1={HORIZON} x2="0" y2={H} gradientUnits="userSpaceOnUse">
+            <stop offset="0" class="conf-channel-0"></stop>
+            <stop offset="1" class="conf-channel-1"></stop>
+          </linearGradient>
+        </defs>
+
+        <line class="conf-horizon" x1="0" y1={HORIZON} x2={W} y2={HORIZON}></line>
+        {contours.map((y) => <line class="conf-contour" x1="0" y1={y} x2={W} y2={y} />)}
+
+        {edges.map((e) => <path class:list={['conf-edge', e.main && 'is-main']} d={e.d} style={`--w: ${e.w}`} data-from={e.from} data-to={e.to} />)}
+
+        <path class="conf-ribbon" d={ribbon}></path>
+        <path class="conf-main" d={mainLine}></path>
+
+        {pins.map((p) => <line class="conf-leader" x1={p.x} y1={p.y} x2={p.x} y2={p.top} />)}
+        {dots.map((n) => <ellipse class:list={['conf-node', n.main && 'is-main']} cx={n.x} cy={n.y} rx={n.rx} ry={n.ry} data-node={n.id} />)}
+        {Array.from({ length: PULSES }, () => <circle class="conf-pulse" cx="0" cy="0" r="0" />)}
       </svg>
+
       {
-        NODES.map((n) => (
-          <div class:list={['flow__node', `flow__node--c${n.col}`, n.main && 'is-main']} data-node={n.id} style={`--x: ${pct(COLUMNS[n.col], W)}; --y: ${pct(n.y, H)}`}>
-            <span class="flow__box">
-              <Icon name={n.icon} />
-            </span>
-            <span class="flow__label">{t(lang, `hero.node.${n.id}` as UiKey)}</span>
-          </div>
+        pins.map((p) => (
+          <p class:list={['conf-tag', p.end && 'conf-tag--end', p.far && 'conf-tag--far']} style={`--x: ${pct(p.x, W)}; --y: ${pct(p.top, H)}`}>
+            {t(lang, p.key)}
+          </p>
         ))
       }
     </div>
@@ -106,33 +245,32 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
 <style>
   @layer components {
     .hero {
-      padding-block: var(--sp-12);
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      overflow: clip;
 
       @media (min-width: 1024px) {
-        padding-block: var(--sp-16);
+        min-block-size: clamp(36rem, calc(100svh - var(--header-full)), 56rem);
+        align-content: start;
       }
     }
 
-    /* Deux colonnes dès 1280 px (les deux boutons tiennent sur une rangée); en dessous, le flux suit le texte. */
-    .hero__grid {
-      display: grid;
-      gap: var(--sp-12);
-
-      @media (min-width: 1280px) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: var(--sp-16);
-        align-items: center;
-      }
-    }
-
-    /* ---------- Texte (jamais animé) ---------- */
+    /* ---------- Texte (jamais animé), sur la partie calme de la scène ---------- */
     .hero__text {
+      position: relative;
+      z-index: 1;
       display: grid;
       gap: var(--sp-6);
       justify-items: start;
+      padding-block: var(--sp-12) var(--sp-6);
+
+      @media (min-width: 1024px) {
+        padding-block: var(--sp-24) var(--sp-16);
+      }
 
       & h1 {
-        max-inline-size: 16ch;
+        max-inline-size: 18ch;
         font-size: var(--fs-display);
         line-height: var(--lh-display);
       }
@@ -167,195 +305,198 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
       }
     }
 
-    /* ---------- Flux à plat (façon n8n) ---------- */
-    .flow {
-      --node-size: var(--flow-node-sm);
-
+    /* ---------- Scène : sous le texte sur téléphone, derrière tout le hero dès 1024 px ---------- */
+    .hero__scene {
       position: relative;
-      inline-size: 100%;
-      max-inline-size: 40rem;
-      aspect-ratio: 10 / 9;
+      container-type: size;
+      block-size: var(--scene-h);
+      overflow: clip;
 
-      /* Les libellés de la dernière rangée débordent un peu sous le dessin. */
-      margin-block-end: var(--sp-6);
-
-      @media (min-width: 640px) {
-        --node-size: var(--flow-node);
-      }
-
-      @media (min-width: 1280px) {
-        max-inline-size: none;
-        margin-block-end: 0;
+      @media (min-width: 1024px) {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        block-size: auto;
       }
     }
 
-    .flow__edges {
+    /*
+     * 16:9, calée en bas à droite. Sous le texte (téléphone, tablette) : couvrante, comme object-fit: cover.
+     * Derrière le hero (dès 1024 px) : au plus 90 % de la largeur, pour que le canal reste à droite du texte;
+     * le ciel est vide et la gauche s'efface, la scène n'a donc pas à couvrir tout le hero.
+     */
+    .confluence {
+      position: absolute;
+      inset-inline-end: 0;
+      inset-block-end: 0;
+      inline-size: max(100cqw, calc(100cqh * 16 / 9));
+      aspect-ratio: 16 / 9;
+
+      /* 1024 à 1279 px : plus étroite, pour que le réseau reste à droite de la colonne de texte. */
+      @media (min-width: 1024px) {
+        inline-size: min(75cqw, calc(100cqh * 16 / 9));
+      }
+
+      @media (min-width: 1280px) {
+        inline-size: min(90cqw, calc(100cqh * 16 / 9));
+      }
+    }
+
+    .confluence__svg {
       position: absolute;
       inset: 0;
       inline-size: 100%;
       block-size: 100%;
-      overflow: visible;
+
+      /* À gauche, la scène s'efface : le texte reste sur un fond calme. */
+      mask-image: linear-gradient(to right, transparent 4%, var(--ink-950) 52%);
     }
 
-    .flow__edge {
+
+    .conf-horizon {
+      stroke: var(--line-strong);
+      stroke-width: 1;
+    }
+
+    .conf-contour {
+      stroke: var(--line);
+      stroke-width: 1;
+      stroke-dasharray: 3 9;
+    }
+
+    /* Liaisons du réseau : filets d'encre, plus épais au premier plan */
+    .conf-edge {
       fill: none;
       stroke: var(--line-strong);
-      stroke-width: var(--border-w);
-      vector-effect: non-scaling-stroke;
+      stroke-width: var(--w);
+      stroke-linecap: round;
+
+      /* Le chemin jade est dessiné par le ruban et son trait : cette liaison ne sert qu'aux signaux. */
+      &.is-main {
+        stroke: none;
+      }
+
+      /* Liaison parcourue par un signal : elle s'éclaire le temps du passage */
+      &.is-active:not(.is-main) {
+        stroke: var(--color-muted);
+      }
+    }
+
+    .conf-channel-0 {
+      stop-color: var(--jade-400);
+      stop-opacity: .15;
+    }
+
+    .conf-channel-1 {
+      stop-color: var(--jade-400);
+      stop-opacity: .5;
+    }
+
+    /* Le chemin jade : « le fil » (signature, ADR-017), seul élément en couleur de la scène. */
+    .conf-ribbon {
+      fill: url("#conf-channel");
+    }
+
+    .conf-main {
+      fill: none;
+      stroke: var(--jade-400);
+      stroke-width: var(--fil-w);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .conf-leader {
+      stroke: var(--line-strong);
+      stroke-width: 1;
+    }
+
+    /* Nœuds posés sur le sol; ceux du chemin jade cerclés d'accent */
+    .conf-node {
+      fill: var(--bg);
+      stroke: var(--line-strong);
+      stroke-width: 1.2;
 
       &.is-main {
         stroke: var(--jade-400);
         stroke-width: var(--fil-w);
       }
 
-      /* Liaison parcourue : elle s'éclaire le temps du passage */
-      &.is-active:not(.is-main) {
-        stroke: var(--color-text-2);
+      /* Nœud atteint par un signal : il s'allume brièvement */
+      &.is-hit {
+        fill: var(--jade-400);
+        stroke: var(--jade-400);
       }
     }
 
-    /* Nœud : point d'ancrage au centre, boîte centrée dessus, libellé dessous. */
-    .flow__node {
+    /* Signal en circulation (déplacé par le script; rayon nul au repos) */
+    .conf-pulse {
+      fill: var(--ink-text);
+    }
+
+    /* Étiquettes en HTML (contraste mesurable, jamais de <text> SVG), posées au bout de leur trait. */
+    .conf-tag {
       position: absolute;
-      z-index: 2;
       inset-inline-start: var(--x);
       inset-block-start: var(--y);
-    }
-
-    .flow__box {
-      position: absolute;
-      display: grid;
-      place-items: center;
-      inline-size: var(--node-size);
-      block-size: var(--node-size);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-2);
+      padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-2);
       border: var(--border-w) solid var(--line-strong);
-      border-radius: var(--radius-control);
+      border-radius: var(--radius-sm);
       background: var(--surface);
-      color: var(--color-text-2);
-      translate: -50% -50%;
-
-      & .icon {
-        inline-size: 44%;
-        block-size: 44%;
-      }
-
-      /* Ports d'entrée (gauche) et de sortie (droite), comme dans un éditeur de flux */
-      &::before,
-      &::after {
-        content: "";
-        position: absolute;
-        inset-block-start: 50%;
-        inline-size: var(--flow-port);
-        block-size: var(--flow-port);
-        border: var(--border-w) solid var(--line-strong);
-        border-radius: var(--radius-round);
-        background: var(--bg);
-        translate: 0 -50%;
-      }
-
-      &::before {
-        inset-inline-start: calc(var(--flow-port) / -2);
-      }
-
-      &::after {
-        inset-inline-end: calc(var(--flow-port) / -2);
-      }
-    }
-
-    /* Déclencheurs : côté gauche arrondi, sans port d'entrée. Résultats : sans port de sortie. */
-    .flow__node--c0 .flow__box {
-      border-start-start-radius: calc(var(--node-size) / 2);
-      border-end-start-radius: calc(var(--node-size) / 2);
-
-      &::before {
-        content: none;
-      }
-    }
-
-    .flow__node--c2 .flow__box::after {
-      content: none;
-    }
-
-    /* Le chemin jade : bordure teintée, icône et ports en accent */
-    .flow__node.is-main .flow__box {
-      border-color: var(--color-tint-line);
-      color: var(--color-accent);
-
-      &::before,
-      &::after {
-        border-color: var(--jade-400);
-      }
-    }
-
-    .flow__label {
-      position: absolute;
-      inset-block-start: calc(var(--node-size) / 2 + var(--sp-2));
       font-size: var(--fs-xs);
       line-height: var(--lh-snug);
-      color: var(--color-text-2);
+      color: var(--color-text);
       white-space: nowrap;
-      translate: -50% 0;
+      translate: calc(-1 * var(--sp-3)) -100%;
 
-      @media (min-width: 640px) {
+      /* Téléphone : la scène est étroite, l'étiquette s'ouvre vers la gauche de son trait. */
+      @media (max-width: 639px) {
+        translate: calc(var(--sp-3) - 100%) -100%;
+      }
+
+      @media (min-width: 1024px) {
         font-size: var(--fs-sm);
       }
-    }
 
-    /* Libellés alignés sur le bord extérieur des colonnes : rien ne sort du dessin. */
-    .flow__node--c0 .flow__label {
-      translate: calc(var(--node-size) / -2) 0;
-    }
-
-    .flow__node--c2 .flow__label {
-      translate: calc(var(--node-size) / 2 - 100%) 0;
-    }
-
-    /* Élément en circulation : créé par le script, donc sans l'attribut de portée d'Astro (:global) */
-    .flow :global(.flow__dot) {
-      position: absolute;
-      z-index: 1;
-      inset-block-start: 0;
-      inset-inline-start: 0;
-      inline-size: var(--flow-dot);
-      block-size: var(--flow-dot);
-      margin-block-start: calc(var(--flow-dot) / -2);
-      margin-inline-start: calc(var(--flow-dot) / -2);
-      border-radius: var(--radius-round);
-      background: var(--color-text);
-
-      /* Anneau couleur du fond : l'élément se détache du trait et ne se confond pas avec un port */
-      box-shadow: 0 0 0 var(--focus-w) var(--bg);
-      pointer-events: none;
-
-      &.is-main {
+      &::before {
+        content: "";
+        inline-size: var(--sp-2);
+        block-size: var(--sp-2);
+        border-radius: var(--radius-round);
         background: var(--jade-400);
       }
     }
 
-    /* Nœud atteint : il s'allume brièvement */
-    .flow__node.is-hit .flow__box {
-      border-color: var(--jade-400);
-      background: var(--color-tint);
-      color: var(--color-accent);
+    /* Près du bord droit : l'étiquette s'ouvre vers la gauche de son trait. */
+    .conf-tag--end {
+      translate: calc(var(--sp-3) - 100%) -100%;
+    }
+
+    /* Étiquette la plus éloignée : cachée sur téléphone, où la scène est étroite. */
+    .conf-tag--far {
+      @media (max-width: 639px) {
+        display: none;
+      }
     }
   }
 
   @layer motion {
     @media (prefers-reduced-motion: no-preference) {
-      .flow__edge {
+      .conf-edge {
         transition: stroke var(--dur-slow) var(--ease-in-out);
       }
 
       /* Allumage rapide, extinction lente */
-      .flow__box {
+      .conf-node {
         transition:
-          border-color var(--dur-slow) var(--ease-in-out),
-          background-color var(--dur-slow) var(--ease-in-out),
-          color var(--dur-slow) var(--ease-in-out);
-      }
+          fill var(--dur-slow) var(--ease-in-out),
+          stroke var(--dur-slow) var(--ease-in-out);
 
-      .flow__node.is-hit .flow__box {
-        transition-duration: var(--dur-fast);
+        &.is-hit {
+          transition-duration: var(--dur-fast);
+        }
       }
     }
   }
@@ -363,64 +504,61 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
 
 <script>
   /*
-   * Le flux s'exécute : toutes les TRAVEL_EVERY ms, un élément part d'un déclencheur et suit les liaisons
-   * jusqu'à un résultat; chaque nœud atteint s'allume. Les sorties de chaque nœud sont prises à tour de rôle
-   * (pas de hasard : même déroulé à chaque visite). Position calculée par getPointAtLength, appliquée par
-   * transform : identique dans Safari, Firefox et Chrome.
+   * Le réseau s'exécute : à intervalle régulier, un signal part de l'horizon ou d'un affluent et suit les
+   * liaisons jusqu'au premier plan; chaque nœud atteint s'allume et la liaison parcourue s'éclaire. Les sorties
+   * de chaque nœud sont prises à tour de rôle (pas de hasard : même déroulé à chaque visite). Position calculée
+   * par getPointAtLength et posée en cx / cy, rayon selon la profondeur : même rendu dans Safari, Firefox et Chrome.
    */
   const hero = document.querySelector<HTMLElement>('[data-hero]');
-  const canvas = hero?.querySelector<HTMLElement>('[data-flow]');
-  const svg = canvas?.querySelector<SVGSVGElement>('svg');
-  if (hero && canvas && svg) {
-    const TRAVEL = 1800;
-    const TRAVEL_EVERY = 1200;
-    const HIT = 700;
-    const SOURCES = ['tender', 'mail', 'form', 'sheet'];
-    const box = svg.viewBox.baseVal;
-    const edges = [...svg.querySelectorAll<SVGPathElement>('path[data-from]')].map((el) => ({
+  const svg = hero?.querySelector<SVGSVGElement>('.confluence__svg');
+  if (hero && svg) {
+    const SPAWN_EVERY = 650;
+    const HIT = 600;
+    const horizon = Number(svg.dataset.horizon);
+    const floor = svg.viewBox.baseVal.height;
+    const sources = (svg.dataset.sources ?? '').split(' ');
+    const edges = [...svg.querySelectorAll<SVGPathElement>('.conf-edge')].map((el) => ({
       el,
-      from: el.getAttribute('data-from') ?? '',
-      to: el.getAttribute('data-to') ?? '',
-      main: el.classList.contains('is-main'),
+      from: el.dataset.from ?? '',
+      to: el.dataset.to ?? '',
       len: el.getTotalLength(),
     }));
     type Edge = (typeof edges)[number];
-    const nodes = new Map([...canvas.querySelectorAll<HTMLElement>('[data-node]')].map((n) => [n.getAttribute('data-node') ?? '', n]));
+    const nodes = new Map([...svg.querySelectorAll<SVGEllipseElement>('[data-node]')].map((n) => [n.dataset.node ?? '', n]));
+    const free = [...svg.querySelectorAll<SVGCircleElement>('.conf-pulse')];
     const turn = new Map<string, number>();
-    const trips: { edge: Edge; dot: HTMLElement; start: number }[] = [];
+    const trips: { edge: Edge; dot: SVGCircleElement; start: number; dur: number }[] = [];
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     const allowed = () => !reduce.matches && document.documentElement.dataset.motion !== 'paused';
 
-    let size = { w: canvas.clientWidth, h: canvas.clientHeight };
-    new ResizeObserver(() => {
-      size = { w: canvas.clientWidth, h: canvas.clientHeight };
-    }).observe(canvas);
-
-    /** Départ et arrivée en douceur, sans s'attarder sous les nœuds. */
+    /** Départ et arrivée en douceur. */
     const ease = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
-    const place = (dot: HTMLElement, edge: Edge, t: number) => {
-      const p = edge.el.getPointAtLength(edge.len * ease(t));
-      dot.style.transform = `translate(${(p.x / box.width) * size.w}px, ${(p.y / box.height) * size.h}px)`;
-    };
     const hit = (id: string) => {
       const node = nodes.get(id);
       if (!node) return;
       node.classList.add('is-hit');
       window.setTimeout(() => node.classList.remove('is-hit'), HIT);
     };
-    /** Envoie un élément sur la prochaine sortie du nœud (rien s'il n'en a pas : c'est un résultat). */
-    const send = (id: string, now: number) => {
+    const hide = (dot: SVGCircleElement) => {
+      dot.setAttribute('r', '0');
+      free.push(dot);
+    };
+    /** Envoie le signal sur la prochaine sortie du nœud; sans sortie, il quitte la scène. */
+    const route = (dot: SVGCircleElement, id: string, now: number) => {
       const outs = edges.filter((e) => e.from === id);
-      if (!outs.length) return;
+      if (!outs.length) return hide(dot);
       const k = turn.get(id) ?? 0;
       turn.set(id, k + 1);
       const edge = outs[k % outs.length]!;
-      const dot = document.createElement('span');
-      dot.className = edge.main ? 'flow__dot is-main' : 'flow__dot';
-      place(dot, edge, 0);
-      canvas.append(dot);
       edge.el.classList.add('is-active');
-      trips.push({ edge, dot, start: now });
+      trips.push({ edge, dot, start: now, dur: 700 + edge.len * 2.4 });
+    };
+    const place = (dot: SVGCircleElement, edge: Edge, t: number) => {
+      const p = edge.el.getPointAtLength(edge.len * ease(t));
+      const depth = Math.min(1, Math.max(0, (p.y - horizon) / (floor - horizon)));
+      dot.setAttribute('cx', p.x.toFixed(1));
+      dot.setAttribute('cy', p.y.toFixed(1));
+      dot.setAttribute('r', (1.4 + 4 * depth).toFixed(2));
     };
 
     let running = false;
@@ -428,21 +566,22 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     let timer = 0;
     let next = 0;
     const launch = () => {
-      const id = SOURCES[next++ % SOURCES.length]!;
+      const dot = free.pop();
+      if (!dot) return;
+      const id = sources[next++ % sources.length]!;
       hit(id);
-      send(id, performance.now());
+      route(dot, id, performance.now());
     };
     const frame = (now: number) => {
       for (let i = trips.length - 1; i >= 0; i--) {
         const trip = trips[i]!;
-        const t = Math.min(1, Math.max(0, (now - trip.start) / TRAVEL));
+        const t = Math.min(1, Math.max(0, (now - trip.start) / trip.dur));
         place(trip.dot, trip.edge, t);
         if (t === 1) {
           trips.splice(i, 1);
-          trip.dot.remove();
           if (!trips.some((other) => other.edge === trip.edge)) trip.edge.el.classList.remove('is-active');
           hit(trip.edge.to);
-          send(trip.edge.to, now);
+          route(trip.dot, trip.edge.to, now);
         }
       }
       raf = window.requestAnimationFrame(frame);
@@ -450,7 +589,7 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     const stop = () => {
       window.clearInterval(timer);
       window.cancelAnimationFrame(raf);
-      for (const trip of trips.splice(0)) trip.dot.remove();
+      for (const trip of trips.splice(0)) hide(trip.dot);
       for (const node of nodes.values()) node.classList.remove('is-hit');
       for (const edge of edges) edge.el.classList.remove('is-active');
     };
@@ -464,14 +603,14 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
       hero.classList.toggle('is-flowing', run);
       if (!run) return stop();
       launch();
-      timer = window.setInterval(launch, TRAVEL_EVERY);
+      timer = window.setInterval(launch, SPAWN_EVERY);
       raf = window.requestAnimationFrame(frame);
     };
 
     new IntersectionObserver((entries) => {
       visible = entries.at(-1)?.isIntersecting ?? false;
       update();
-    }).observe(canvas);
+    }).observe(hero);
     window.addEventListener(
       'load',
       () => {

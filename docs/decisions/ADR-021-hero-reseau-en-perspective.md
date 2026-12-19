@@ -1,0 +1,8 @@
+# ADR-021 — Hero « réseau » en perspective
+
+- Statut : Accepté (correction du propriétaire, 2026-12-19). Remplace le visuel du hero de l'ADR-020 (flux à plat), qui ne correspondait pas à la demande; la règle de compatibilité de l'ADR-020 reste en vigueur.
+- Demande : garder la scène 3D de la « confluence » (ADR-019 : sol en perspective, horizon, chemin jade qui vient vers la personne, étiquettes), mais avec un motif plus riche qu'un canal droit nourri par des affluents latéraux.
+- Motif : un réseau sur le sol, comme un réseau de neurones ou un flux n8n vu de biais. Cinq rangées de nœuds (de l'horizon au premier plan) qui se ramifient et se rejoignent, des sources qui émergent de l'horizon, des affluents qui entrent par les côtés, et un chemin jade qui serpente dans le réseau jusqu'à la personne.
+- Géométrie : chaque liaison est une courbe tracée sur le sol puis projetée en perspective (point de fuite à droite); nœuds en ellipses aplaties, traits plus épais au premier plan. Rien ne passe à gauche au-dessus des boutons; les affluents de gauche entrent sous les boutons. Scène plus étroite de 1024 à 1279 px.
+- Mouvement : des signaux partent de l'horizon et des affluents, suivent les liaisons (sorties prises à tour de rôle), éclairent la liaison parcourue et allument chaque nœud atteint. Script (getPointAtLength, cx / cy) : même rendu dans Safari, Firefox et Chrome. Après le chargement; en pause hors écran, onglet caché, mouvement réduit et interrupteur.
+- Sobriété inchangée : un seul élément en couleur (le chemin jade), aucune lueur ni flou, étiquettes en HTML (trois automatisations du site), aucun logo.
