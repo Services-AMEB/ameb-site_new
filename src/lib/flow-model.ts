@@ -8,7 +8,7 @@
  *
  * Scénarios : des drapeaux binaires (« a », « b ») portés par des cases cochées du composant;
  * une étape `if: "a"` ne s'exécute que si le drapeau « a » est coché (« !a » : s'il ne l'est pas).
- * Variantes de texte (déclencheurs du parcours marketing) : un tableau de traductions, indexé
+ * Variantes de texte (selon un déclencheur choisi, par exemple) : un tableau de traductions, indexé
  * comme les boutons radio `data-vi` du composant; les variantes identiques sont regroupées
  * (`data-v="0 2"`, lu avec `~=`) pour alléger le HTML.
  *

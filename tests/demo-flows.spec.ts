@@ -1,12 +1,11 @@
 /**
- * Démos « flux » (WorkflowCanvas, façon outil d'automatisation) : appel d'offres au paiement et parcours marketing.
+ * Démo « flux » (WorkflowCanvas, façon outil d'automatisation) : de l'appel d'offres au paiement.
  * Exécution simulée nœud par nœud, scénarios, inspection d'un nœud, clavier, sans JS, téléphone; aucune requête réseau.
  * Canevas entier ou liste verticale selon la largeur (jamais coupé), proportionnel à la police choisie.
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
 const PIPELINE = '/services/ventes-crm/';
-const JOURNEY = '/services/marketing-automatise/';
 
 /** Entrées du journal réellement affichées, dans l'ordre (nœud exécuté). */
 const executed = (demo: Locator) => demo.locator('[data-log] > li:visible');
@@ -41,8 +40,19 @@ test.describe('appel d’offres au paiement', () => {
     }
     await expect(demo.locator('[data-stage-bar] [aria-current="step"]')).toHaveText('Payé');
     // Seules les étapes atteintes sont pleines : pas de négociation dans ce scénario
-    await expect(reached(demo)).toHaveCount(8);
+    await expect(reached(demo)).toHaveCount(7);
     await expect(demo.locator('[data-stage-bar] > li', { hasText: 'En négociation' })).not.toHaveAttribute('data-x');
+    // Les huit étapes de vente du propriétaire, dans l'ordre (tâche 044)
+    await expect(demo.locator('[data-stage-bar] > li')).toHaveText([
+      'Demande d’information',
+      'En attente de premier contact',
+      'Attente de retour',
+      'En négociation',
+      'Contrat',
+      'Signature',
+      'À facturer',
+      'Payé',
+    ]);
     expect(requests).toEqual([]);
   });
 
@@ -71,7 +81,7 @@ test.describe('appel d’offres au paiement', () => {
     await expect(log.locator('li[data-n="tache"]')).toContainText('Devis révisé, version 2');
     expect(await done(demo, 'tache')).toBe(true);
     expect(await done(demo, 'rappel')).toBe(true);
-    await expect(reached(demo)).toHaveCount(9);
+    await expect(reached(demo)).toHaveCount(8);
     expect(requests).toEqual([]);
   });
 
@@ -88,12 +98,11 @@ test.describe('appel d’offres au paiement', () => {
     }
     expect([...new Set(seen)]).toEqual([
       'Demande d’information',
-      'À solliciter',
-      'En attente de rencontre',
-      'Signature et processus fournisseur',
+      'En attente de premier contact',
+      'Attente de retour',
       'Contrat',
+      'Signature',
       'À facturer',
-      'Attente de paiement',
       'Payé',
     ]);
   });
@@ -134,7 +143,7 @@ test.describe('appel d’offres au paiement', () => {
     await page.keyboard.press('Enter');
     await expect(executed(demo)).toHaveCount(2);
     await expect(live).toContainText('Nœud 2 sur 12 exécuté');
-    await expect(demo.locator('[data-stage-name]')).toHaveText('À solliciter');
+    await expect(demo.locator('[data-stage-name]')).toHaveText('En attente de premier contact');
     await expect(node(demo, 'crm').getByRole('button')).toHaveAttribute('aria-pressed', 'true');
 
     await page.keyboard.press('Tab');
@@ -179,7 +188,7 @@ test.describe('appel d’offres au paiement', () => {
     await expect(demo.locator('[data-stage-name]')).toHaveText('Payé');
     await expect(node(demo, 'paye').locator('.wf-ok')).toBeVisible();
     await expect(node(demo, 'tache').locator('.wf-ok')).toBeHidden();
-    await expect(demo.locator('[data-out]')).toContainText('AO-2026-117');
+    await expect(demo.locator('[data-out]')).toContainText('AO-2027-014');
     const fill = () => nego.evaluate((li) => getComputedStyle(li, '::before').borderStyle);
     expect(await fill()).toBe('dashed');
     await demo.getByText('Après négociation').click();
@@ -231,68 +240,6 @@ test.describe('appel d’offres au paiement', () => {
   });
 });
 
-test.describe('parcours marketing', () => {
-  test('déclencheur et branche oui / non, sans requête réseau', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(JOURNEY);
-    const requests = await track(page);
-    const demo = page.locator('[data-journey-demo]');
-    const titleOf = (id: string) => node(demo, id).locator('.wf-title');
-    await expect(titleOf('declencheur')).toHaveText('Nouvel abonné', { useInnerText: true });
-    await demo.getByText('Client inactif depuis plusieurs mois').click();
-    await expect(titleOf('declencheur')).toHaveText('Client inactif', { useInnerText: true });
-    await expect(titleOf('oui1')).toHaveText('Alerte au responsable', { useInnerText: true });
-    await expect(demo.getByText('Alex clique dans le courriel')).toBeVisible();
-
-    await demo.getByRole('button', { name: 'Exécuter le flux' }).click();
-    await expect(demo.locator('[data-journey-announce]')).toHaveText('Parcours terminé pour Alex.');
-    await expect(executed(demo)).toHaveCount(7);
-    await expect(demo.locator('[data-log]')).toContainText('Alerte au responsable', { useInnerText: true });
-    expect(await done(demo, 'non1')).toBe(false);
-
-    await demo.locator('[data-opens]').uncheck({ force: true });
-    await demo.getByRole('button', { name: 'Exécuter le flux' }).click();
-    const log = demo.locator('[data-log]');
-    await expect(log).toContainText('Préférences de communication', { useInnerText: true });
-    await expect(log).not.toContainText('Alerte au responsable', { useInnerText: true });
-    await expect(log.locator('li[data-n="condition"] .wf-chip')).toHaveText('Non');
-    expect(await done(demo, 'non1')).toBe(true);
-    expect(await done(demo, 'oui1')).toBe(false);
-    await expect(demo.locator('[data-journey-announce]')).toHaveText('Parcours terminé pour Alex.');
-    expect(requests).toEqual([]);
-  });
-
-  test('paramètres réels, description selon le déclencheur choisi (sans les autres variantes)', async ({ page }) => {
-    await page.goto(JOURNEY);
-    const demo = page.locator('[data-journey-demo]');
-    const cond = node(demo, 'condition').getByRole('button');
-    await expect(cond).toHaveAccessibleDescription('Délai\u00a0: 2\u00a0jours après l’envoi Critère\u00a0: Au moins une ouverture');
-    await demo.getByText('Client inactif depuis plusieurs mois').click();
-    await expect(cond).toHaveAccessibleDescription('Délai\u00a0: 5\u00a0jours après l’envoi Critère\u00a0: Au moins un clic');
-    await expect(node(demo, 'oui2').getByRole('button')).toHaveAccessibleDescription(/^Rendez-vous\u00a0: 30\sminutes, en visioconférence Lien\u00a0: Réservation personnalisée$/);
-    await cond.click();
-    await expect(demo.locator('[data-params]')).toContainText('Au moins un clic', { useInnerText: true });
-    await expect(demo.locator('[data-params]')).not.toContainText('Au moins une ouverture', { useInnerText: true });
-    // Aucune clé générique « Règle » dans le parcours
-    await expect(demo.locator('[data-node] dl')).not.toContainText(['Règle']);
-  });
-
-  test('sans JS : le déclencheur change les libellés, la réaction change la branche', async ({ browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    const page = await context.newPage();
-    await page.goto(JOURNEY);
-    const demo = page.locator('[data-journey-demo]');
-    await expect(executed(demo)).toHaveCount(7);
-    await demo.getByText('Inscription à un événement').click();
-    await expect(node(demo, 'non1').locator('.wf-title')).toHaveText('Infos pratiques par texto', { useInnerText: true });
-    await demo.locator('.dj__switch').click();
-    await expect(executed(demo)).toHaveCount(7);
-    await expect(demo.locator('[data-log] > li[data-n="non2"]')).toBeVisible();
-    await expect(demo.locator('[data-log] > li[data-n="oui2"]')).toBeHidden();
-    await context.close();
-  });
-});
-
 test.describe('largeur et police : canevas entier, sinon liste', () => {
   /** Canevas (SVG visible) ou liste; jamais de défilement horizontal dans le cadre. */
   async function layout(demo: Locator) {
@@ -316,21 +263,17 @@ test.describe('largeur et police : canevas entier, sinon liste', () => {
   for (const width of [1024, 1180]) {
     test(`${width} px : liste verticale, rien de coupé`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      for (const path of [PIPELINE, JOURNEY]) {
-        await page.goto(path);
-        expect(await layout(page.locator('[data-pipeline], [data-journey-demo]')), path).toBe(false);
-      }
+      await page.goto(PIPELINE);
+      expect(await layout(page.locator('[data-pipeline]'))).toBe(false);
     });
   }
 
   test('1280 px (accueil) : canevas entier, cartes sans chevauchement', async ({ page }) => {
     await page.goto('/');
-    for (const key of ['pipeline', 'journey']) {
-      await page.locator(`#demo-tab-${key}`).click();
-      const demo = page.locator(`#demo-panel-${key} [data-wf]`);
-      expect(await layout(demo), key).toBe(true);
-      await noOverlap(demo, key);
-    }
+    await page.locator('#demo-tab-pipeline').click();
+    const demo = page.locator('#demo-panel-pipeline [data-wf]');
+    expect(await layout(demo)).toBe(true);
+    await noOverlap(demo, 'pipeline');
   });
 
   test('police agrandie (125 %) : liste dans la page; canevas proportionnel à la police s’il a la place', async ({ page }) => {
@@ -352,10 +295,10 @@ test.describe('largeur et police : canevas entier, sinon liste', () => {
 test.describe('téléphone (390 px)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  for (const path of [PIPELINE, JOURNEY, '/en/services/sales-crm/']) {
+  for (const path of [PIPELINE, '/en/services/sales-crm/']) {
     test(`aucun débordement horizontal : ${path}`, async ({ page }) => {
       await page.goto(path);
-      const demo = page.locator('[data-pipeline], [data-journey-demo]');
+      const demo = page.locator('[data-pipeline]');
       await demo.getByRole('button', { name: /Exécuter le flux|Run the workflow/ }).click();
       const [scroll, client] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
       expect(scroll).toBeLessThanOrEqual(client);
@@ -364,13 +307,11 @@ test.describe('téléphone (390 px)', () => {
     });
   }
 
-  test('accueil : aucun débordement horizontal avec chaque démo flux', async ({ page }) => {
+  test('accueil : aucun débordement horizontal avec la démo flux', async ({ page }) => {
     await page.goto('/');
-    for (const key of ['pipeline', 'journey']) {
-      await page.evaluate((k) => document.getElementById(`demo-tab-${k}`)?.click(), key);
-      await expect(page.locator(`#demo-panel-${key}`)).toBeVisible();
-      const [scroll, client] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
-      expect(scroll, key).toBeLessThanOrEqual(client);
-    }
+    await page.evaluate(() => document.getElementById('demo-tab-pipeline')?.click());
+    await expect(page.locator('#demo-panel-pipeline')).toBeVisible();
+    const [scroll, client] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+    expect(scroll).toBeLessThanOrEqual(client);
   });
 });

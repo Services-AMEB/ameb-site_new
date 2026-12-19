@@ -1,6 +1,6 @@
 /**
- * Démos simulées (ADR-012) : toutes en onglets sur l'accueil (tâches 039 et 041), une par page de service; aucune requête réseau.
- * Détail de chaque démo (tâche 043) : demo-flows.spec.ts (appel d'offres, parcours), demo-triage.spec.ts, demo-dashboards.spec.ts.
+ * Démos simulées (ADR-012) : toutes en onglets sur l'accueil (tâches 039, 041 et 044), une par page de service; aucune requête réseau.
+ * Détail de chaque démo (tâches 043 et 044) : demo-flows.spec.ts (appel d'offres), demo-triage.spec.ts, demo-dashboards.spec.ts.
  */
 import { test, expect } from '@playwright/test';
 import { PUBLIC_KEYS, ROUTES } from './support/urls.ts';
@@ -37,20 +37,8 @@ test('accueil sans JS : toutes les démos visibles, l’une sous l’autre', asy
 test('une démo sur chaque page de service', async ({ page }) => {
   for (const key of PUBLIC_KEYS.filter((k) => k.startsWith('services/'))) {
     await page.goto(ROUTES[key].fr);
-    await expect(page.locator('[data-triage], [data-journey-demo], [data-dashboard], [data-pipeline], [data-attribution]'), key).toHaveCount(1);
+    await expect(page.locator('[data-triage], [data-dashboard], [data-pipeline], [data-attribution]'), key).toHaveCount(1);
   }
-});
-
-test('parcours marketing : chemin « si non » et journal', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/services/marketing-automatise/');
-  const demo = page.locator('[data-journey-demo]');
-  await demo.locator('[data-opens]').uncheck({ force: true });
-  await demo.locator('[data-run]').click();
-  const log = demo.locator('[data-log]');
-  await expect(log).toContainText('Relance avec un autre objet');
-  await expect(log).not.toContainText('Tâche pour les ventes', { useInnerText: true });
-  await expect(demo.locator('[data-journey-announce]')).toHaveText('Parcours terminé pour Alex.');
 });
 
 test('publicité et ventes : période et filtre des médias, sans JS', async ({ browser }) => {

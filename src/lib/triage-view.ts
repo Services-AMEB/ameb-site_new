@@ -87,7 +87,8 @@ export function renderAnalysis(r: TriageResult, v: View, kit: ReplyKit, received
     bars: nw(bars.join('')) || `<li>${u.noSignal}</li>`,
     prio: kv(u.prioWhy.replace('{p}', prio).replace(/^./, (x) => x.toUpperCase()), why.join(' · ') || u.noSignal),
     fields: nw(facts.map(([k, x]) => `<div><dt>${k}</dt><dd>${x}</dd></div>`).join('') + (facts[1] ? '' : `<div><dt>${v.fields.none}</dt></div>`)),
-    contact: or(e.name || e.email),
+    // Adresse : coupure permise avant « @ » seulement (fiche étroite)
+    contact: e.name || !e.email ? or(e.name) : h(e.email).replace('@', '<wbr>@'),
     org: or(e.org),
     stage: v.stages[r.stage] + (r.stageWhy ? note(q(r.stageWhy)) : ''),
     team: v.teams[r.team]!,

@@ -29,11 +29,11 @@ test.describe('tableau de bord', () => {
     await expect(demo.locator('.dd__yaxis span')).toHaveText(['200 k$', '400 k$', '600 k$', '800 k$']);
     await expect(demo.locator('.dd__end:visible')).toHaveText(['2026', '2025', '2024']);
     await expect(demo.locator('.dd__cur-label')).toHaveText('2027, en cours');
-    await expect(demo.locator('[data-stage]')).toHaveCount(11);
+    await expect(demo.locator('[data-stage]')).toHaveCount(8);
     const tables = demo.locator('details table');
     await expect(tables).toHaveCount(2);
-    await expect(tables.nth(0).locator('tbody tr')).toHaveCount(42);
-    await expect(tables.nth(1).locator('tbody tr')).toHaveCount(11);
+    await expect(tables.nth(0).locator('tbody tr')).toHaveCount(53);
+    await expect(tables.nth(1).locator('tbody tr')).toHaveCount(8);
     await expect(tables.locator('caption')).toHaveCount(2);
     // Semaines à venir de l'édition en cours : tiret visible et texte pour les lecteurs d'écran, jamais une cellule vide
     const future = tables.nth(0).locator('tbody tr').last().locator('td').last();
@@ -95,11 +95,11 @@ test.describe('tableau de bord', () => {
     page.on('request', (r) => requests.push(r.url()));
     const demo = page.locator('[data-dashboard]');
     await expect(demo.locator('[data-kpi="requests"]')).toHaveText('18');
-    await expect(demo.locator('[data-kpi="files"]')).toHaveText('240');
+    await expect(demo.locator('[data-kpi="files"]')).toHaveText('197');
     await demo.getByRole('button', { name: 'Simulate a new request' }).click();
     await expect(demo.locator('[data-kpi="requests"]')).toHaveText('19');
-    await expect(demo.locator('[data-kpi="files"]')).toHaveText('241');
-    await expect(demo.locator('[data-share]').first()).toHaveText('7.9%');
+    await expect(demo.locator('[data-kpi="files"]')).toHaveText('198');
+    await expect(demo.locator('[data-share]').first()).toHaveText('9.6%');
     const firstRow = demo.locator('details table').nth(1).locator('tbody tr').first();
     await expect(firstRow.locator('td').first()).toHaveText('19');
     await expect(demo.locator('[data-feed] li').first()).toContainText('triaged by AI');

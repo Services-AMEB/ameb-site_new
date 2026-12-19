@@ -4,7 +4,7 @@ description: "Campagnes courriel, listes segmentées, parcours clients et sondag
 order: 3
 icon: "megaphone"
 family: "ventes-marketing"
-demo: "journey"
+demo: "attribution"
 name: "Marketing automatisé"
 summary: "Des infolettres et des campagnes qui partent au bon moment, aux bonnes personnes, à partir de données à jour et de consentements documentés."
 h1: "Des campagnes qui partent toutes seules, aux bonnes personnes"

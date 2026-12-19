@@ -27,9 +27,8 @@ const run = (text: string, at = ref) => triage(text, rules, { ref: at });
 const sample = (id: string) => data.samples.find((s) => s.id === id)!.body;
 
 const EXPECTED: Record<string, [category: string, priority: string, stage: string, team: string]> = {
-  ao: ['appel-offres', 'normal', 'solliciter', 'ventes'],
-  exposant: ['exposant', 'normal', 'salon', 'evenements'],
-  commandite: ['commandite', 'normal', 'rencontre', 'ventes'],
+  ao: ['appel-offres', 'normal', 'contact', 'ventes'],
+  exposant: ['exposant', 'normal', 'contact', 'evenements'],
   facturation: ['facturation', 'urgent', 'paye', 'comptabilite'],
   soutien: ['soutien', 'urgent', 'retour', 'soutien'],
   inscription: ['inscription', 'faible', 'facturer', 'evenements'],
@@ -42,8 +41,12 @@ test('chaque exemple : catégorie, priorité, étape du CRM et équipe, en FR et
       const r = run(s.body[lang]);
       assert.deepEqual([r.category, r.priority, r.stage, r.team], EXPECTED[s.id], `${s.id} ${lang}`);
       assert.equal(r.lang, lang, `${s.id} : langue détectée`);
-      // Part des indices : nette en tête, jamais saturée (le message de commandite mêle quatre sujets).
-      assert.ok(r.confidence >= (s.id === 'commandite' ? 40 : 75) && r.confidence <= 95, `${s.id} ${lang} : confiance ${r.confidence}`);
+      // Part des indices : nette en tête, jamais saturée.
+      assert.ok(r.confidence >= 75 && r.confidence <= 95, `${s.id} ${lang} : confiance ${r.confidence}`);
+      // Aucun nom de personne dans les exemples (correction du propriétaire, tâche 044) : le contact est
+      // un service ou une adresse générique, jamais un prénom et un nom qui pourraient exister.
+      assert.equal(r.entities.name, undefined, `${s.id} ${lang} : nom de personne`);
+      assert.match(draftReply(r, kits[r.lang]), /^(?:Bonjour|Hello),\n/, `${s.id} ${lang} : salutation sans nom`);
       assert.ok(r.scores.slice(1).every((x) => x.p * 2 <= r.confidence), `${s.id} ${lang} : ${JSON.stringify(r.scores)}`);
     }
   }
@@ -76,15 +79,13 @@ test('plusieurs intentions : devis et rencontre', () => {
   const r = run('Bonjour, pouvez-vous m’envoyer un devis et me proposer une rencontre la semaine prochaine ?');
   assert.equal(r.category, 'devis');
   assert.deepEqual(r.secondary, ['rendez-vous']);
-  assert.equal(r.stage, 'rencontre');
-  const c = run(sample('commandite').fr);
-  assert.deepEqual(c.secondary, ['rendez-vous']);
-  assert.match(draftReply(c, kits.fr), /plan de commandite[\s\S]*rencontre/);
+  assert.equal(r.stage, 'negociation');
+  assert.match(draftReply(r, kits.fr), /devis[\s\S]*Des plages sont ouvertes autour du lundi 15 février/);
 });
 
 test('confiance : part des indices, la catégorie retenue en tête, chaque indice dans une barre', () => {
-  const r = run(sample('commandite').fr);
-  assert.equal(r.scores[0]!.c, 'commandite');
+  const r = run('Bonjour, pouvez-vous m’envoyer un devis et me proposer une rencontre la semaine prochaine ?');
+  assert.equal(r.scores[0]!.c, 'devis');
   assert.ok(r.scores.reduce((a, s) => a + s.p, 0) <= 100 + r.scores.length / 2);
   // L'intention secondaire a sa barre; chaque catégorie surlignée aussi.
   assert.ok(r.scores.some((x) => x.c === 'rendez-vous' && x.p > 10));
@@ -97,9 +98,16 @@ test('confiance : part des indices, la catégorie retenue en tête, chaque indic
   assert.deepEqual([none.category, none.confidence, none.scores.length], ['autre', 0, 0]);
 });
 
-test('le nom de l’expéditeur ne compte pas comme indice (« Daniel Price » n’est pas un prix)', () => {
-  const r = run(sample('exposant').en);
+test('le nom de l’expéditeur ne compte pas comme indice (« Price » n’est pas un prix)', () => {
+  const r = run('Hello, could you send us the floor plan?\nThanks,\nPat Price, Example Outdoors Inc.');
+  assert.equal(r.entities.name, 'Pat Price');
   assert.ok(!r.signals.some((s) => s.cat === 'devis'));
+  // Ni le courriel (« approvisionnement@… », « comptabilite@… ») : jamais un indice surligné dans une adresse
+  for (const id of ['ao', 'facturation']) {
+    const x = run(sample(id).fr);
+    const at = x.text.indexOf(x.entities.email!);
+    assert.ok(at > 0 && !x.signals.some((g) => g.s >= at && g.s < at + x.entities.email!.length), id);
+  }
 });
 
 test('dates relatives résolues depuis la date de réception (lundi 8 février 2027)', () => {
@@ -144,7 +152,7 @@ test('échéances : marqueur et force; date passée ou simple mention, jamais un
   assert.match(draftReply(ao, kits.fr), /Échéance notée\u00a0: vendredi 12 mars\./);
   assert.equal(run(sample('ao').en).due?.iso, '2027-03-12');
   // Rencontre : une date mentionnée n'est pas « votre échéance ».
-  const c = run(sample('commandite').fr);
+  const c = run('Bonjour, nous aimerions vous rencontrer la semaine prochaine pour discuter de notre projet.');
   assert.equal(c.due, undefined);
   assert.equal(c.priority, 'normal');
   const reply = draftReply(c, kits.fr);
@@ -180,28 +188,28 @@ test('langue détectée : le brouillon suit la langue du message', () => {
   assert.equal(detectLang('Bonjour, pouvez-vous nous envoyer le plan ?', rules), 'fr');
   const r = run(sample('exposant').en);
   const reply = draftReply(r, kits[r.lang]);
-  assert.match(reply, /^Hello Daniel,/);
+  assert.match(reply, /^Hello,/);
   assert.match(reply, /2 booths/);
   assert.match(reply, /Friday, February 12/);
 });
 
 test('entités : nom, organisation, courriel, téléphone, montants, quantités, références', () => {
   const e = extract(sample('facturation').fr, ref, rules);
-  assert.equal(e.name, 'Marc Lefebvre');
-  assert.equal(e.org, 'Association Exemple');
+  assert.deepEqual([e.name, e.email], [undefined, 'comptabilite@exemple.ca']);
+  assert.equal(e.org, 'Association Exemple', 'signature sans nom : organisation trouvée dans les deux dernières lignes');
   assert.equal(e.phone, '514 555-0187');
   assert.deepEqual(e.amounts, ['1 250 $']);
   assert.deepEqual(e.refs.map((x) => [x.v, x.k]), [['F-2118', 'f']]);
   const ao = extract(sample('ao').fr, ref, rules);
-  assert.deepEqual([ao.name, ao.org], ['Nadia Ferland', 'Organisme fictif']);
+  assert.deepEqual([ao.name, ao.org, ao.email], [undefined, 'Organisme fictif', 'approvisionnement@exemple.ca']);
   assert.deepEqual(ao.refs.map((x) => [x.v, x.k]), [['AO-2027-014', 'ao']]);
   const ex = extract(sample('exposant').fr, ref, rules);
-  assert.deepEqual([ex.name, ex.org], ['Daniel Price', 'Plein Air Exemple inc.']);
+  assert.deepEqual([ex.name, ex.org], [undefined, 'Plein Air Exemple inc.']);
   assert.deepEqual(ex.quantities, ['2 kiosques', '10 x 10']);
   const sp = extract(sample('soutien').fr, ref, rules);
-  assert.deepEqual([sp.name, sp.email], ['Sophie Roy', 'sophie.roy@exemple.ca']);
+  assert.deepEqual([sp.name, sp.email], [undefined, 'membre.4821@exemple.ca']);
   const ins = extract(sample('inscription').en, ref, rules);
-  assert.deepEqual([ins.name, ins.org, ins.quantities[0]], ['Karim Benali', 'Example Nonprofit', '3 people']);
+  assert.deepEqual([ins.name, ins.org, ins.quantities[0]], [undefined, 'Example Nonprofit', '3 people']);
   const free = extract('Je m’appelle Julie Tremblay, Fondation Exemple. PO 4500123, $1,250.00 ou 514-555-0123 poste 22.', ref, rules);
   assert.deepEqual([free.name, free.org, free.phone], ['Julie Tremblay', 'Fondation Exemple', '514-555-0123 poste 22']);
   assert.deepEqual(free.amounts, ['$1,250.00']);
@@ -243,7 +251,9 @@ test('organisation : signature, « chez », « de la part de », « I work at »
   assert.equal(org('Bonjour, je travaille chez Groupe Exemple et j’aimerais un devis.'), 'Groupe Exemple');
   assert.equal(org('Hi, my name is Anna Lee, I work at Example Foundation. Can we meet?'), 'Example Foundation');
   assert.equal(org('Merci,\nSophie Roy, Association Exemple.'), 'Association Exemple');
-  assert.equal(org('Merci,\nDaniel Price, Plein Air Exemple inc.'), 'Plein Air Exemple inc.');
+  assert.equal(org('Merci,\nPat Price, Plein Air Exemple inc.'), 'Plein Air Exemple inc.');
+  assert.equal(org('Bonjour, une question.\n— Service de la comptabilité, Association Exemple'), 'Association Exemple');
+  assert.equal(extract('Bonjour, une question.\n— Service de la comptabilité, Association Exemple', ref, rules).name, undefined, 'un service n’est pas un nom');
 });
 
 test('lexique : la demande explicite l’emporte sur le sujet; égalités départagées exprès', () => {
@@ -253,13 +263,13 @@ test('lexique : la demande explicite l’emporte sur le sujet; égalités dépar
   };
   assert.deepEqual(route('Bonjour, nous aimerions un devis pour un gala de 200 personnes le 5 juin.'), ['devis', [], 'negociation', 'ventes']);
   assert.deepEqual(route('Hello, we’d like a quote for 200 attendees at our spring gala.'), ['devis', [], 'negociation', 'ventes']);
-  assert.deepEqual(route('Avez-vous reçu notre paiement pour la commandite ?'), ['facturation', [], 'paiement', 'comptabilite']);
-  assert.deepEqual(route('Nous n’avons toujours pas reçu notre facture pour la commandite.'), ['facturation', [], 'paiement', 'comptabilite']);
+  assert.deepEqual(route('Avez-vous reçu notre paiement pour le kiosque ?'), ['facturation', [], 'facturer', 'comptabilite']);
+  assert.deepEqual(route('Nous n’avons toujours pas reçu notre facture pour le kiosque.'), ['facturation', [], 'facturer', 'comptabilite']);
   assert.deepEqual(route('J’aimerais m’inscrire à votre infolettre.'), ['information', [], 'information', 'ventes']);
   assert.deepEqual(route('Please subscribe me to your newsletter.'), ['information', [], 'information', 'ventes']);
   // Égalité de score : l'ordre du lexique (facturation, devis, soutien, rendez-vous, puis les sujets).
   assert.deepEqual(Object.keys(rules.lexicon).slice(0, 4), ['facturation', 'devis', 'soutien', 'rendez-vous']);
-  const tie = run('Une question : la commandite et la facture.');
+  const tie = run('Une question : le kiosque et la facture.');
   assert.equal(tie.scores[0]!.p, tie.scores[1]!.p);
   assert.equal(tie.category, 'facturation');
 });
@@ -280,7 +290,7 @@ test('surlignage : HTML échappé, indices dans des <mark>', () => {
 test('brouillon personnalisé, typographie française', () => {
   const r = run(sample('facturation').fr);
   const reply = draftReply(r, kits.fr);
-  assert.match(reply, /^Bonjour Marc,/);
+  assert.match(reply, /^Bonjour,/);
   assert.match(reply, /excuses pour ce désagrément/);
   assert.match(reply, /Échéance notée\u00a0: aujourd’hui\./, 'échéance du jour');
   assert.match(reply, /F-2118/);
@@ -291,6 +301,6 @@ test('brouillon personnalisé, typographie française', () => {
 });
 
 test('déterministe et local : même entrée, même résultat', () => {
-  const text = sample('commandite').fr;
+  const text = sample('exposant').fr;
   assert.deepEqual(run(text), run(text));
 });

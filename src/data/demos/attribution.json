@@ -229,8 +229,8 @@
     {
       "platform": "facebook",
       "channel": "video-paid",
-      "fr": "Vidéo notoriété",
-      "en": "Awareness video",
+      "fr": "Vidéo de démonstration",
+      "en": "Demo video",
       "spend": {
         "30": 1800,
         "90": 5400
@@ -243,8 +243,8 @@
     {
       "platform": "facebook",
       "channel": "social-paid",
-      "fr": "Printemps — conversions",
-      "en": "Spring — conversions",
+      "fr": "Guide à télécharger",
+      "en": "Downloadable guide",
       "spend": {
         "30": 1400,
         "90": 4100
@@ -257,8 +257,8 @@
     {
       "platform": "facebook",
       "channel": "social-paid",
-      "fr": "Relance exposants",
-      "en": "Exhibitor follow-up",
+      "fr": "Reciblage des visiteurs",
+      "en": "Visitor retargeting",
       "spend": {
         "30": 500,
         "90": 1500
@@ -271,8 +271,8 @@
     {
       "platform": "linkedin",
       "channel": "social-paid",
-      "fr": "Inscriptions FR",
-      "en": "Registrations FR",
+      "fr": "Décideurs PME",
+      "en": "SMB decision-makers",
       "spend": {
         "30": 700,
         "90": 2000
@@ -285,8 +285,8 @@
     {
       "platform": "linkedin",
       "channel": "social-paid",
-      "fr": "Inscriptions EN",
-      "en": "Registrations EN",
+      "fr": "Étude de cas",
+      "en": "Case study",
       "spend": {
         "30": 500,
         "90": 1400

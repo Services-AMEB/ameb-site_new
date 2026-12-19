@@ -1,11 +1,12 @@
 ---
 /**
- * Démo « Tableau de bord » (données fictives, ADR-012) : ventes et facturation d'un événement annuel,
- * inspirées d'un tableau de bord réellement livré (entonnoir par étape, facturé cumulé par saison).
- * Sans JS : le choix de l'édition comparée fonctionne en CSS (:has); chaque graphique a sa vue tableau.
+ * Démo « Tableau de bord » (données fictives, ADR-012) : ventes et facturation de l'année, inspirées d'un
+ * tableau de bord réellement livré (entonnoir par étape, facturé cumulé par année), sans vocabulaire
+ * propre à un client (tâche 044).
+ * Sans JS : le choix de l’année comparée fonctionne en CSS (:has); chaque graphique a sa vue tableau.
  * Avec JS : « Simuler une nouvelle demande » ajoute un dossier à la première étape, recalcule les parts
  * et alimente l'activité en direct.
- * Graphiques : SVG calculé au build, libellés en HTML (jamais de <text> SVG), jade = édition en cours.
+ * Graphiques : SVG calculé au build, libellés en HTML (jamais de <text> SVG), jade = année en cours.
  */
 import Icon from './Icon.astro';
 import '../styles/demos.css';
@@ -44,7 +45,8 @@ const billed = cur.billed[week] ?? 0;
 const previous = data.editions.filter((e) => e.key !== cur.key).reverse();
 const editions = [...data.editions].map((e) => e.key);
 const ticks = [200, 400, 600, 800];
-const xTicks = [0, 10, 20, 30, WEEKS];
+// Repères : début de l'exercice puis chaque trimestre
+const xTicks = [0, 1, 2, 3, 4].map((q) => Math.round((q * WEEKS) / 4));
 // Éditions comparées repérées par leur position (0 = la plus récente), jamais par l'année : le CSS ne dépend pas des données
 const comparisons = previous.map((e, i) => {
   const then = e.billed[week] ?? 0;
@@ -68,8 +70,8 @@ const KPIS = [
 ] as const satisfies readonly { icon: IconName; label: string; value?: string; note?: string; kpi?: string; n?: number; gap?: boolean }[];
 
 const incoming = data.incoming.map((e) => typo(e[lang], lang));
-// Numéros de dossier ou de facture (« E-2041 ») : jamais coupés au trait d'union
-const ids = (v: string) => v.split(/([A-Z]-\d+)/);
+// Numéros d'occasion ou de facture (« OCC-2041 ») : jamais coupés au trait d'union
+const ids = (v: string) => v.split(/([A-Z]+-\d+)/);
 // Vues tableau : chaînes HTML sans attributs de portée, pour alléger l'accueil (cellules stylées avec :global)
 const notYet = `<span aria-hidden="true">—</span><span class="visually-hidden">${ui.notYet}</span>`;
 const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

@@ -1,8 +1,8 @@
 {
   "title": { "fr": "De l’appel d’offres au paiement", "en": "From tender to payment" },
   "deal": {
-    "fr": "AO-2026-117 · Entretien de bâtiments · Organisme fictif",
-    "en": "AO-2026-117 · Building maintenance · Fictional organization"
+    "fr": "AO-2027-014 · Entretien de bâtiments · Organisme fictif",
+    "en": "AO-2027-014 · Building maintenance · Fictional organization"
   },
   "ui": {
     "fr": {
@@ -32,15 +32,15 @@
   },
   "stages": [
     { "fr": "Demande d’information", "en": "Information request" },
-    { "fr": "À solliciter", "en": "To contact" },
-    { "fr": "En attente de rencontre", "en": "Awaiting meeting" },
+    { "fr": "En attente de premier contact", "en": "Awaiting first contact" },
+    { "fr": "Attente de retour", "en": "Awaiting reply" },
     { "fr": "En négociation", "en": "In negotiation" },
-    { "fr": "Signature et processus fournisseur", "en": "Signature and supplier process" },
     { "fr": "Contrat", "en": "Contract" },
+    { "fr": "Signature", "en": "Signature" },
     { "fr": "À facturer", "en": "To invoice" },
-    { "fr": "Attente de paiement", "en": "Awaiting payment" },
     { "fr": "Payé", "en": "Paid" }
   ],
+
   "keys": {
     "trigger": { "fr": "Déclenché par", "en": "Triggered by" },
     "fields": { "fr": "Champs", "en": "Fields" },
@@ -203,7 +203,7 @@
   "run": [
     {
       "n": "ao", "d": 0, "stage": 0,
-      "out": [["tender", "AO-2026-117"], ["org", { "fr": "Organisme fictif", "en": "Fictional organization" }]]
+      "out": [["tender", "AO-2027-014"], ["org", { "fr": "Organisme fictif", "en": "Fictional organization" }]]
     },
     { "n": "crm", "d": 0, "stage": 1, "out": [["deal", "OCC-0482"], ["stage", 1]] },
     { "n": "devis", "d": 1, "out": [["quote", "D-2041"], ["amount", { "fr": "48 600 $ avant taxes", "en": "$48,600 before tax" }]] },
@@ -225,8 +225,8 @@
       "out": [["status", { "fr": "Signé par les deux parties", "en": "Signed by both parties" }], ["stage", 6]]
     },
     {
-      "n": "facture", "d": 6, "stage": 7,
-      "out": [["invoice", "F-3107"], ["total", { "fr": "55 877,85 $ taxes incluses", "en": "$55,877.85 incl. tax" }], ["stage", 7]]
+      "n": "facture", "d": 6,
+      "out": [["invoice", "F-3107"], ["total", { "fr": "55 877,85 $ taxes incluses", "en": "$55,877.85 incl. tax" }]]
     },
     { "n": "echeance", "d": 36, "out": [["elapsed", { "fr": "30 jours", "en": "30 days" }]] },
     { "n": "c2", "d": 36, "if": "b", "br": "no", "out": [["balance", { "fr": "55 877,85 $", "en": "$55,877.85" }]] },
@@ -237,8 +237,8 @@
     { "n": "echeance", "d": 36, "add": 7, "if": "b", "out": [["elapsed", { "fr": "7 jours", "en": "7 days" }]] },
     { "n": "c2", "d": 36, "br": "yes", "out": [["balance", { "fr": "0,00 $", "en": "$0.00" }]] },
     {
-      "n": "paye", "d": 36, "stage": 8,
-      "out": [["stage", 8], ["reminders", { "fr": "Arrêtés", "en": "Stopped" }], ["dashboard", { "fr": "À jour", "en": "Up to date" }]]
+      "n": "paye", "d": 36, "stage": 7,
+      "out": [["stage", 7], ["reminders", { "fr": "Arrêtés", "en": "Stopped" }], ["dashboard", { "fr": "À jour", "en": "Up to date" }]]
     }
   ]
 }

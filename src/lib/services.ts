@@ -16,5 +16,5 @@ export const FAMILY_ICONS: Record<FamilyKey, IconName> = {
 };
 
 /** Démos simulées (ADR-012) : toutes en onglets sur l'accueil (DemoLab), une par page de service. */
-export const DEMO_KEYS = ['triage', 'pipeline', 'journey', 'attribution', 'dashboard'] as const;
+export const DEMO_KEYS = ['triage', 'pipeline', 'attribution', 'dashboard'] as const;
 export type DemoKey = (typeof DEMO_KEYS)[number];

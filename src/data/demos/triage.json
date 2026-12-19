@@ -8,7 +8,6 @@
       "rendez-vous": "3:rendez-vous|rdv=|rencontre|meeting|meet=|disponibilit|availability|video call;2:discuter|discuss|appel=|call=|reporter|deplacer|reschedule|annuler|cancel|horaire|schedule|rappeler|call me back",
       "appel-offres": "3:appel d'offres|call for tender|rfp=|soumissionn|tender|registre des fournisseurs|inscription au registre des fournisseurs|supplier registration|formulaire de soumission|bid form;2:date limite de depot|depot des soumissions|submission deadline|bid=|cahier des charges|approvisionnement|procurement|fournisseur|supplier;1:soumission=|soumissions=",
       "exposant": "3:kiosque|booth|exposant|exhibitor|plan du salon|floor plan;2:salon|trade show|exposition|emplacement;1:entree|entrance",
-      "commandite": "3:commandit|sponsor|partenariat;2:visibilite|visibility|logo|partenaire|partner|forfait|package;1:marketing",
       "inscription": "3:inscri|register|registration|billet|ticket|places=|seats=;2:tarif membre|member rate|personnes=|people=|participant|attendee;1:congres|conference|colloque|gala",
       "information": "4:infolettre|newsletter;2:renseignement|information|info=|infos=|brochure|documentation|en savoir plus|learn more;1:question|savoir si"
     },
@@ -22,31 +21,25 @@
       "fr": "le la les des du de un une et est nous vous je pour avec dans pas que qui notre votre bonjour merci",
       "en": "the and is are we you i it for with in of to this our your please would hello hi thanks not at all can could"
     },
-    "notNames": "bonne cher chere dear madame monsieur equipe team cordialement salutations regards best",
+    "notNames": "bonne cher chere dear madame monsieur equipe team cordialement salutations regards best service departement department comptabilite accounting approvisionnement procurement marketing coordination membre member ventes sales soutien support direction",
     "orgWords": "inc ltee ltd association groupe group fondation foundation organisme organization agence agency centre center obnl nonprofit cooperative",
     "dueMarkers": "3:date limite|echeance|depot|deadline|due=|au plus tard|no later than;1:avant|d'ici|by=|before|until|within|jusqu'au|sous=",
     "route": {
-      "appel-offres": "solliciter ventes",
-      "exposant": "salon evenements",
-      "commandite": "negociation ventes",
+      "appel-offres": "contact ventes",
+      "exposant": "contact evenements",
       "inscription": "facturer evenements",
       "devis": "negociation ventes",
-      "facturation": "paiement comptabilite",
+      "facturation": "facturer comptabilite",
       "soutien": "retour soutien",
-      "rendez-vous": "rencontre ventes",
+      "rendez-vous": "contact ventes",
       "information": "information ventes",
       "autre": "information soutien"
     },
     "stageIf": [
       [
-        "devis commandite exposant",
-        "fournisseur",
+        "devis exposant",
+        "contrat",
         "contrat|contract|signature|bon de commande|purchase order"
-      ],
-      [
-        "devis commandite exposant",
-        "rencontre",
-        "rencontre|meeting|meet=|rendez-vous|disponibilit|availability"
       ],
       [
         "facturation",
@@ -82,7 +75,6 @@
       "cat": {
         "appel-offres": "Nous analysons les exigences de l’appel d’offres.",
         "exposant": "Ci-joint : le plan du salon et la trousse de l’exposant.",
-        "commandite": "Ci-joint : notre plan de commandite.",
         "inscription": "Chaque personne recevra sa confirmation par courriel.",
         "devis": "Nous préparons votre devis.",
         "facturation": "Notre comptabilité vérifie la facture et vous confirme la suite.",
@@ -113,7 +105,6 @@
       "cat": {
         "appel-offres": "We are reviewing the tender requirements.",
         "exposant": "Attached: the floor plan and the exhibitor kit.",
-        "commandite": "Attached: our sponsorship plan.",
         "inscription": "Each person will receive a confirmation by email.",
         "devis": "We are preparing your quote.",
         "facturation": "Our accounting team is checking the invoice.",
@@ -129,16 +120,16 @@
       "id": "ao",
       "time": "08:47",
       "from": {
-        "fr": "Nadia Ferland · Organisme fictif",
-        "en": "Nadia Ferland · Fictional Agency"
+        "fr": "Approvisionnement · Organisme fictif",
+        "en": "Procurement · Fictional Agency"
       },
       "subject": {
         "fr": "Avis d’appel d’offres AO-2027-014",
         "en": "Call for tenders AO-2027-014"
       },
       "body": {
-        "fr": "Bonjour, vous êtes invités à soumissionner à l’appel d’offres AO-2027-014 pour l’organisation de notre congrès annuel. Questions acceptées avant le 26 février; date limite de dépôt des soumissions : 12 mars à 14 h. Formulaire de soumission signé et preuve d’inscription au registre des fournisseurs exigés.\n— Nadia Ferland, agente d’approvisionnement, Organisme fictif",
-        "en": "Hello, you are invited to bid on call for tenders AO-2027-014 for our annual conference. Questions accepted before February 26; submission deadline: March 12 at 2 p.m. Signed bid form and proof of supplier registration required.\n— Nadia Ferland, procurement officer, Fictional Agency"
+        "fr": "Bonjour, vous êtes invités à soumissionner à l’appel d’offres AO-2027-014 pour l’entretien de nos bâtiments. Questions acceptées avant le 26 février; date limite de dépôt des soumissions : 12 mars à 14 h. Formulaire de soumission signé et preuve d’inscription au registre des fournisseurs exigés.\n— Service de l’approvisionnement, Organisme fictif\napprovisionnement@exemple.ca",
+        "en": "Hello, you are invited to bid on call for tenders AO-2027-014 for the maintenance of our buildings. Questions accepted before February 26; submission deadline: March 12 at 2 p.m. Signed bid form and proof of supplier registration required.\n— Procurement department, Fictional Agency\nprocurement@exemple.ca"
       }
     },
     {
@@ -146,80 +137,64 @@
       "cross": true,
       "time": "09:12",
       "from": {
-        "fr": "Daniel Price · Plein Air Exemple inc.",
-        "en": "Daniel Price · Example Outdoors Inc."
+        "fr": "Marketing · Plein Air Exemple inc.",
+        "en": "Marketing · Example Outdoors Inc."
       },
       "subject": {
         "fr": "Réservation de deux kiosques",
         "en": "Booking two booths"
       },
       "body": {
-        "fr": "Bonjour, nous aimerions réserver 2 kiosques (10 x 10) au salon du printemps, côte à côte si possible. Pouvez-vous nous envoyer le plan du salon et la trousse de l’exposant ? Nous devons confirmer à l’interne d’ici vendredi.\nMerci, Daniel Price, Plein Air Exemple inc.",
-        "en": "Hello, we would like to book 2 booths (10 x 10) at the spring trade show, side by side if possible. Could you send us the floor plan and the exhibitor kit? We must confirm internally by Friday.\nThanks, Daniel Price, Example Outdoors Inc."
-      }
-    },
-    {
-      "id": "commandite",
-      "time": "10:05",
-      "from": {
-        "fr": "Isabelle Gagnon · Groupe Exemple",
-        "en": "Isabelle Gagnon · Example Group"
-      },
-      "subject": {
-        "fr": "Plan de commandite",
-        "en": "Sponsorship plan"
-      },
-      "body": {
-        "fr": "Bonjour, notre entreprise souhaite devenir commanditaire de votre prochain congrès. Pourriez-vous nous envoyer votre plan de commandite et les forfaits de visibilité (logo, kiosque, conférence) avec leurs prix ? Nous aimerions aussi vous rencontrer la semaine prochaine pour en discuter.\nAu plaisir,\nIsabelle Gagnon, directrice marketing, Groupe Exemple",
-        "en": "Hello, our company would like to sponsor your next conference. Could you send your sponsorship plan and visibility packages (logo, booth, talk) with prices? We would also like to meet next week to discuss it.\nLooking forward,\nIsabelle Gagnon, Marketing Director, Example Group"
+        "fr": "Bonjour, nous aimerions réserver 2 kiosques (10 x 10) au salon du printemps, côte à côte si possible. Pouvez-vous nous envoyer le plan du salon et la trousse de l’exposant ? Nous devons confirmer à l’interne d’ici vendredi.\nMerci,\nL’équipe marketing, Plein Air Exemple inc.\nmarketing@exemple.ca",
+        "en": "Hello, we would like to book 2 booths (10 x 10) at the spring trade show, side by side if possible. Could you send us the floor plan and the exhibitor kit? We must confirm internally by Friday.\nThanks,\nMarketing team, Example Outdoors Inc.\nmarketing@exemple.ca"
       }
     },
     {
       "id": "facturation",
       "time": "10:41",
       "from": {
-        "fr": "Marc Lefebvre · Association Exemple",
-        "en": "Marc Lefebvre · Example Association"
+        "fr": "Comptabilité · Association Exemple",
+        "en": "Accounting · Example Association"
       },
       "subject": {
         "fr": "Facture F-2118 prélevée deux fois",
         "en": "Invoice F-2118 charged twice"
       },
       "body": {
-        "fr": "Bonjour, la facture F-2118 de 1 250 $ a été prélevée deux fois sur notre carte de crédit. C’est la deuxième fois que nous vous écrivons, toujours pas de réponse ! Merci de rembourser le paiement en double aujourd’hui.\n— Marc Lefebvre, Comptabilité, Association Exemple, 514 555-0187",
-        "en": "Hello, invoice F-2118 for $1,250 was charged twice to our credit card. This is the second time we are writing, still no answer! Please refund the duplicate payment today.\n— Marc Lefebvre, Accounting, Example Association, 514 555-0187"
+        "fr": "Bonjour, la facture F-2118 de 1 250 $ a été prélevée deux fois sur notre carte de crédit. C’est la deuxième fois que nous vous écrivons, toujours pas de réponse ! Merci de rembourser le paiement en double aujourd’hui.\n— Service de la comptabilité, Association Exemple\n514 555-0187 · comptabilite@exemple.ca",
+        "en": "Hello, invoice F-2118 for $1,250 was charged twice to our credit card. This is the second time we are writing, still no answer! Please refund the duplicate payment today.\n— Accounting department, Example Association\n514 555-0187 · accounting@exemple.ca"
       }
     },
     {
       "id": "soutien",
       "time": "11:20",
       "from": {
-        "fr": "Sophie Roy · Membre",
-        "en": "Sophie Roy · Member"
+        "fr": "Membre du portail",
+        "en": "Portal member"
       },
       "subject": {
         "fr": "Impossible d’accéder au portail",
         "en": "Can’t access the portal"
       },
       "body": {
-        "fr": "Bonjour, depuis ce matin je n’arrive plus à me connecter au portail des membres : « mot de passe invalide », même après la réinitialisation. Je dois télécharger mon attestation avant demain midi.\nMerci de votre aide,\nSophie Roy\nsophie.roy@exemple.ca",
-        "en": "Hello, since this morning I can’t log in to the member portal: “invalid password”, even after the reset. I need to download my attestation before noon tomorrow.\nThanks for your help,\nSophie Roy\nsophie.roy@exemple.ca"
+        "fr": "Bonjour, depuis ce matin je n’arrive plus à me connecter au portail des membres : « mot de passe invalide », même après la réinitialisation. Je dois télécharger mon attestation avant demain midi.\nMerci de votre aide,\nmembre.4821@exemple.ca",
+        "en": "Hello, since this morning I can’t log in to the member portal: “invalid password”, even after the reset. I need to download my attestation before noon tomorrow.\nThanks for your help,\nmember.4821@exemple.ca"
       }
     },
     {
       "id": "inscription",
       "time": "13:34",
       "from": {
-        "fr": "Karim Benali · OBNL Exemple",
-        "en": "Karim Benali · Example Nonprofit"
+        "fr": "Coordination · OBNL Exemple",
+        "en": "Coordination · Example Nonprofit"
       },
       "subject": {
-        "fr": "Inscrire trois personnes au congrès",
-        "en": "Registering three people for the conference"
+        "fr": "Inscrire trois personnes à la formation",
+        "en": "Registering three people for the training"
       },
       "body": {
-        "fr": "Bonjour ! Est-il encore possible d’inscrire 3 personnes de notre équipe au congrès du 14 mai ? Le tarif membre s’applique-t-il ? Aucune urgence, quand vous aurez un moment. Merci beaucoup !\nKarim Benali, OBNL Exemple",
-        "en": "Hi! Can we still register 3 people from our team for the May 14 conference? Does the member rate apply? No rush, whenever you have a moment. Thanks a lot!\nKarim Benali, Example Nonprofit"
+        "fr": "Bonjour ! Est-il encore possible d’inscrire 3 personnes de notre équipe à la formation du 14 mai ? Le tarif membre s’applique-t-il ? Aucune urgence, quand vous aurez un moment. Merci beaucoup !\nL’équipe de coordination, OBNL Exemple\ncoordination@exemple.ca",
+        "en": "Hi! Can we still register 3 people from our team for the May 14 training? Does the member rate apply? No rush, whenever you have a moment. Thanks a lot!\nCoordination team, Example Nonprofit\ncoordination@exemple.ca"
       }
     }
   ],
@@ -242,16 +217,6 @@
       "task": {
         "fr": "Envoyer le plan du salon et retenir les kiosques",
         "en": "Send the floor plan and hold the booths"
-      }
-    },
-    "commandite": {
-      "label": {
-        "fr": "Commandite",
-        "en": "Sponsorship"
-      },
-      "task": {
-        "fr": "Envoyer le plan de commandite",
-        "en": "Send the sponsorship plan"
       }
     },
     "inscription": {
@@ -330,38 +295,33 @@
       "fr": "Demande d’information",
       "en": "Information request"
     },
-    "solliciter": {"fr": "À solliciter", "en": "To contact"},
-    "salon": {
-      "fr": "Salon des exposants",
-      "en": "Exhibitors’ fair"
+    "contact": {
+      "fr": "En attente de premier contact",
+      "en": "Awaiting first contact"
     },
-    "rencontre": {
-      "fr": "En attente de rencontre",
-      "en": "Awaiting meeting"
+    "retour": {
+      "fr": "Attente de retour",
+      "en": "Awaiting reply"
     },
     "negociation": {
       "fr": "En négociation",
       "en": "In negotiation"
     },
-    "fournisseur": {
-      "fr": "Signature et processus fournisseur",
-      "en": "Signature and supplier process"
+    "contrat": {
+      "fr": "Contrat",
+      "en": "Contract"
+    },
+    "signature": {
+      "fr": "Signature",
+      "en": "Signature"
     },
     "facturer": {
       "fr": "À facturer",
       "en": "To invoice"
     },
-    "paiement": {
-      "fr": "Attente de paiement",
-      "en": "Awaiting payment"
-    },
     "paye": {
       "fr": "Payé",
       "en": "Paid"
-    },
-    "retour": {
-      "fr": "Attente de retour",
-      "en": "Awaiting reply"
     }
   },
   "teams": {

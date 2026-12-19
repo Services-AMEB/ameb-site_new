@@ -18,7 +18,9 @@ test('exemples : catégorie, étape du CRM, équipe et brouillon, sans requête 
   // Premier exemple, rendu au build : appel d'offres. La date limite de dépôt est l'échéance citée,
   // la date des questions est une autre échéance, plus proche : c'est elle qui fixe la tâche.
   await expect(v('category')).toHaveText('Appel d’offres');
-  await expect(v('stage')).toContainText('À solliciter');
+  await expect(v('stage')).toContainText('En attente de premier contact');
+  await expect(v('contact')).toHaveText('approvisionnement@exemple.ca');
+  await expect(v('org')).toHaveText('Organisme fictif');
   await expect(v('team')).toHaveText('Ventes');
   await expect(v('text').locator('mark.k-c').first()).toBeVisible();
   await expect(v('fields').locator('div', { hasText: /^Échéance/ })).toContainText('vendredi 12 mars');
@@ -31,15 +33,15 @@ test('exemples : catégorie, étape du CRM, équipe et brouillon, sans requête 
   await expect(v('reply').locator('.nw')).toHaveText('AO-2027-014');
 
   // Facture prélevée deux fois : urgente, ton frustré, étape « Payé », comptabilité
-  await demo.locator('.dt__msg').nth(3).click();
+  await demo.locator('.dt__msg').nth(2).click();
   await expect(v('category')).toHaveText('Facturation et paiement');
   await expect(v('priority')).toHaveAttribute('data-prio', 'urgent');
   await expect(v('meta')).toContainText('frustré');
   await expect(v('stage')).toContainText('Payé');
   await expect(v('team')).toHaveText('Comptabilité');
-  await expect(v('contact')).toHaveText('Marc Lefebvre');
+  await expect(v('contact')).toHaveText('comptabilite@exemple.ca');
   await expect(v('fields')).toContainText('1 250 $');
-  await expect(v('reply')).toContainText('Bonjour Marc,');
+  await expect(v('reply')).toContainText(/^Bonjour,/);
   await expect(demo.locator('[data-announce]')).toContainText('Facturation et paiement');
 
   // Message en anglais sur la page française : brouillon en anglais
@@ -47,17 +49,16 @@ test('exemples : catégorie, étape du CRM, équipe et brouillon, sans requête 
   await expect(v('category')).toHaveText('Exposant / kiosque');
   await expect(v('meta')).toContainText('Langue : anglais');
   await expect(v('reply')).toHaveAttribute('lang', 'en');
-  await expect(v('reply')).toContainText('Hello Daniel,');
+  await expect(v('reply')).toContainText(/^Hello,/);
+  await expect(v('contact')).toHaveText('marketing@exemple.ca');
   await expect(v('fields')).toContainText('2 booths');
 
-  // Commandite et rencontre : deux intentions; « la semaine prochaine » est une date mentionnée, pas une échéance
-  await demo.locator('.dt__msg').nth(2).click();
-  await expect(v('meta')).toContainText('Aussi : Rendez-vous');
-  await expect(v('stage')).toContainText('En attente de rencontre');
-  await expect(v('bars')).toContainText('Rendez-vous');
-  await expect(v('fields')).not.toContainText('Échéance');
-  await expect(v('reply')).toContainText('Des plages sont ouvertes autour du lundi 15 février.');
-  await expect(v('reply')).not.toContainText('échéance');
+  // Accès au portail : soutien, attente de retour; le contact est une adresse, pas une personne
+  await demo.locator('.dt__msg').nth(3).click();
+  await expect(v('category')).toHaveText('Soutien technique');
+  await expect(v('stage')).toContainText('Attente de retour');
+  await expect(v('contact')).toHaveText('membre.4821@exemple.ca');
+  await expect(v('reply')).toContainText(/^Bonjour,/);
 
   expect(requests).toEqual([]);
 });
@@ -158,7 +159,7 @@ test('accueil : exemples au clavier dans l’onglet du tri', async ({ page }) =>
   await expect(demo.locator('input[type="radio"]').nth(1)).toBeChecked();
   await expect(demo.locator('[data-v="category"]')).toHaveText('Exposant / kiosque');
   await page.keyboard.press('ArrowDown');
-  await expect(demo.locator('[data-v="category"]')).toHaveText('Commandite');
+  await expect(demo.locator('[data-v="category"]')).toHaveText('Facturation et paiement');
 });
 
 test('version anglaise : message en français, brouillon en français', async ({ page }) => {
@@ -169,7 +170,7 @@ test('version anglaise : message en français, brouillon en français', async ({
   await expect(demo.locator('[data-v="category"]')).toHaveText('Exhibitor / booth');
   await expect(demo.locator('[data-v="meta"]')).toContainText('Language: French');
   await expect(demo.locator('[data-v="reply"]')).toHaveAttribute('lang', 'fr');
-  await expect(demo.locator('[data-v="reply"]')).toContainText('Bonjour Daniel,');
+  await expect(demo.locator('[data-v="reply"]')).toContainText(/^Bonjour,/);
 });
 
 test('sans JS : premier exemple analysé, champ libre et approbation masqués', async ({ browser }) => {
@@ -178,7 +179,7 @@ test('sans JS : premier exemple analysé, champ libre et approbation masqués', 
   await page.goto(FR);
   const demo = page.locator('[data-triage]');
   await expect(demo.locator('[data-v="category"]')).toHaveText('Appel d’offres');
-  await expect(demo.locator('[data-v="reply"]')).toContainText('Bonjour Nadia,');
+  await expect(demo.locator('[data-v="reply"]')).toContainText(/^Bonjour,/);
   await expect(demo.locator('[data-triage-form]')).toBeHidden();
   await expect(demo.locator('[data-approve]')).toBeHidden();
   await context.close();
@@ -207,7 +208,7 @@ test('axe : résultat d’une analyse (surlignage, barres, fiches)', async ({ pa
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(FR);
   const demo = page.locator('[data-triage]');
-  await demo.locator('.dt__msg').nth(3).click();
+  await demo.locator('.dt__msg').nth(2).click();
   await expect(demo.locator('[data-v="category"]')).toHaveText('Facturation et paiement');
   await demo.locator('details.dt__more summary').click();
   const results = await new AxeBuilder({ page }).include('[data-triage]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();

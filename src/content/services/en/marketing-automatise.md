@@ -4,7 +4,7 @@ description: "Email campaigns, segmented lists, customer journeys and surveys co
 order: 3
 icon: "megaphone"
 family: "ventes-marketing"
-demo: "journey"
+demo: "attribution"
 name: "Marketing automation"
 summary: "Newsletters and campaigns that go out at the right time, to the right people, based on up-to-date data and documented consent."
 h1: "Campaigns that go out on their own, to the right people"

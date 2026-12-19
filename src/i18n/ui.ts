@@ -209,7 +209,6 @@ const fr = {
   'demo.tab.triage': 'Tri des demandes par IA',
   'demo.tab.pipeline': 'De l’appel d’offres au paiement',
   'demo.tab.attribution': 'Publicité et ventes',
-  'demo.tab.journey': 'Parcours marketing',
   'demo.tab.dashboard': 'Tableau de bord',
   'demo.badge.sim': 'Simulation',
   'demo.badge.fictive': 'Données fictives',
@@ -238,10 +237,6 @@ const fr = {
   'triage.field.reference': 'Référence',
   'triage.announce': 'Analyse terminée : {category}, priorité {priority}.',
 
-  'journey.trigger': 'Déclencheur',
-  'journey.contact': 'Contact fictif : Alex',
-  'journey.done': 'Parcours terminé pour Alex.',
-  'journey.consent': 'Seuls les contacts qui ont consenti reçoivent des courriels, dans le respect de la Loi canadienne anti-pourriel.',
 
   'dash.table': 'Voir les données en tableau',
   'dash.live': 'Activité en direct',
@@ -456,7 +451,6 @@ const en: Dict = {
   'demo.tab.triage': 'AI request triage',
   'demo.tab.pipeline': 'From tender to payment',
   'demo.tab.attribution': 'Advertising and sales',
-  'demo.tab.journey': 'Marketing journey',
   'demo.tab.dashboard': 'Dashboard',
   'demo.badge.sim': 'Simulation',
   'demo.badge.fictive': 'Fictional data',
@@ -485,10 +479,6 @@ const en: Dict = {
   'triage.field.reference': 'Reference',
   'triage.announce': 'Analysis complete: {category}, {priority} priority.',
 
-  'journey.trigger': 'Trigger',
-  'journey.contact': 'Fictional contact: Alex',
-  'journey.done': 'Journey complete for Alex.',
-  'journey.consent': 'Only contacts who gave consent receive emails, in keeping with Canada’s Anti-Spam Legislation.',
 
   'dash.table': 'View the data as a table',
   'dash.live': 'Live activity',

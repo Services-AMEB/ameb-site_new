@@ -6,16 +6,16 @@
  *
  * 1. Lexique pondéré (src/data/demos/triage.json) : termes FR et EN séparés par « | », poids 1 à 4
  *    (4 : demande explicite, « devis pour », « notre paiement », « infolettre »; elle l'emporte sur le
- *    sujet, « gala », « commandite »), +0,5 par mot supplémentaire; à chevauchement, l'expression la
+ *    sujet, « gala », « kiosque »), +0,5 par mot supplémentaire; à chevauchement, l'expression la
  *    plus longue gagne. Égalité : l'ordre des clés du lexique, voulu (facturation, devis, soutien,
- *    rendez-vous, puis les sujets). Le nom et l'organisation de l'expéditeur ne comptent pas.
+ *    rendez-vous, puis les sujets). Le nom, l'organisation et le courriel de l'expéditeur ne comptent pas.
  * 2. Priorité : indices d'urgence (+1 ou +2), échéance dans un jour (+2) ou une semaine (+1), ton
  *    frustré (+2), indices de priorité faible (−2); urgente dès 2 points, faible sous 0.
  *    Négation : « pas », « aucune », « no »… juste avant un indice d'urgence (deux mots courts permis
  *    entre) en fait un indice de priorité faible (« pas urgent », « aucune urgence », « no rush »).
  * 3. Confiance : part des indices (score / (somme des scores + 1,5)), plafonnée à 95 %.
  *    Intention secondaire : une demande d'action (facturation, devis, soutien, rendez-vous) qui atteint
- *    3 points et la moitié du score principal; un simple sujet (« pour la commandite ») n'en est pas une.
+ *    3 points et la moitié du score principal; un simple sujet (« pour le kiosque ») n'en est pas une.
  * 4. Dates absolues et relatives ramenées à une date réelle depuis la date de réception. Sans année,
  *    une date passée reste dans l'année (l'an prochain au-delà de six mois) et n'est pas une échéance.
  *    Échéance : date précédée d'un marqueur (« date limite » pèse plus que « avant »), ou
@@ -26,7 +26,7 @@
  *    Dans le doute, aucun nom (« Bonjour, »).
  * Le module est chargé dans le navigateur : budget JS serré, d'où une écriture compacte.
  */
-export const CATEGORIES = ['appel-offres', 'exposant', 'commandite', 'inscription', 'devis', 'facturation', 'soutien', 'rendez-vous', 'information', 'autre'] as const;
+export const CATEGORIES = ['appel-offres', 'exposant', 'inscription', 'devis', 'facturation', 'soutien', 'rendez-vous', 'information', 'autre'] as const;
 export type Category = (typeof CATEGORIES)[number];
 export type Scored = Exclude<Category, 'autre'>;
 export type Priority = 'urgent' | 'normal' | 'faible';
@@ -314,7 +314,8 @@ function findName(text: string, norm: string, c: Compiled): { v: string; s: numb
   return r;
 }
 
-/** Organisation : dans la signature (suite de la ligne du nom et ligne suivante), le segment qui
+/** Organisation : dans la signature (suite de la ligne du nom et ligne suivante, ou les deux dernières
+ * lignes s'il n'y a pas de nom), le segment qui
  * commence par une capitale et contient un mot comme « Association », « Groupe », « inc. »;
  * sinon, après « chez », « de la part de », « I work at »… */
 function findOrg(text: string, norm: string, c: Compiled, after = text.length): string | undefined {
@@ -349,10 +350,13 @@ export function extract(text: string, ref: string, rules: TriageRules): Entities
     }
   }
   const who = findName(text, norm, c);
+  // Signature sans nom (« — Service de la comptabilité, Association Exemple ») : deux dernières lignes.
+  const nl = text.lastIndexOf('\n');
+  const sign = who ? who.s + who.v.length : nl < 0 ? text.length : text.lastIndexOf('\n', nl - 1) + 1;
   const amounts = text.match(/\$\s?\d+(?:,\d{3})*(?:\.\d\d)?|\b\d+(?:[\s.]\d{3})*(?:,\d\d)?\s?\$/g) ?? [];
   return {
     name: who?.v,
-    org: findOrg(text, norm, c, who && who.s + who.v.length),
+    org: findOrg(text, norm, c, sign),
     email: /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/.exec(text)?.[0],
     phone: /(?:\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]\d{4}\b(?:\s*(?:poste|ext\.?)\s*\d{1,5})?/.exec(text)?.[0],
     amounts: [...new Set(amounts)],
@@ -391,7 +395,7 @@ export function triage(input: string, rules: TriageRules, { ref, lang = 'fr' }: 
 
   // Catégories (hors nom et organisation de l'expéditeur : l'indice ne doit tomber dans aucune de
   // leurs occurrences), références typées en prime
-  const live = pick(c.lex.flatMap(([cat, list]) => scan(norm, list, cat))).filter((h) => ![ent.name, ent.org].some((v) => v && text.slice(Math.max(0, h.e - v.length), h.s + v.length).includes(v)));
+  const live = pick(c.lex.flatMap(([cat, list]) => scan(norm, list, cat))).filter((h) => ![ent.name, ent.org, ent.email].some((v) => v && text.slice(Math.max(0, h.e - v.length), h.s + v.length).includes(v)));
   for (const r of ent.refs) {
     const b = BONUS[r.k];
     if (b) live.push({ s: r.s, e: r.s + r.v.length, w: b[1], t: r.v, cat: b[0] });
@@ -403,7 +407,7 @@ export function triage(input: string, rules: TriageRules, { ref, lang = 'fr' }: 
   const ranked = (Object.keys(score) as Category[]).filter((k) => score[k]).sort((a, b) => score[b]! - score[a]!);
   const best = score[ranked[0]!] ?? 0;
   const category: Category = best > PRIOR ? ranked[0]! : 'autre';
-  // Intention secondaire : une demande d'action, pas un simple sujet (« notre paiement pour la commandite »).
+  // Intention secondaire : une demande d'action, pas un simple sujet (« notre paiement pour le kiosque »).
   const secondary = category === 'autre' ? [] : ranked.slice(1, 3).filter((k) => score[k]! >= 3 && score[k]! >= best / 2 && 'facturation devis soutien rendez-vous'.includes(k));
   const z = ranked.reduce((a, k) => a + score[k]!, PRIOR);
   const scores = ranked.map((k) => ({ c: k, p: Math.min(95, Math.round((100 * score[k]!) / z)) }));
