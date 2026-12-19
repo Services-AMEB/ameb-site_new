@@ -69,6 +69,40 @@ const noise: { icon: IconName; o: [number, number]; late?: boolean }[] = [
   { icon: 'copy', o: [196, -8], late: true },
 ];
 const BARS = [42, 60, 74, 96];
+
+/**
+ * Longueur réelle d'un tracé « M x y C … » ou « M x y L … » (unités de dessin). Les traits se dessinent avec
+ * stroke-dasharray / stroke-dashoffset en unités réelles : l'attribut pathLength est mal pris en charge par
+ * Safari (WebKit), qui affichait des traits en pointillés ou rien du tout (ADR-020).
+ */
+function lengthOf(d: string): number {
+  const n = d.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
+  let [x, y] = [n[0]!, n[1]!];
+  let total = 0;
+  if (d.includes('C')) {
+    for (let i = 2; i + 5 < n.length + 1; i += 6) {
+      const c = [x, y, n[i]!, n[i + 1]!, n[i + 2]!, n[i + 3]!, n[i + 4]!, n[i + 5]!];
+      let [px, py] = [x, y];
+      for (let k = 1; k <= 64; k++) {
+        const t = k / 64;
+        const u = 1 - t;
+        const qx = u * u * u * c[0]! + 3 * u * u * t * c[2]! + 3 * u * t * t * c[4]! + t * t * t * c[6]!;
+        const qy = u * u * u * c[1]! + 3 * u * u * t * c[3]! + 3 * u * t * t * c[5]! + t * t * t * c[7]!;
+        total += Math.hypot(qx - px, qy - py);
+        [px, py] = [qx, qy];
+      }
+      [x, y] = [c[6]!, c[7]!];
+    }
+  } else {
+    for (let i = 2; i + 1 < n.length; i += 2) {
+      total += Math.hypot(n[i]! - x, n[i + 1]! - y);
+      [x, y] = [n[i]!, n[i + 1]!];
+    }
+  }
+  return Math.round(total * 10) / 10;
+}
+const KPI_LINE = 'M6 50L28 34L50 40L74 16L94 8';
+const KPI_ARC = Math.round(2 * Math.PI * 20 * 10) / 10;
 ---
 
 <section class="silo" aria-labelledby="silo-title" data-silo>
@@ -94,10 +128,10 @@ const BARS = [42, 60, 74, 96];
                 ].map(({ cls, box, paths }) => (
                   <svg class:list={['silo-links', `silo-links--${cls}`]} viewBox={`0 0 ${box.w} ${box.h}`} focusable="false" aria-hidden="true">
                     {paths.map((d, i) => (
-                      <path class="silo-link" d={d} pathLength="1" style={`--i: ${i}`} />
+                      <path class="silo-link" d={d} style={`--i: ${i}; --len: ${lengthOf(d)}`} />
                     ))}
-                    {paths.map((d, i) => (
-                      <circle class="silo-tok" r="6" style={`--p: path('${d}'); --i: ${i}`} />
+                    {paths.map((_, i) => (
+                      <circle class="silo-tok" r="6" cx="0" cy="0" data-link={i} />
                     ))}
                   </svg>
                 ))
@@ -114,7 +148,7 @@ const BARS = [42, 60, 74, 96];
                     {BARS.map((h, i) => <i style={`--h: ${h}%; --i: ${i}`} />)}
                   </span>
                   <span class="silo-kpi">
-                    <svg viewBox="0 0 100 60" focusable="false"><path class="silo-kpi__line" d="M6 50L28 34L50 40L74 16L94 8" pathLength="1"></path></svg>
+                    <svg viewBox="0 0 100 60" focusable="false"><path class="silo-kpi__line" d={KPI_LINE} style={`--len: ${lengthOf(KPI_LINE)}`}></path></svg>
                   </span>
                   <span class="silo-kpi silo-kpi--meter">
                     <i style="--v: 78%; --i: 1"></i>
@@ -124,7 +158,7 @@ const BARS = [42, 60, 74, 96];
                   <span class="silo-kpi">
                     <svg viewBox="0 0 60 60" focusable="false">
                       <circle class="silo-kpi__track" cx="30" cy="30" r="20"></circle>
-                      <circle class="silo-kpi__arc" cx="30" cy="30" r="20" pathLength="1"></circle>
+                      <circle class="silo-kpi__arc" cx="30" cy="30" r="20" style={`--len: ${KPI_ARC}`}></circle>
                     </svg>
                   </span>
                 </div>
@@ -429,8 +463,8 @@ const BARS = [42, 60, 74, 96];
       stroke: var(--horizon-300);
       stroke-width: 3;
       stroke-linecap: round;
-      stroke-dasharray: 1;
-      stroke-dashoffset: calc(1 - var(--linked));
+      stroke-dasharray: var(--len);
+      stroke-dashoffset: calc(var(--len) * (1 - var(--linked)));
       filter: drop-shadow(0 0 var(--sp-1) var(--horizon-500));
     }
 
@@ -554,8 +588,8 @@ const BARS = [42, 60, 74, 96];
       stroke-width: 5;
       stroke-linecap: round;
       stroke-linejoin: round;
-      stroke-dasharray: 1;
-      stroke-dashoffset: calc(1 - var(--auto));
+      stroke-dasharray: var(--len);
+      stroke-dashoffset: calc(var(--len) * (1 - var(--auto)));
     }
 
     .silo-kpi__track,
@@ -571,8 +605,8 @@ const BARS = [42, 60, 74, 96];
     .silo-kpi__arc {
       stroke: var(--jade-400);
       stroke-linecap: round;
-      stroke-dasharray: 1;
-      stroke-dashoffset: calc(1 - .7 * var(--auto));
+      stroke-dasharray: var(--len);
+      stroke-dashoffset: calc(var(--len) * (1 - .7 * var(--auto)));
       transform: rotate(-90deg);
       transform-origin: center;
     }
@@ -832,13 +866,6 @@ const BARS = [42, 60, 74, 96];
   }
 
   @layer motion {
-    @supports (offset-path: path("M0 0")) {
-      .silo-tok {
-        offset-path: var(--p);
-        offset-rotate: 0deg;
-      }
-    }
-
     @media (prefers-reduced-motion: no-preference) {
       /*
        * Changements d'étape (ADR-018) : transitions lentes et douces, une seule courbe, aucun rebond, départs décalés.
@@ -914,14 +941,6 @@ const BARS = [42, 60, 74, 96];
         animation-delay: calc(var(--i) * var(--dur-flow-step) * -1.3);
       }
 
-      /* Pilote automatique (étape 4) : les données circulent sur les liens */
-      @supports (offset-path: path("M0 0")) {
-        :global(html:not([data-motion="paused"])) .silo:not(.is-offscreen)[data-step="4"] .silo-tok {
-          animation: silo-flow var(--dur-loop) linear infinite;
-          animation-delay: calc(var(--dur-scene) + var(--i) * var(--dur-loop) / 6);
-        }
-      }
-
       /* Lecture en cours (minuterie armée par le script) : la barre de l'étape se remplit pendant la même durée */
       :global(html:not([data-motion="paused"])) .silo.is-playing .silo__step[aria-current="step"]::after {
         animation: silo-progress var(--dur-stage) linear both;
@@ -932,27 +951,17 @@ const BARS = [42, 60, 74, 96];
       }
 
       /*
-       * Parallaxe au défilement (là où elle est prise en charge) : chaque couche glisse selon sa profondeur
-       * (--depth), la scène apparaît en fondu à l'entrée et s'efface à la sortie. Liée au défilement, elle
-       * ne bouge que si la personne fait défiler la page. La section est en `overflow: clip` (pas `hidden`) :
-       * sinon elle deviendrait le conteneur de défilement de la scène et la parallaxe resterait immobile.
+       * Parallaxe au défilement (ADR-018, ADR-020) : le script écrit --scroll (0 quand la scène entre par le bas,
+       * 1 quand elle sort par le haut). Chaque couche glisse selon sa profondeur (--depth) et la scène apparaît
+       * en fondu à l'entrée, puis s'efface à la sortie. Sans script, en pause ou en mouvement réduit : 0,5,
+       * couches alignées et scène pleine. Même rendu dans Safari, Firefox et Chrome (pas d'animation-timeline).
        */
-      @supports (animation-timeline: view()) {
-        :global(html:not([data-motion="paused"])) .silo-stage {
-          view-timeline: --silo-stage block;
-        }
+      :global(html:not([data-motion="paused"])) .silo-scene {
+        opacity: clamp(0, min(var(--scroll, .5) * 4, (1 - var(--scroll, .5)) * 5), 1);
+      }
 
-        :global(html:not([data-motion="paused"])) .silo-scene {
-          animation: silo-veil linear both;
-          animation-duration: var(--dur-timeline);
-          animation-timeline: --silo-stage;
-        }
-
-        :global(html:not([data-motion="paused"])) :is(.silo-sky, .silo-layer) {
-          animation: silo-depth linear both;
-          animation-duration: var(--dur-timeline);
-          animation-timeline: --silo-stage;
-        }
+      :global(html:not([data-motion="paused"])) :is(.silo-sky, .silo-layer) {
+        transform: translateY(calc(var(--depth) * var(--depth-step) * (1 - 2 * var(--scroll, .5))));
       }
     }
 
@@ -966,23 +975,6 @@ const BARS = [42, 60, 74, 96];
       }
     }
 
-    @keyframes silo-flow {
-      0% {
-        offset-distance: 0%;
-        opacity: 0;
-      }
-
-      12%,
-      88% {
-        opacity: 1;
-      }
-
-      100% {
-        offset-distance: 100%;
-        opacity: 0;
-      }
-    }
-
     @keyframes silo-progress {
       from {
         transform: scaleX(0);
@@ -990,33 +982,6 @@ const BARS = [42, 60, 74, 96];
 
       to {
         transform: scaleX(1);
-      }
-    }
-
-    /* Fondu de la scène sur sa traversée de l'écran : apparaît en entrant, pleine au centre, s'efface en sortant */
-    @keyframes silo-veil {
-      0% {
-        opacity: 0;
-      }
-
-      25%,
-      80% {
-        opacity: 1;
-      }
-
-      100% {
-        opacity: 0;
-      }
-    }
-
-    /* Profondeur : le premier plan (--depth > 0) monte plus vite que le cadre, le fond (--depth < 0) plus lentement */
-    @keyframes silo-depth {
-      from {
-        transform: translateY(calc(var(--depth) * var(--depth-step)));
-      }
-
-      to {
-        transform: translateY(calc(var(--depth) * var(--depth-step) * -1));
       }
     }
   }
@@ -1040,6 +1005,44 @@ const BARS = [42, 60, 74, 96];
     let timer = 0;
     let armed = false;
     let visible = false;
+    const offscreen = () => root.classList.contains('is-offscreen');
+
+    /*
+     * Étape 4 : les données circulent sur les liens. Positions calculées par getPointAtLength et posées en
+     * attributs cx / cy : même rendu dans Safari, Firefox et Chrome (offset-path et pathLength y diffèrent, ADR-020).
+     */
+    const FLOW = ms('--dur-loop');
+    const groups = [...stage.querySelectorAll<SVGSVGElement>('.silo-links')].map((svg) => {
+      const links = [...svg.querySelectorAll<SVGPathElement>('.silo-link')];
+      const toks = [...svg.querySelectorAll<SVGCircleElement>('.silo-tok')].map((el) => {
+        const path = links[Number(el.getAttribute('data-link'))]!;
+        return { el, path, len: path.getTotalLength() };
+      });
+      return { svg, toks };
+    });
+    let flowFrom = 0;
+    let raf = 0;
+    const flow = (now: number) => {
+      const on = step === LAST && playing() && !offscreen();
+      for (const group of groups) {
+        const shown = on && group.svg.getClientRects().length > 0; // composition affichée (large ou haute)
+        group.toks.forEach((tok, i) => {
+          if (!shown || now < flowFrom) {
+            tok.el.style.opacity = '0';
+            return;
+          }
+          const phase = ((now - flowFrom) / FLOW + i / group.toks.length) % 1;
+          const point = tok.path.getPointAtLength(tok.len * phase);
+          tok.el.setAttribute('cx', point.x.toFixed(1));
+          tok.el.setAttribute('cy', point.y.toFixed(1));
+          tok.el.style.opacity = String(Math.min(1, phase / 0.12, (1 - phase) / 0.12));
+        });
+      }
+      raf = on ? window.requestAnimationFrame(flow) : 0;
+    };
+    const runFlow = () => {
+      if (!raf) raf = window.requestAnimationFrame(flow);
+    };
 
     /** Pose l'étape : drapeaux de la scène (data-step) et étape en cours dans la légende. */
     const show = (i: number) => {
@@ -1049,7 +1052,33 @@ const BARS = [42, 60, 74, 96];
         if (k === i) item.setAttribute('aria-current', 'step');
         else item.removeAttribute('aria-current');
       });
+      // Les données partent une fois les liens tracés.
+      if (i === LAST) flowFrom = performance.now() + ms('--dur-scene');
+      runFlow();
     };
+
+    /*
+     * Parallaxe au défilement : --scroll va de 0 (la scène entre par le bas de l'écran) à 1 (elle sort par le haut).
+     * Écouteur passif, une mise à jour par image au plus, seulement quand la scène est à l'écran.
+     */
+    let ticking = false;
+    const parallax = () => {
+      ticking = false;
+      if (still()) {
+        stage.style.removeProperty('--scroll');
+        return;
+      }
+      const box = stage.getBoundingClientRect();
+      const vh = window.innerHeight;
+      stage.style.setProperty('--scroll', Math.min(1, Math.max(0, (vh - box.top) / (vh + box.height))).toFixed(4));
+    };
+    const onScroll = () => {
+      if (ticking || offscreen()) return;
+      ticking = true;
+      window.requestAnimationFrame(parallax);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
     /** Pose l'étape d'un coup, sans transition (scène effacée ou hors écran). */
     const jump = (i: number) => {
       root.classList.add('is-reset');
@@ -1063,6 +1092,7 @@ const BARS = [42, 60, 74, 96];
     const schedule = (force = false) => {
       const on = playing();
       root.classList.toggle('is-playing', on);
+      runFlow();
       if (!on) {
         window.clearTimeout(timer);
         armed = false;
@@ -1100,6 +1130,7 @@ const BARS = [42, 60, 74, 96];
       const on = !still();
       root.classList.toggle('is-auto', on);
       jump(on ? 0 : LAST);
+      parallax();
       schedule();
     };
 
@@ -1112,6 +1143,7 @@ const BARS = [42, 60, 74, 96];
         const entry = entries.at(-1); // la mesure la plus récente
         root.classList.toggle('is-offscreen', !(entry?.isIntersecting ?? false));
         visible = (entry?.intersectionRatio ?? 0) >= PLAY_RATIO;
+        parallax();
         schedule();
       },
       { threshold: [0, PLAY_RATIO] },

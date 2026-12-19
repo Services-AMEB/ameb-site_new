@@ -89,9 +89,8 @@ test('silo : figée tant qu’elle est hors écran, animée une fois visible', a
 });
 
 test('silo : parallaxe au défilement, couches à des profondeurs différentes, fondu à l’entrée et à la sortie', async ({ page }) => {
+  // Parallaxe pilotée par script (ADR-020) : aucune dépendance à animation-timeline, tous les navigateurs.
   await page.goto('/');
-  const supported = await page.evaluate(() => CSS.supports('animation-timeline: view()'));
-  test.skip(!supported, 'animation-timeline non pris en charge : état final sans parallaxe');
   const read = () =>
     page.evaluate(() => {
       const y = (sel: string) => new DOMMatrix(getComputedStyle(document.querySelector(sel)!).transform).m42;

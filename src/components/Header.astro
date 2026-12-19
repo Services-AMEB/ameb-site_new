@@ -167,6 +167,12 @@ const current = (item: NavItem) => {
       view-transition-name: header;
     }
 
+    /* En haut de la page : transparent, sans filet (posé par Base.astro; sans script, toujours opaque). */
+    .site-header.is-top {
+      background-color: transparent;
+      border-block-end-color: transparent;
+    }
+
     .site-header__inner {
       display: flex;
       align-items: center;
@@ -491,30 +497,12 @@ const current = (item: NavItem) => {
       .site-nav__toggle .icon {
         transition: rotate var(--dur-fast) var(--ease-out);
       }
-    }
 
-    /* Filet et fond qui apparaissent au défilement : timeline de défilement, aucun écouteur scroll.
-       Par défaut (mouvement réduit, pause, sans prise en charge) : en-tête toujours opaque. */
-    @media (prefers-reduced-motion: no-preference) {
-      @supports (animation-timeline: scroll()) {
-        .site-header {
-          animation: header-solid linear both;
-          animation-duration: var(--dur-timeline);
-          animation-timeline: scroll(root block);
-          animation-range: 0 var(--header-h);
-        }
-      }
-    }
-
-    @keyframes header-solid {
-      from {
-        background-color: transparent;
-        border-block-end-color: transparent;
-      }
-
-      to {
-        background-color: var(--color-header-bg);
-        border-block-end-color: var(--line);
+      /* Filet et fond qui apparaissent dès qu'on défile (classe .is-top posée par Base.astro, ADR-020) */
+      .site-header {
+        transition:
+          background-color var(--dur-base) var(--ease-out),
+          border-color var(--dur-base) var(--ease-out);
       }
     }
   }

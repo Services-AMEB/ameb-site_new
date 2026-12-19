@@ -71,58 +71,34 @@
       animation: menu-in var(--dur-light) var(--ease-out) both;
     }
 
-    @supports (animation-timeline: view()) {
-      /* Révélations au défilement (jamais sur le H1 ni le sous-titre du hero) */
-      .reveal {
-        animation: reveal linear both;
-        animation-duration: var(--dur-timeline);
-        animation-timeline: view();
-        animation-range: entry 0% entry 60%;
-      }
-
-      /* Étapes : ligne tracée au défilement */
-      .steps__line {
-        animation: draw-y linear both;
-        animation-duration: var(--dur-timeline);
-        animation-timeline: view();
-        animation-range: cover 0% cover 80%;
-
-        @media (min-width: 900px) {
-          animation-name: draw-x;
-        }
-      }
-    }
-  }
-
-  @keyframes reveal {
-    from {
+    /*
+     * Révélations au défilement et trait des étapes (ADR-020) : Base.astro pose .is-pending sur ce qui est
+     * sous la ligne de flottaison, puis .is-in quand l'élément entre à l'écran (IntersectionObserver).
+     * Transitions ordinaires : même rendu dans Safari, Firefox et Chrome (pas d'animation-timeline).
+     * Jamais sur le H1, le sous-titre du hero ni la première section sous l'en-tête.
+     */
+    html:not([data-motion="paused"]) .reveal.is-pending:not(.is-in) {
       opacity: 0;
       transform: translateY(var(--reveal-shift));
     }
 
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  @keyframes draw-x {
-    from {
-      transform: scaleX(0);
+    /* Transition à la révélation seulement : l'élément se cache d'un coup (hors écran), puis apparaît en douceur. */
+    .reveal.is-in {
+      transition:
+        opacity var(--dur-slow) var(--ease-out),
+        transform var(--dur-slow) var(--ease-out);
     }
 
-    to {
-      transform: scaleX(1);
-    }
-  }
-
-  @keyframes draw-y {
-    from {
+    html:not([data-motion="paused"]) .steps__line.is-pending:not(.is-in) {
       transform: scaleY(0);
+
+      @media (min-width: 900px) {
+        transform: scaleX(0);
+      }
     }
 
-    to {
-      transform: scaleY(1);
+    .steps__line.is-in {
+      transition: transform var(--dur-scene) var(--ease-in-out);
     }
   }
 

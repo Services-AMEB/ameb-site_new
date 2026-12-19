@@ -150,7 +150,10 @@
     --icon-sm: 20px;
     --icon-md: 24px;
     --icon-lg: 32px;
-    --scene-h: 20rem; /* hero : hauteur de la scène sous le texte, sur téléphone et tablette (ADR-019) */
+    --flow-node: 56px; /* hero : nœud du flux (ADR-020) */
+    --flow-node-sm: 40px; /* hero : nœud du flux sur téléphone */
+    --flow-port: 8px; /* hero : port d'entrée ou de sortie d'un nœud */
+    --flow-dot: 10px; /* hero : élément qui circule sur une liaison */
     --fil-w: 2px; /* trait du fil */
     --header-h: 64px;
     --header-full: calc(var(--header-h) + var(--border-w)); /* hauteur réelle (filet compris) */
@@ -172,7 +175,6 @@
     --dur-drift: 9s;
     --ease-in-out: cubic-bezier(.65, 0, .35, 1); /* scène silo : départ et arrivée en douceur */
     --depth-step: 12px; /* scène silo : glissement d'une couche par unité de profondeur, au défilement */
-    --dur-timeline: 1ms; /* Firefox : durée non nulle requise avec animation-timeline */
     --ease-out: cubic-bezier(.2, 0, 0, 1);
     --reveal-shift: 16px;
     --stagger: 50ms;

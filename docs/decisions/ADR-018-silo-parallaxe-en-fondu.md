@@ -1,6 +1,6 @@
 # ADR-018 — Scène silo : lecture douce, parallaxe en fondu, aucune commande
 
-- Statut : Accepté (demande du propriétaire, 2026-12-19). Remplace la partie « commandes et mouvement » de l'ADR-014 pour la scène silo; son décor reste tel quel (ADR-017).
+- Statut : Accepté (demande du propriétaire, 2026-12-19). Mécanismes revus par l'ADR-020 : parallaxe écrite par script (`--scroll`) au lieu de `view-timeline`, traits en longueurs réelles, jetons déplacés par script (même rendu dans Safari et Firefox). Remplace la partie « commandes et mouvement » de l'ADR-014 pour la scène silo; son décor reste tel quel (ADR-017).
 - Demande : une scène animée en douceur, avec une parallaxe en fondu, sans bouton pour arrêter l'animation.
 - Commandes retirées : plus de boutons radio ni de bouton « Rejouer »; la liste des quatre étapes devient une légende (`<ol>`, `aria-current="step"`) qui suit la lecture, avec sa barre de progression. Le script pose `data-step` sur la section; sans JS, étape 4.
 - Mouvement : une seule courbe (`--ease-in-out`), passages de `--dur-scene` (1,2 s) sans rebond, départs décalés (`--stagger`); plus de secousse ni de pulsation, les silos flottent doucement; à la fin de la boucle, la scène s'efface, repart de l'étape 1 sans mouvement et réapparaît en fondu.

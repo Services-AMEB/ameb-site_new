@@ -1,6 +1,6 @@
 # ADR-019 — Hero « confluence » à la place du plan et des logos d'outils
 
-- Statut : Accepté (demande du propriétaire, 2026-12-19). Remplace le visuel du hero de l'ADR-017 (plan « De l'appel d'offres au paiement » et douze tuiles d'outils); le texte du hero ne change pas.
+- Statut : Remplacé par l'ADR-020 (2026-12-19 : flux à plat façon n8n, mouvement identique dans tous les navigateurs). Accepté à l'origine (demande du propriétaire, 2026-12-19). Remplace le visuel du hero de l'ADR-017 (plan « De l'appel d'offres au paiement » et douze tuiles d'outils); le texte du hero ne change pas.
 - Demande : retirer les logos d'éditeurs du hero et le remplacer par une scène de flux qui convergent (référence : composant React « Data Confluence »), sans allure générée par IA.
 - Idée : les petits flux du travail quotidien rejoignent un seul canal qui vient vers la personne. C'est la promesse d'ameb (« on relie vos outils, une seule source de vérité ») en une image.
 - Réalisation : SVG en ligne calculé dans `Hero.astro` (courbes de Bézier, 1600 × 900), sans React, sans dépendance, sans image; scène 16:9 calée en bas à droite derrière le texte dès 1024 px, sous le texte en dessous (`--scene-h`). La gauche s'efface (`mask-image`) pour que le texte reste sur un fond calme.
