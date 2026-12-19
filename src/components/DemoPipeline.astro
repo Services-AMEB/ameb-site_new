@@ -1,17 +1,18 @@
 ---
 /**
- * Démo « De l'appel d'offres au paiement » (tâche 041, ADR-012) : un dossier fictif avance d'étape
- * en étape (appel d'offres, devis, négociation, contrat, facture, paiement) et le journal montre ce
- * qui s'automatise à chaque étape. Inspirée d'un système réellement livré, données fictives.
- * Sans JS : toutes les étapes terminées et le journal complet (état final). Aucun appel réseau.
+ * Démo « De l'appel d'offres au paiement » (tâche 041, ADR-012), en flux d'automatisation (façon n8n) :
+ * formulaire → CRM → devis → courriel → délai → condition (boucle de négociation) → contrat →
+ * signature → facture → délai → condition (boucle de rappel) → payé et tableau de bord.
+ * L'étape de l'occasion suit l'entonnoir du CRM : seules les étapes réellement atteintes sont pleines
+ * (« En négociation » seulement après négociation). Inspirée d'un système réellement livré, données fictives.
+ * Scénario (sans JS aussi) : réponse du client et paiement. Aucun appel réseau.
  */
-import Icon from './Icon.astro';
-import '../styles/demos.css';
+import WorkflowCanvas from './WorkflowCanvas.astro';
 import data from '../data/demos/pipeline.json';
-import type { IconName } from './icons/lucide';
+import strings from '../data/demos/workflow.json';
 import type { Lang } from '../i18n/routes';
-import { t } from '../i18n/ui';
-import { typo } from '../lib/typo';
+import { buildFlow, type RawFlow } from '../lib/flow-model';
+import { colon, typo } from '../lib/typo';
 
 interface Props {
   lang: Lang;
@@ -20,318 +21,145 @@ interface Props {
 
 const { lang, id = 'dp' } = Astro.props;
 const ui = Object.fromEntries(Object.entries(data.ui[lang]).map(([k, v]) => [k, typo(v, lang)])) as Record<keyof (typeof data.ui)['fr'], string>;
-const stages = data.stages.map((s) => ({ key: s.key, icon: s.icon as IconName, label: typo(s[lang], lang) }));
-const events = data.stages.flatMap((s, i) =>
-  s.events.map((e) => ({ stage: i, day: ui.day.replace('{n}', String(e.day)), text: typo(e[lang], lang) })),
-);
+// JSON : les tuples n'y sont pas typés; buildFlow vérifie identifiants, clés et types à la compilation.
+const flow = buildFlow(data as unknown as RawFlow, lang, strings[lang].day);
+const stages = data.stages.map((s) => typo(s[lang], lang));
 const last = stages.length - 1;
-const finalProgress = ui.progress
-  .replace('{i}', String(stages.length))
-  .replace('{n}', String(stages.length))
-  .replace('{stage}', stages[last]?.label ?? '');
+const CHOICES = [
+  { flag: 'a', legend: ui.answer, options: [ui.answerNow, ui.answerNego] },
+  { flag: 'b', legend: ui.payment, options: [ui.paymentOnTime, ui.paymentLate] },
+];
 ---
 
-<div class="demo-window theme-light dp" data-pipeline>
-  <div class="demo-window__bar" aria-hidden="true"><span></span><span></span><span></span></div>
-  <div class="dp__body">
-    <div class="dp__head">
-      <p class="demo-label">
-        <Icon name="workflow" />{ui.title}
-        <span class="badge">{t(lang, 'demo.badge.sim')}</span>
-        <span class="badge">{t(lang, 'demo.badge.fictive')}</span>
-      </p>
-      <p class="dp__deal">{typo(data.deal[lang], lang)}</p>
-    </div>
+<WorkflowCanvas
+  lang={lang}
+  id={id}
+  flow={flow}
+  title={typo(data.title[lang], lang)}
+  icon="workflow"
+  sub={typo(data.deal[lang], lang)}
+  done={ui.done}
+  stageNone={ui.stageNone}
+  class="dp"
+  attrs={{ 'data-pipeline': '' }}
+  announceAttrs={{ 'data-pipeline-announce': '' }}
+>
+  <Fragment slot="controls">
+    {
+      CHOICES.map((c) => (
+        <fieldset class="dp__field">
+          <legend class="dp__legend">{c.legend}</legend>
+          <div class="demo-segmented">
+            {c.options.map((label, i) => (
+              <label>
+                <input type="radio" name={`${id}-${c.flag}`} value={String(i)} checked={i === 0} data-flag={i === 1 ? c.flag : undefined} />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))
+    }
+  </Fragment>
 
-    <ol class="dp__stages" aria-label={ui.stagesLabel}>
-      {
-        stages.map((s, i) => (
-          <li class="dp__stage" data-stage={i} data-state="done">
-            <span class="dp__dot" aria-hidden="true">
-              <Icon name={s.icon} />
-            </span>
-            <span class="dp__name">{s.label}</span>
-            <span class="visually-hidden">
-              (<span data-state-text>{ui.done}</span>)
-            </span>
-          </li>
-        ))
-      }
+  <div class="dp__stage" slot="aside">
+    <p class="dp__now">
+      {ui.stage}{colon(lang)} <span class="dp__name" data-stage-name>{stages[last]}</span>
+    </p>
+    <ol class="dp__stages" data-stage-bar aria-label={ui.stages}>
+      {stages.map((s, i) => <li aria-current={i === last ? 'step' : undefined} data-on={flow.stageOn[i]}><span class="dp__label">{s}</span></li>)}
     </ol>
-
-    <div class="dp__controls">
-      <p class="dp__progress" data-pipeline-progress>{finalProgress}</p>
-      <div class="dp__buttons">
-        <button type="button" class="btn btn--primary btn--sm" data-advance hidden>
-          <Icon name="arrow-right" />{ui.advance}
-        </button>
-        <button type="button" class="btn btn--secondary btn--sm" data-restart hidden>
-          <Icon name="rotate-ccw" />{ui.restart}
-        </button>
-      </div>
-    </div>
-
-    <div class="dp__log">
-      <p class="demo-label" id={`${id}-log`}><Icon name="list-checks" />{ui.log}</p>
-      <ol class="dp__events" aria-labelledby={`${id}-log`}>
-        {
-          events.map((e) => (
-            <li data-event={e.stage}>
-              <span class="dp__day">{e.day}</span>
-              <span data-text>{e.text}</span>
-            </li>
-          ))
-        }
-      </ol>
-    </div>
-    <p class="visually-hidden" aria-live="polite" data-pipeline-announce></p>
   </div>
-  <template data-pipeline-strings data-progress={ui.progress} data-announce={ui.announce} data-done={ui.done} data-current={ui.current} data-next={ui.next}></template>
-</div>
+</WorkflowCanvas>
 
-<style>
+<style is:global>
+  /* Global (classes préfixées) : pas d'attribut de portée sur chaque élément (budget HTML de l'accueil). */
   @layer components {
-    .dp {
-      --dot: calc(var(--icon-sm) + var(--sp-4));
-    }
-
-    .dp__body {
+    .dp__field {
       display: grid;
-      gap: var(--sp-6);
-      padding: var(--sp-6);
+      gap: var(--sp-2);
+      min-inline-size: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
     }
 
-    .dp__head {
+    .dp__legend {
+      padding: 0;
+      margin-block-end: var(--sp-2);
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-medium);
+    }
+
+    .dp__stage {
       display: grid;
       gap: var(--sp-2);
     }
 
-    .dp__deal {
+    .dp__now {
       font-size: var(--fs-sm);
       color: var(--color-text-2);
     }
 
+    .dp__name {
+      font-weight: var(--fw-medium);
+      color: var(--color-text);
+    }
+
+    /* Entonnoir du CRM : étapes atteintes pleines, à venir en creux, sautées en pointillé (pas la couleur seule);
+       étape courante en gras (aria-current) et nommée au-dessus. */
     .dp__stages {
       list-style: none;
       margin: 0;
       padding: 0;
       display: grid;
-      gap: var(--sp-3);
-
-      @media (min-width: 768px) {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        gap: var(--sp-2);
-      }
-    }
-
-    .dp__stage {
-      position: relative;
-      display: flex;
-      gap: var(--sp-3);
-      align-items: center;
-      font-size: var(--fs-sm);
-      color: var(--color-text-2);
-
-      @media (min-width: 768px) {
-        flex-direction: column;
-        gap: var(--sp-2);
-        text-align: center;
-
-        /* Trait entre deux étapes, allumé une fois l'étape terminée */
-        &:not(:last-child)::after {
-          content: "";
-          position: absolute;
-          inset-block-start: calc(var(--dot) / 2);
-          inset-inline-start: calc(50% + var(--dot) / 2 + var(--sp-1));
-
-          /* Du bord de ce point au bord du suivant : largeur de colonne + écart − point − 2 × sp-1 */
-          inline-size: calc(100% - var(--dot));
-          block-size: var(--border-w);
-          background: var(--line-strong);
-        }
-
-        &[data-state="done"]:not(:last-child)::after {
-          background: var(--jade-600);
-        }
-      }
-    }
-
-    .dp__dot {
-      display: grid;
-      flex: none;
-      place-items: center;
-      inline-size: var(--dot);
-      block-size: var(--dot);
-      border: calc(var(--border-w) * 2) solid var(--line-strong);
-      border-radius: var(--radius-round);
-      background: var(--bg);
-      color: var(--color-text-2);
-
-      & .icon {
-        inline-size: var(--icon-sm);
-        block-size: var(--icon-sm);
-      }
-    }
-
-    /* États : forme et texte, jamais la couleur seule (plein, cerclé, pointillé) */
-    .dp__stage[data-state="done"] {
-      color: var(--color-text);
-
-      & .dp__dot {
-        border-color: var(--jade-600);
-        background: var(--jade-600);
-        color: var(--white);
-      }
-    }
-
-    .dp__stage[data-state="current"] {
-      color: var(--color-text);
-      font-weight: var(--fw-semibold);
-
-      & .dp__dot {
-        border-color: var(--jade-600);
-        color: var(--jade-900);
-        box-shadow: 0 0 0 var(--sp-1) var(--jade-100);
-      }
-    }
-
-    .dp__stage[data-state="next"] .dp__dot {
-      border-style: dashed;
-    }
-
-    .dp__controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--sp-3);
-      align-items: center;
-      justify-content: space-between;
-      padding: var(--sp-4);
-      border: var(--border-w) solid var(--line);
-      border-radius: var(--radius-md);
-      background: var(--surface);
-    }
-
-    .dp__progress {
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-semibold);
-    }
-
-    .dp__buttons {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--sp-2);
-    }
-
-    .dp__log {
-      display: grid;
-      gap: var(--sp-3);
-    }
-
-    .dp__events {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
       gap: var(--sp-1);
-      font-size: var(--fs-sm);
 
       & li {
+        --st-tile: var(--bg);
+        --st-wire: var(--color-idle);
+
         display: grid;
-        grid-template-columns: minmax(var(--sp-16), auto) 1fr;
-        gap: var(--sp-3);
-        padding-block: var(--sp-2);
-        border-block-end: var(--border-w) solid var(--line);
-      }
+        align-content: start;
+        gap: var(--sp-1);
+        font-size: var(--fs-2xs);
+        line-height: var(--lh-tight);
+        color: var(--color-text-2);
 
-      & li.is-new {
-        font-weight: var(--fw-semibold);
-      }
-    }
+        /* Pleine : atteinte; creuse : à venir; creuse et pointillée : sautée par le scénario (data-on) */
+        &::before {
+          content: "";
+          box-sizing: border-box;
+          block-size: calc(var(--sp-1) * 1.5);
+          border: var(--border-w) var(--st-es, solid) var(--st-wire);
+          border-radius: var(--radius-round);
+          background: var(--st-tile);
+        }
 
-    .dp__day {
-      color: var(--color-text-2);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-  }
-
-  @layer motion {
-    @media (prefers-reduced-motion: no-preference) {
-      html:not([data-motion="paused"]) .dp__dot {
-        transition:
-          background-color var(--dur-base) var(--ease-out),
-          border-color var(--dur-base) var(--ease-out);
-      }
-
-      html:not([data-motion="paused"]) .dp__events li.is-new {
-        animation: dp-in var(--dur-slow) var(--ease-out) both;
+        &[aria-current] {
+          color: var(--color-text);
+          font-weight: var(--fw-medium);
+        }
       }
     }
 
-    @keyframes dp-in {
-      from {
-        opacity: 0;
-        transform: translateY(calc(-1 * var(--error-shift)));
+    /* Atteintes : à l'état final (rendu serveur, sauf celles que le scénario saute : data-on), sinon celles que le script a vues */
+    .wf:not(.is-live) .dp__stages li,
+    .dp__stages li[data-x] {
+      --st-tile: var(--jade-600);
+      --st-wire: var(--jade-600);
+    }
+
+    @media (max-width: 899.98px) {
+      .dp__label {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
     }
   }
 </style>
-
-<script>
-  for (const root of document.querySelectorAll<HTMLElement>('[data-pipeline]')) {
-    const stages = [...root.querySelectorAll<HTMLElement>('[data-stage]')];
-    const events = [...root.querySelectorAll<HTMLElement>('[data-event]')];
-    const advance = root.querySelector<HTMLButtonElement>('[data-advance]');
-    const restart = root.querySelector<HTMLButtonElement>('[data-restart]');
-    const progress = root.querySelector<HTMLElement>('[data-pipeline-progress]');
-    const announce = root.querySelector<HTMLElement>('[data-pipeline-announce]');
-    const s = root.querySelector<HTMLElement>('[data-pipeline-strings]')?.dataset ?? {};
-    if (!advance || !restart || stages.length === 0) continue;
-    const last = stages.length - 1;
-    let current = 0;
-    const nameOf = (i: number) => stages[i]?.querySelector('.dp__name')?.textContent?.trim() ?? '';
-
-    const render = (fresh: boolean) => {
-      stages.forEach((el, i) => {
-        const state = i < current ? 'done' : i === current ? 'current' : 'next';
-        el.dataset.state = state;
-        if (i === current) el.setAttribute('aria-current', 'step');
-        else el.removeAttribute('aria-current');
-        const label = el.querySelector('[data-state-text]');
-        if (label) label.textContent = s[state] ?? '';
-      });
-      for (const ev of events) {
-        const i = Number(ev.dataset.event);
-        ev.hidden = i > current;
-        ev.classList.toggle('is-new', fresh && i === current);
-      }
-      if (progress) {
-        progress.textContent = (s.progress ?? '')
-          .replace('{i}', String(current + 1))
-          .replace('{n}', String(stages.length))
-          .replace('{stage}', nameOf(current));
-      }
-      advance.hidden = current === last;
-      restart.hidden = current !== last;
-    };
-
-    advance.addEventListener('click', () => {
-      if (current >= last) return;
-      current += 1;
-      render(true);
-      const first = events.find((ev) => Number(ev.dataset.event) === current)?.querySelector('[data-text]')?.textContent ?? '';
-      if (announce) announce.textContent = (s.announce ?? '').replace('{stage}', nameOf(current)).replace('{event}', first);
-      // Le bouton disparaît à la dernière étape : le focus passe à « Recommencer ».
-      if (current === last) restart.focus();
-    });
-
-    restart.addEventListener('click', () => {
-      current = 0;
-      render(false);
-      if (announce) announce.textContent = progress?.textContent ?? '';
-      advance.focus();
-    });
-
-    render(false);
-  }
-</script>
