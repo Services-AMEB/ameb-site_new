@@ -1,131 +1,464 @@
 {
+  "inboxDate": "2027-02-08",
   "rules": {
-    "keywords": {
-      "devis": ["devis", "soumission", "estimation", "prix", "tarif", "combien", "cout", "budget", "proposition", "quote", "quotation", "pricing", "price", "cost", "proposal", "estimate"],
-      "facturation": ["facture", "factur", "paiement", "payer", "rembours", "credit", "en double", "deux fois", "solde", "invoice", "billing", "payment", "refund", "charged", "twice", "duplicate", "balance"],
-      "soutien": ["connect", "acces", "mot de passe", "erreur", "bogue", "bug", "ne fonctionne", "fonctionne plus", "panne", "bloque", "impossible", "plante", "login", "log in", "password", "error", "not working", "broken", "down", "crash", "locked", "access"],
-      "rendez-vous": ["rendez-vous", "rdv", "rencontre", "disponibilit", "reporter", "deplacer", "annuler", "horaire", "appointment", "meeting", "reschedule", "availability", "book a", "cancel"],
-      "inscription": ["inscri", "billet", "congres", "conference", "colloque", "evenement", "participant", "places", "register", "registration", "ticket", "event", "attendee", "seats"]
+    "lexicon": {
+      "appel-offres": "3:appel d'offres|call for tender|rfp=|soumissionn|tender|registre des fournisseurs|inscription au registre des fournisseurs|supplier registration|formulaire de soumission|bid form;2:date limite de depot|depot des soumissions|submission deadline|bid=|cahier des charges|approvisionnement|procurement|fournisseur|supplier;1:soumission=|soumissions=",
+      "exposant": "3:kiosque|booth|exposant|exhibitor|plan du salon|floor plan;2:salon|trade show|exposition|emplacement;1:entree|entrance",
+      "commandite": "3:commandit|sponsor|partenariat;2:visibilite|visibility|logo|partenaire|partner|forfait|package;1:marketing",
+      "inscription": "3:inscri|register|registration|billet|ticket|places=|seats=;2:tarif membre|member rate|personnes=|people=|participant|attendee;1:congres|conference|colloque|gala",
+      "devis": "3:devis|quote|estimation|estimate|offre de service;2:soumission=|soumissions=|offre=|prix|price|tarif|cout|cost|combien|how much|budget|proposal;1:rabais|discount",
+      "facturation": "3:factur|invoice|billing|paiement en double|duplicate payment|rembours|refund|note de credit|credit note|rappel de paiement|en souffrance|overdue;2:paiement|payment|payer|paid|paye=|preleve|charged|carte de credit|credit card|virement|solde|balance|comptab|accounting|bon de commande|purchase order|deux fois|en double|twice;1:montant|amount",
+      "soutien": "3:mot de passe|password|se connecter|me connecter|log in|login|sans acces|no access|locked out|bogue|bug|message d'erreur|ne fonctionne|not working|reinitialis|reset;2:connect|acces|access|erreur|error|portail|portal|plateforme|platform|site web|website|panne|n'arrive plus|n'arrive pas|can't=|cannot|unable|impossible|telecharg|download;1:compte=|account=|bloque",
+      "rendez-vous": "3:rendez-vous|rdv=|rencontre|meeting|meet=|disponibilit|availability|video call;2:discuter|discuss|appel=|call=|reporter|deplacer|reschedule|annuler|cancel|horaire|schedule|rappeler|call me back",
+      "information": "2:renseignement|information|info=|infos=|brochure|documentation|en savoir plus|learn more|infolettre|newsletter;1:question|savoir si"
     },
-    "urgent": ["urgent", "rapidement", "au plus vite", "des que possible", "aujourd'hui", "ce matin", "demain", "impossible", "bloque", "en panne", "asap", "right away", "today", "this morning", "tomorrow", "immediately", "blocked", "can't", "cannot"],
-    "low": ["quand vous aurez", "pas presse", "aucune urgence", "a titre informatif", "no rush", "whenever", "when you have time", "just curious", "fyi"]
+    "urgent": "2:urgent|urgence|au plus vite|immediatement|sans delai|asap=|right away|immediately|as soon as possible|bloque|blocked|en panne|critique|critical|rush=;1:rapidement|des que possible|quickly",
+    "low": "2:quand vous aurez|quand vous pourrez|a votre convenance|whenever|when you have time|at your convenience|pas presse",
+    "frustrated": "2:inacceptable|unacceptable|toujours pas|still no|still not|deuxieme fois|second time|troisieme fois|third time|sans reponse|no answer|decu|disappointed|plainte|complaint;1:encore|again|relance",
+    "positive": "2:merci beaucoup|mille mercis|thanks a lot|thank you so much|many thanks|ravi|delighted|bravo|felicitations|congratulations;1:au plaisir|looking forward|excellent",
+    "negators": "pas aucun aucune sans ni jamais rien no not never without nothing t",
+    "fillers": "de d du des la le les l un une a an the any vraiment tres si tout really very so too at all",
+    "stopwords": {
+      "fr": "le la les des du de un une et est nous vous je pour avec dans pas que qui notre votre bonjour merci",
+      "en": "the and is are we you i it for with in of to this our your please would hello hi thanks"
+    },
+    "notNames": "bonne dear madame monsieur equipe team",
+    "orgWords": "inc ltee ltd association groupe group fondation foundation organisme organization agence agency centre center obnl nonprofit cooperative",
+    "dueMarkers": "avant|d'ici|au plus tard|date limite|echeance|depot|by=|before|due=|deadline|until",
+    "route": {
+      "appel-offres": "fournisseur ventes",
+      "exposant": "salon evenements",
+      "commandite": "negociation ventes",
+      "inscription": "facturer evenements",
+      "devis": "negociation ventes",
+      "facturation": "paiement comptabilite",
+      "soutien": "retour soutien",
+      "rendez-vous": "rencontre ventes",
+      "information": "information ventes",
+      "autre": "information soutien"
+    },
+    "stageIf": [
+      [
+        "devis commandite exposant",
+        "fournisseur",
+        "contrat|contract|signature|bon de commande|purchase order"
+      ],
+      [
+        "devis commandite exposant",
+        "rencontre",
+        "rencontre|meeting|meet=|rendez-vous|disponibilit|availability"
+      ],
+      [
+        "facturation",
+        "paye",
+        "preleve|charged|paye=|paid|rembours|refund"
+      ]
+    ],
+    "sla": {
+      "urgent": 0,
+      "normal": 1,
+      "faible": 3
+    }
+  },
+  "reply": {
+    "fr": {
+      "hi": "Bonjour {name},",
+      "hi0": "Bonjour,",
+      "thanks": "Merci pour votre message.",
+      "sorry": "Toutes nos excuses pour ce délai.",
+      "warm": "Merci de votre enthousiasme !",
+      "ref": "Référence notée : {ref}.",
+      "qty": "Demande notée pour {qty}.",
+      "due": "Nous tenons compte de votre échéance du {date}.",
+      "bye": "Bonne journée,",
+      "sign": {
+        "ventes": "L’équipe des ventes",
+        "evenements": "L’équipe des événements",
+        "comptabilite": "L’équipe de la comptabilité",
+        "soutien": "L’équipe du soutien"
+      },
+      "cat": {
+        "appel-offres": "Nous analysons les exigences de l’appel d’offres.",
+        "exposant": "Ci-joint : le plan du salon et la trousse de l’exposant.",
+        "commandite": "Ci-joint : notre plan de commandite.",
+        "inscription": "Chaque personne recevra sa confirmation par courriel.",
+        "devis": "Nous préparons votre devis.",
+        "facturation": "Notre comptabilité vérifie la facture et vous confirme la suite.",
+        "soutien": "Un billet de soutien est ouvert pour rétablir votre accès.",
+        "rendez-vous": "Choisissez un moment de rencontre avec le lien ci-dessous.",
+        "information": "Ci-joint : la documentation demandée.",
+        "autre": "La bonne personne vous répondra."
+      }
+    },
+    "en": {
+      "hi": "Hello {name},",
+      "hi0": "Hello,",
+      "thanks": "Thank you for your message.",
+      "sorry": "We apologize for the delay.",
+      "warm": "Thank you for your kind message!",
+      "ref": "Reference noted: {ref}.",
+      "qty": "Request noted for {qty}.",
+      "due": "We have noted your {date} deadline.",
+      "bye": "Best regards,",
+      "sign": {
+        "ventes": "The sales team",
+        "evenements": "The events team",
+        "comptabilite": "The accounting team",
+        "soutien": "The support team"
+      },
+      "cat": {
+        "appel-offres": "We are reviewing the tender requirements.",
+        "exposant": "Attached: the floor plan and the exhibitor kit.",
+        "commandite": "Attached: our sponsorship plan.",
+        "inscription": "Each person will receive a confirmation by email.",
+        "devis": "We are preparing your quote.",
+        "facturation": "Our accounting team is checking the invoice.",
+        "soutien": "A support ticket is open to restore your access.",
+        "rendez-vous": "Pick a meeting time with the link below.",
+        "information": "Attached: the documentation you asked for.",
+        "autre": "The right person will reply shortly."
+      }
+    }
   },
   "samples": [
     {
-      "id": "devis",
-      "from": { "fr": "Julie T. · clinique (fictive)", "en": "Julie T. · clinic (fictional)" },
-      "subject": { "fr": "Automatiser nos rappels", "en": "Automating our reminders" },
+      "id": "ao",
+      "time": "08:47",
+      "from": {
+        "fr": "Nadia Ferland · Organisme fictif",
+        "en": "Nadia Ferland · Fictional Agency"
+      },
+      "subject": {
+        "fr": "Avis d’appel d’offres AO-2027-014",
+        "en": "Call for tenders AO-2027-014"
+      },
       "body": {
-        "fr": "Bonjour, nous aimerions recevoir un devis pour automatiser nos rappels de rendez-vous et nos suivis après visite. Pouvez-vous me rappeler avant vendredi ? Mon numéro : 514 555-0142.",
-        "en": "Hello, we would like a quote to automate our appointment reminders and post-visit follow-ups. Could you call me back before Friday? My number is 514 555-0142."
+        "fr": "Bonjour, vous êtes invités à soumissionner à l’appel d’offres AO-2027-014 pour l’organisation de notre congrès annuel. Questions acceptées avant le 26 février; date limite de dépôt des soumissions : 12 mars à 14 h. Formulaire de soumission signé et preuve d’inscription au registre des fournisseurs exigés.\n— Nadia Ferland, agente d’approvisionnement, Organisme fictif",
+        "en": "Hello, you are invited to bid on call for tenders AO-2027-014 for our annual conference. Questions accepted before February 26; submission deadline: March 12 at 2 p.m. Signed bid form and proof of supplier registration required.\n— Nadia Ferland, procurement officer, Fictional Agency"
+      }
+    },
+    {
+      "id": "exposant",
+      "cross": true,
+      "time": "09:12",
+      "from": {
+        "fr": "Daniel Price · Plein Air Exemple inc.",
+        "en": "Daniel Price · Example Outdoors Inc."
+      },
+      "subject": {
+        "fr": "Réservation de deux kiosques",
+        "en": "Booking two booths"
+      },
+      "body": {
+        "fr": "Bonjour, nous aimerions réserver 2 kiosques (10 x 10) au salon du printemps, côte à côte si possible. Pouvez-vous nous envoyer le plan du salon et la trousse de l’exposant ? Nous devons confirmer à l’interne d’ici vendredi.\nMerci, Daniel Price, Plein Air Exemple inc.",
+        "en": "Hello, we would like to book 2 booths (10 x 10) at the spring trade show, side by side if possible. Could you send us the floor plan and the exhibitor kit? We must confirm internally by Friday.\nThanks, Daniel Price, Example Outdoors Inc."
+      }
+    },
+    {
+      "id": "commandite",
+      "time": "10:05",
+      "from": {
+        "fr": "Isabelle Gagnon · Groupe Exemple",
+        "en": "Isabelle Gagnon · Example Group"
+      },
+      "subject": {
+        "fr": "Plan de commandite",
+        "en": "Sponsorship plan"
+      },
+      "body": {
+        "fr": "Bonjour, notre entreprise souhaite devenir commanditaire de votre prochain congrès. Pourriez-vous nous envoyer votre plan de commandite et les forfaits de visibilité (logo, kiosque, conférence) avec leurs prix ? Nous aimerions aussi vous rencontrer la semaine prochaine pour en discuter.\nAu plaisir,\nIsabelle Gagnon, directrice marketing, Groupe Exemple",
+        "en": "Hello, our company would like to sponsor your next conference. Could you send your sponsorship plan and visibility packages (logo, booth, talk) with prices? We would also like to meet next week to discuss it.\nLooking forward,\nIsabelle Gagnon, Marketing Director, Example Group"
       }
     },
     {
       "id": "facturation",
-      "from": { "fr": "Marc L. · firme comptable (fictive)", "en": "Marc L. · accounting firm (fictional)" },
-      "subject": { "fr": "Facture reçue en double", "en": "Invoice received twice" },
+      "time": "10:41",
+      "from": {
+        "fr": "Marc Lefebvre · Association Exemple",
+        "en": "Marc Lefebvre · Example Association"
+      },
+      "subject": {
+        "fr": "Facture F-2118 prélevée deux fois",
+        "en": "Invoice F-2118 charged twice"
+      },
       "body": {
-        "fr": "Bonjour, nous avons reçu deux fois la facture n° F-2118 de 1 250 $. C’est urgent : notre fin de mois est demain. Pouvez-vous corriger et nous confirmer par courriel à compta@exemple.ca ?",
-        "en": "Hello, we received invoice no. F-2118 for $1,250 twice. It’s urgent: our month-end is tomorrow. Could you fix it and confirm by email at accounting@example.com?"
+        "fr": "Bonjour, la facture F-2118 de 1 250 $ a été prélevée deux fois sur notre carte de crédit. C’est la deuxième fois que nous vous écrivons, toujours pas de réponse ! Merci de rembourser le paiement en double aujourd’hui.\n— Marc Lefebvre, Comptabilité, Association Exemple, 514 555-0187",
+        "en": "Hello, invoice F-2118 for $1,250 was charged twice to our credit card. This is the second time we are writing, still no answer! Please refund the duplicate payment today.\n— Marc Lefebvre, Accounting, Example Association, 514 555-0187"
       }
     },
     {
       "id": "soutien",
-      "from": { "fr": "Sophie R. · association (fictive)", "en": "Sophie R. · association (fictional)" },
-      "subject": { "fr": "Accès bloqué au portail", "en": "Locked out of the portal" },
+      "time": "11:20",
+      "from": {
+        "fr": "Sophie Roy · Membre",
+        "en": "Sophie Roy · Member"
+      },
+      "subject": {
+        "fr": "Impossible d’accéder au portail",
+        "en": "Can’t access the portal"
+      },
       "body": {
-        "fr": "Depuis ce matin, impossible de me connecter au portail des membres : un message d’erreur s’affiche à chaque tentative. Notre équipe est bloquée.",
-        "en": "Since this morning I can’t log in to the member portal: an error message shows up on every attempt. Our team is blocked."
+        "fr": "Bonjour, depuis ce matin je n’arrive plus à me connecter au portail des membres : « mot de passe invalide », même après la réinitialisation. Je dois télécharger mon attestation avant demain midi.\nMerci de votre aide,\nSophie Roy\nsophie.roy@exemple.ca",
+        "en": "Hello, since this morning I can’t log in to the member portal: “invalid password”, even after the reset. I need to download my attestation before noon tomorrow.\nThanks for your help,\nSophie Roy\nsophie.roy@exemple.ca"
       }
     },
     {
       "id": "inscription",
-      "from": { "fr": "Karim B. · OBNL (fictif)", "en": "Karim B. · nonprofit (fictional)" },
-      "subject": { "fr": "Trois places au congrès", "en": "Three seats at the conference" },
+      "time": "13:34",
+      "from": {
+        "fr": "Karim Benali · OBNL Exemple",
+        "en": "Karim Benali · Example Nonprofit"
+      },
+      "subject": {
+        "fr": "Inscrire trois personnes au congrès",
+        "en": "Registering three people for the conference"
+      },
       "body": {
-        "fr": "Bonjour ! Est-ce encore possible d’inscrire trois personnes au congrès du 14 mai ? Aucune urgence, quand vous aurez un moment. Merci !",
-        "en": "Hi! Is it still possible to register three people for the May 14 conference? No rush, whenever you have a moment. Thanks!"
+        "fr": "Bonjour ! Est-il encore possible d’inscrire 3 personnes de notre équipe au congrès du 14 mai ? Le tarif membre s’applique-t-il ? Aucune urgence, quand vous aurez un moment. Merci beaucoup ! Karim Benali, OBNL Exemple",
+        "en": "Hi! Can we still register 3 people from our team for the May 14 conference? Does the member rate apply? No rush, whenever you have a moment. Thanks a lot! Karim Benali, Example Nonprofit"
       }
     }
   ],
   "categories": {
-    "devis": {
-      "label": { "fr": "Demande de devis", "en": "Quote request" },
-      "team": { "fr": "Ventes", "en": "Sales" },
-      "summary": { "fr": "Un prospect souhaite une proposition et attend un retour.", "en": "A prospect wants a proposal and is waiting for a reply." },
-      "actions": {
-        "fr": ["Fiche prospect créée ou mise à jour dans le CRM", "Occasion ouverte dans le pipeline de ventes", "Tâche « Préparer le devis » assignée"],
-        "en": ["Lead record created or updated in the CRM", "Opportunity opened in the sales pipeline", "Task “Prepare the quote” assigned"]
+    "appel-offres": {
+      "label": {
+        "fr": "Appel d’offres",
+        "en": "Call for tenders"
       },
-      "reply": {
-        "fr": "Bonjour,\n\nMerci pour votre demande. Nous préparons une proposition adaptée à votre situation et un membre de notre équipe vous contactera sous peu pour préciser vos besoins.\n\nBonne journée,",
-        "en": "Hello,\n\nThank you for your request. We are preparing a proposal tailored to your situation, and a member of our team will contact you shortly to clarify your needs.\n\nBest regards,"
+      "task": {
+        "fr": "Analyser l’appel d’offres et décider d’y répondre",
+        "en": "Review the call for tenders and decide to bid"
       }
     },
-    "facturation": {
-      "label": { "fr": "Facturation", "en": "Billing" },
-      "team": { "fr": "Finances", "en": "Finance" },
-      "summary": { "fr": "Un client signale un problème de facture et demande une correction.", "en": "A client reports an invoice problem and asks for a correction." },
-      "actions": {
-        "fr": ["Facture retrouvée dans le système comptable", "Doublon signalé à l’équipe des finances", "Suivi programmé jusqu’à la confirmation"],
-        "en": ["Invoice located in the accounting system", "Duplicate flagged to the finance team", "Follow-up scheduled until confirmed"]
+    "exposant": {
+      "label": {
+        "fr": "Exposant / kiosque",
+        "en": "Exhibitor / booth"
       },
-      "reply": {
-        "fr": "Bonjour,\n\nMerci de nous l’avoir signalé. Notre équipe des finances vérifie la facture mentionnée et vous confirmera la correction par courriel.\n\nBonne journée,",
-        "en": "Hello,\n\nThank you for letting us know. Our finance team is checking the invoice you mentioned and will confirm the correction by email.\n\nBest regards,"
+      "task": {
+        "fr": "Envoyer le plan du salon et retenir les kiosques",
+        "en": "Send the floor plan and hold the booths"
       }
     },
-    "soutien": {
-      "label": { "fr": "Soutien technique", "en": "Technical support" },
-      "team": { "fr": "Service client", "en": "Customer service" },
-      "summary": { "fr": "Un utilisateur ne peut plus accéder à un outil et son travail est bloqué.", "en": "A user can no longer access a tool and their work is blocked." },
-      "actions": {
-        "fr": ["Billet de soutien ouvert et lié au compte", "Articles de la base de connaissances suggérés", "Responsable de garde avisé"],
-        "en": ["Support ticket opened and linked to the account", "Knowledge base articles suggested", "On-call agent notified"]
+    "commandite": {
+      "label": {
+        "fr": "Commandite",
+        "en": "Sponsorship"
       },
-      "reply": {
-        "fr": "Bonjour,\n\nNous avons bien reçu votre signalement et un billet de soutien est ouvert. Un membre de notre équipe s’en occupe en priorité et vous tiendra au courant.\n\nBonne journée,",
-        "en": "Hello,\n\nWe received your report and a support ticket is open. A member of our team is handling it as a priority and will keep you posted.\n\nBest regards,"
-      }
-    },
-    "rendez-vous": {
-      "label": { "fr": "Rendez-vous", "en": "Appointment" },
-      "team": { "fr": "Accueil", "en": "Front desk" },
-      "summary": { "fr": "Une personne veut prendre, déplacer ou annuler un rendez-vous.", "en": "Someone wants to book, move or cancel an appointment." },
-      "actions": {
-        "fr": ["Disponibilités vérifiées dans l’agenda", "Lien de prise de rendez-vous préparé", "Rappel automatique programmé"],
-        "en": ["Availability checked in the calendar", "Booking link prepared", "Automatic reminder scheduled"]
-      },
-      "reply": {
-        "fr": "Bonjour,\n\nMerci pour votre message. Vous pouvez choisir le moment qui vous convient grâce au lien de prise de rendez-vous ci-dessous; vous recevrez un rappel automatique.\n\nBonne journée,",
-        "en": "Hello,\n\nThank you for your message. You can pick the time that suits you with the booking link below; you will receive an automatic reminder.\n\nBest regards,"
+      "task": {
+        "fr": "Envoyer le plan de commandite",
+        "en": "Send the sponsorship plan"
       }
     },
     "inscription": {
-      "label": { "fr": "Inscription à un événement", "en": "Event registration" },
-      "team": { "fr": "Événements", "en": "Events" },
-      "summary": { "fr": "Un participant veut s’inscrire ou inscrire d’autres personnes à un événement.", "en": "An attendee wants to register themselves or others for an event." },
-      "actions": {
-        "fr": ["Places restantes vérifiées", "Lien d’inscription de groupe préparé", "Fiche participant créée ou mise à jour"],
-        "en": ["Remaining seats checked", "Group registration link prepared", "Attendee record created or updated"]
+      "label": {
+        "fr": "Inscription",
+        "en": "Registration"
       },
-      "reply": {
-        "fr": "Bonjour,\n\nMerci de votre intérêt ! Vous trouverez ci-dessous le lien pour inscrire votre groupe. Chaque personne recevra sa confirmation et ses rappels automatiquement.\n\nBonne journée,",
-        "en": "Hello,\n\nThank you for your interest! Below is the link to register your group. Each person will receive their confirmation and reminders automatically.\n\nBest regards,"
+      "task": {
+        "fr": "Confirmer les inscriptions",
+        "en": "Confirm the registrations"
+      }
+    },
+    "devis": {
+      "label": {
+        "fr": "Devis",
+        "en": "Quote"
+      },
+      "task": {
+        "fr": "Préparer le devis",
+        "en": "Prepare the quote"
+      }
+    },
+    "facturation": {
+      "label": {
+        "fr": "Facturation et paiement",
+        "en": "Billing and payment"
+      },
+      "task": {
+        "fr": "Vérifier la facture et le compte",
+        "en": "Check the invoice and the account"
+      }
+    },
+    "soutien": {
+      "label": {
+        "fr": "Soutien technique",
+        "en": "Technical support"
+      },
+      "task": {
+        "fr": "Rétablir l’accès et répondre au billet",
+        "en": "Restore access and answer the ticket"
+      }
+    },
+    "rendez-vous": {
+      "label": {
+        "fr": "Rendez-vous",
+        "en": "Meeting"
+      },
+      "task": {
+        "fr": "Proposer des plages de rencontre",
+        "en": "Offer meeting times"
+      }
+    },
+    "information": {
+      "label": {
+        "fr": "Demande d’information",
+        "en": "Information request"
+      },
+      "task": {
+        "fr": "Répondre avec la documentation",
+        "en": "Reply with the documentation"
       }
     },
     "autre": {
-      "label": { "fr": "À qualifier", "en": "To be qualified" },
-      "team": { "fr": "Boîte commune", "en": "Shared inbox" },
-      "summary": { "fr": "La demande ne correspond à aucune catégorie connue : une personne la qualifie.", "en": "The request matches no known category: a person qualifies it." },
-      "actions": {
-        "fr": ["Demande placée dans la file « À qualifier »", "Responsable de la boîte commune avisé"],
-        "en": ["Request placed in the “To be qualified” queue", "Shared inbox owner notified"]
+      "label": {
+        "fr": "Autre",
+        "en": "Other"
       },
-      "reply": {
-        "fr": "Bonjour,\n\nMerci pour votre message. Nous l’avons bien reçu et la bonne personne vous répondra rapidement.\n\nBonne journée,",
-        "en": "Hello,\n\nThank you for your message. We have received it and the right person will get back to you quickly.\n\nBest regards,"
+      "task": {
+        "fr": "Qualifier la demande",
+        "en": "Qualify the request"
       }
+    }
+  },
+  "stages": {
+    "information": {
+      "fr": "Demande d’information",
+      "en": "Information request"
+    },
+    "salon": {
+      "fr": "Salon des exposants",
+      "en": "Exhibitor show"
+    },
+    "rencontre": {
+      "fr": "En attente de rencontre",
+      "en": "Awaiting meeting"
+    },
+    "negociation": {
+      "fr": "En négociation",
+      "en": "In negotiation"
+    },
+    "fournisseur": {
+      "fr": "Signature et processus fournisseur",
+      "en": "Signature and supplier process"
+    },
+    "facturer": {
+      "fr": "À facturer",
+      "en": "To be invoiced"
+    },
+    "paiement": {
+      "fr": "Attente de paiement",
+      "en": "Awaiting payment"
+    },
+    "paye": {
+      "fr": "Payé",
+      "en": "Paid"
+    },
+    "retour": {
+      "fr": "Attente de retour",
+      "en": "Awaiting reply"
+    }
+  },
+  "teams": {
+    "ventes": {
+      "fr": "Ventes",
+      "en": "Sales"
+    },
+    "evenements": {
+      "fr": "Événements",
+      "en": "Events"
+    },
+    "comptabilite": {
+      "fr": "Comptabilité",
+      "en": "Accounting"
+    },
+    "soutien": {
+      "fr": "Soutien",
+      "en": "Support"
+    }
+  },
+  "ui": {
+    "fr": {
+      "received": "Reçu",
+      "today": "aujourd’hui",
+      "confidence": "Confiance",
+      "lang": "Langue",
+      "langs": {
+        "fr": "français",
+        "en": "anglais"
+      },
+      "tone": "Ton",
+      "tones": {
+        "frustre": "frustré",
+        "neutre": "neutre",
+        "positif": "positif"
+      },
+      "also": "Aussi",
+      "noSignal": "aucun indice",
+      "prioWhy": "Priorité {p}",
+      "deadline": "échéance dans {n} j",
+      "dueClient": "échéance du client",
+      "dueSla": "règle de la démo, priorité {p}",
+      "missing": "à compléter",
+      "qty": "Quantité",
+      "dateInfo": "Autre date",
+      "draftIn": "Rédigé en {lang}"
+    },
+    "en": {
+      "received": "Received",
+      "today": "today",
+      "confidence": "Confidence",
+      "lang": "Language",
+      "langs": {
+        "fr": "French",
+        "en": "English"
+      },
+      "tone": "Tone",
+      "tones": {
+        "frustre": "frustrated",
+        "neutre": "neutral",
+        "positif": "positive"
+      },
+      "also": "Also",
+      "noSignal": "no signal",
+      "prioWhy": "{p} priority",
+      "deadline": "deadline in {n} d",
+      "dueClient": "client deadline",
+      "dueSla": "demo rule, {p} priority",
+      "missing": "to be completed",
+      "qty": "Quantity",
+      "dateInfo": "Other date",
+      "draftIn": "Written in {lang}"
+    }
+  },
+  "labels": {
+    "fr": {
+      "simNote": "Simulation : règles préparées dans votre navigateur, aucune donnée envoyée.",
+      "why": "Pourquoi ce classement",
+      "message": "Message analysé",
+      "scores": "Indices par catégorie",
+      "auto": "Automatisation proposée",
+      "crm": "Fiche CRM",
+      "contact": "Contact",
+      "org": "Organisation",
+      "stage": "Étape suggérée",
+      "team": "Équipe",
+      "task": "Tâche",
+      "due": "À faire d’ici"
+    },
+    "en": {
+      "simNote": "Simulation: rules prepared in your browser, no data sent.",
+      "why": "Why this classification",
+      "message": "Analyzed message",
+      "scores": "Signals by category",
+      "auto": "Proposed automation",
+      "crm": "CRM record",
+      "contact": "Contact",
+      "org": "Organization",
+      "stage": "Suggested stage",
+      "team": "Team",
+      "task": "Task",
+      "due": "Due"
     }
   }
 }

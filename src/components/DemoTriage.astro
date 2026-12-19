@@ -1,16 +1,22 @@
 ---
 /**
  * Démo « Tri des demandes par IA » (simulation, ADR-012).
- * Rendu serveur complet du premier exemple (lisible sans JS); le script reclasse
- * localement avec src/lib/triage.ts. Aucun appel réseau, aucune donnée envoyée.
+ * Boîte de réception fictive inspirée de vrais cas (appel d'offres, exposants, commandites, facturation,
+ * soutien, inscriptions). Moteur déterministe et explicable : src/lib/triage.ts (lexique dans
+ * src/data/demos/triage.json), rendu partagé : src/lib/triage-view.ts.
+ * Sans JS : analyse complète du premier exemple. Avec JS : les autres exemples et le texte libre sont
+ * analysés dans le navigateur. Aucun appel réseau, aucune donnée envoyée.
+ * Les exemples sont datés du jour fictif `inboxDate` (« demain », « vendredi » s'y rapportent);
+ * le texte libre, de la date du jour.
  */
 import Icon from './Icon.astro';
 import '../styles/demos.css';
 import data from '../data/demos/triage.json';
-import { triage, type Category, type Extracted, type TriageRules } from '../lib/triage';
+import { CATEGORIES, formatDate, triage, type ReplyKit, type TriageRules } from '../lib/triage';
+import { renderAnalysis, type View } from '../lib/triage-view';
 import type { Lang } from '../i18n/routes';
 import { t } from '../i18n/ui';
-import { typo } from '../lib/typo';
+import { colon, typo } from '../lib/typo';
 
 interface Props {
   lang: Lang;
@@ -18,39 +24,56 @@ interface Props {
 }
 
 const { lang, id = 'dt' } = Astro.props;
-const rules = data.rules as TriageRules;
-const cats = data.categories as Record<Category, (typeof data.categories)['devis']>;
-const FIELDS = ['email', 'phone', 'amount', 'date', 'reference'] as const;
+const tl = (s: string) => typo(s, lang);
+/** Typographie appliquée à toutes les chaînes d'un objet, dans la langue `l`. */
+const deep = <T,>(o: T, l: Lang = lang): T =>
+  (typeof o === 'string' ? typo(o, l) : Object.fromEntries(Object.entries(o as object).map(([k, x]) => [k, deep(x, l)]))) as T;
+const pick = <T,>(o: Record<string, Record<Lang, T>>) => Object.fromEntries(Object.entries(o).map(([k, x]) => [k, deep(x[lang])]));
+const L = deep(data.labels[lang]);
+const c = colon(lang);
 
-const first = data.samples[0]!;
-const r0 = triage(first.body[lang], rules);
-const c0 = cats[r0.category];
-const extracted0 = FIELDS.filter((f) => r0.extracted[f]).map((f) => [t(lang, `triage.field.${f}`), r0.extracted[f] as string]);
-
-/** Chaînes déjà typographiées, transmises au script. */
-const payload = {
-  rules,
-  samples: Object.fromEntries(data.samples.map((s) => [s.id, s.body[lang]])),
-  categories: Object.fromEntries(
-    Object.entries(cats).map(([k, c]) => [
-      k,
-      {
-        label: typo(c.label[lang], lang),
-        team: typo(c.team[lang], lang),
-        summary: typo(c.summary[lang], lang),
-        actions: c.actions[lang].map((a) => typo(a, lang)),
-        reply: typo(c.reply[lang], lang),
-      },
-    ]),
-  ),
+const view: View = {
+  lang,
+  colon: c,
+  cats: Object.fromEntries(
+    CATEGORIES.map((k) => {
+      const cat = data.categories[k];
+      return [k, { l: tl(cat.label[lang]), t: tl(cat.task[lang]) }];
+    }),
+  ) as View['cats'],
+  stages: pick(data.stages),
+  teams: pick(data.teams),
   prio: { urgent: t(lang, 'triage.prio.urgent'), normal: t(lang, 'triage.prio.normal'), faible: t(lang, 'triage.prio.faible') },
-  fields: Object.fromEntries(FIELDS.map((f) => [f, t(lang, `triage.field.${f}`)])),
-  none: t(lang, 'triage.none'),
-  announce: t(lang, 'triage.announce'),
-  approved: t(lang, 'triage.approved'),
+  fields: {
+    email: t(lang, 'triage.field.email'),
+    phone: t(lang, 'triage.field.phone'),
+    amount: t(lang, 'triage.field.amount'),
+    date: t(lang, 'triage.field.date'),
+    reference: t(lang, 'triage.field.reference'),
+    none: t(lang, 'triage.none'),
+  },
+  u: deep(data.ui[lang]),
 };
-type Payload = typeof payload & { extracted?: Extracted };
-const json = JSON.stringify(payload satisfies Payload);
+/** Brouillons dans les deux langues : la réponse suit la langue du message, pas celle de la page. */
+const kits = { fr: deep(data.reply.fr, 'fr'), en: deep(data.reply.en, 'en') } as Record<Lang, ReplyKit>;
+
+/** « 8 h 47 » / « 8:47 a.m. » */
+const clock = (hm: string) => {
+  const [h = 0, m = 0] = hm.split(':').map(Number);
+  const mm = String(m).padStart(2, '0');
+  return lang === 'fr' ? `${h}\u00a0h\u00a0${mm}` : `${h % 12 || 12}:${mm}\u00a0${h < 12 ? 'a' : 'p'}.m.`;
+};
+const other: Lang = lang === 'fr' ? 'en' : 'fr';
+const samples = data.samples.map((s) => {
+  const sl: Lang = 'cross' in s && s.cross ? other : lang;
+  return { ...s, sl, text: typo(s.body[sl], sl), received: `${formatDate(data.inboxDate, lang)}, ${clock(s.time)}` };
+});
+const first = samples[0]!;
+const r0 = triage(first.text, data.rules as unknown as TriageRules, { ref: data.inboxDate, lang });
+/** Champs `data-v` remplis au build (premier exemple), puis par le script. */
+const v0 = renderAnalysis(r0, view, kits[r0.lang], first.received);
+
+const json = JSON.stringify({ v: view, kits, rules: data.rules, ref: data.inboxDate, announce: t(lang, 'triage.announce'), approved: t(lang, 'triage.approved') });
 ---
 
 <div class="demo-window theme-light dt" data-triage data-lang={lang}>
@@ -58,16 +81,23 @@ const json = JSON.stringify(payload satisfies Payload);
   <div class="dt__grid">
     <div class="dt__inbox">
       <fieldset class="dt__list">
-        <legend class="demo-label"><Icon name="inbox" />{t(lang, 'triage.inbox')}</legend>
+        <legend class="demo-label"><Icon name="inbox" />{t(lang, 'triage.inbox')}<span class="badge">{t(lang, 'demo.badge.fictive')}</span></legend>
         <p class="dt__hint">{t(lang, 'triage.inboxHint')}</p>
         {
-          data.samples.map((s, i) => (
+          samples.map((s, i) => (
             <label class="dt__msg">
               <input type="radio" name={`${id}-sample`} value={s.id} checked={i === 0} />
               <span class="dt__msg-body">
-                <span class="dt__from">{typo(s.from[lang], lang)}</span>
-                <span class="dt__subject">{typo(s.subject[lang], lang)}</span>
-                <span class="dt__preview">{typo(s.body[lang], lang)}</span>
+                <span class="dt__from">
+                  <span>{typo(s.from[s.sl], s.sl)}</span>
+                  <span data-time>{clock(s.time)}</span>
+                </span>
+                <span class="dt__subject" lang={s.sl === lang ? undefined : s.sl}>
+                  {typo(s.subject[s.sl], s.sl)}
+                </span>
+                <span class="dt__preview" lang={s.sl === lang ? undefined : s.sl} data-body>
+                  {s.text}
+                </span>
               </span>
             </label>
           ))
@@ -75,7 +105,7 @@ const json = JSON.stringify(payload satisfies Payload);
       </fieldset>
       <form class="dt__custom" data-triage-form hidden>
         <label for={`${id}-custom`}>{t(lang, 'triage.custom')}</label>
-        <textarea class="input" id={`${id}-custom`} name="text" rows="3" maxlength="600" aria-describedby={`${id}-custom-hint`}></textarea>
+        <textarea class="input" id={`${id}-custom`} name="text" rows="4" maxlength="800" aria-describedby={`${id}-custom-hint`}></textarea>
         <p class="dt__hint" id={`${id}-custom-hint`}>{t(lang, 'triage.customHint')}</p>
         <button type="submit" class="btn btn--secondary btn--sm"><Icon name="bot" />{t(lang, 'triage.analyze')}</button>
       </form>
@@ -86,49 +116,75 @@ const json = JSON.stringify(payload satisfies Payload);
         <Icon name="bot" />{t(lang, 'triage.result')}
         <span class="badge">{t(lang, 'demo.badge.sim')}</span>
       </p>
-      <ol class="dt__steps" data-steps>
+      <p class="dt__hint">{L.simNote}</p>
+      <ol class="dt__steps">
         <li class="dt__step" style="--i: 0">
           <span class="dt__k">{t(lang, 'triage.category')}</span>
-          <span class="dt__row">
-            <strong class="dt__cat" data-v="category">{typo(c0.label[lang], lang)}</strong>
-            <span class="prio" data-prio={r0.priority} data-v="priority">{t(lang, `triage.prio.${r0.priority}`)}</span>
-          </span>
+          <p class="dt__row">
+            <strong class="dt__cat" data-v="category" set:html={v0.category} />
+            <span class="prio" data-prio={r0.priority} data-v="priority" set:html={v0.priority} />
+          </p>
+          <p class="dt__sig" data-v="meta" set:html={v0.meta} />
         </li>
         <li class="dt__step" style="--i: 1">
-          <span class="dt__k">{t(lang, 'triage.summary')}</span>
-          <p data-v="summary">{typo(c0.summary[lang], lang)}</p>
+          <span class="dt__k">{L.why}</span>
+          <p class="dt__sub">
+            {L.message}{c}
+            <mark class="k-c">{t(lang, 'triage.category')}</mark>
+            <mark class="k-p">{t(lang, 'triage.priority')}</mark>
+            <mark class="k-t">{view.u.tone}</mark>
+          </p>
+          <p class="dt__box" lang={r0.lang} data-v="text" set:html={v0.text} />
+          <p class="dt__sub">{L.scores}</p>
+          <ul class="dt__bars" data-v="bars" set:html={v0.bars} />
+          <p class="dt__sig" data-v="prio" set:html={v0.prio} />
         </li>
         <li class="dt__step" style="--i: 2">
           <span class="dt__k">{t(lang, 'triage.extracted')}</span>
-          <dl class="dt__fields" data-v="extracted">
-            {
-              extracted0.length ? (
-                extracted0.map(([k, v]) => (
-                  <div>
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))
-              ) : (
-                <div>
-                  <dt>{t(lang, 'triage.none')}</dt>
-                </div>
-              )
-            }
-          </dl>
+          <dl class="dt__fields" data-v="fields" set:html={v0.fields} />
         </li>
         <li class="dt__step" style="--i: 3">
-          <span class="dt__k">{t(lang, 'triage.routing')}</span>
-          <span class="dt__row"><Icon name="route" /><strong data-v="team">{typo(c0.team[lang], lang)}</strong></span>
-          <ul class="dt__actions" data-v="actions">
-            {c0.actions[lang].map((a) => <li><Icon name="check" /><span>{typo(a, lang)}</span></li>)}
-          </ul>
+          <span class="dt__k">{L.auto}</span>
+          <div class="dt__cards">
+            <div class="dt__card">
+              <p class="dt__h">{L.crm}</p>
+              <dl>
+                {
+                  [
+                    ['contact', L.contact],
+                    ['org', L.org],
+                    ['stage', L.stage],
+                    ['team', L.team],
+                  ].map(([k, label]) => (
+                    <div>
+                      <dt>{label}</dt>
+                      <dd data-v={k} set:html={v0[k!]} />
+                    </div>
+                  ))
+                }
+              </dl>
+            </div>
+            <div class="dt__card">
+              <p class="dt__h">{L.task}</p>
+              <p data-v="task" set:html={v0.task} />
+              <dl>
+                <div>
+                  <dt>{L.due}</dt>
+                  <dd data-v="due" set:html={v0.due} />
+                </div>
+              </dl>
+            </div>
+          </div>
         </li>
         <li class="dt__step" style="--i: 4">
           <span class="dt__k">{t(lang, 'triage.draft')}</span>
-          <p class="dt__reply" data-v="reply">{typo(c0.reply[lang], lang)}</p>
+          <p class="dt__hint" data-v="lang" set:html={v0.lang} />
+          <p class="dt__box dt__reply" lang={r0.lang} data-v="reply" set:html={v0.reply} />
           <div class="dt__approve">
-            <button type="button" class="btn btn--primary btn--sm" data-approve hidden><Icon name="check" />{t(lang, 'triage.approve')}</button>
+            <button type="button" class="btn btn--primary btn--sm" data-approve hidden>
+              <Icon name="check" />
+              {t(lang, 'triage.approve')}
+            </button>
             <p class="dt__approved" data-approved hidden></p>
           </div>
         </li>
@@ -145,37 +201,64 @@ const json = JSON.stringify(payload satisfies Payload);
     .dt__grid {
       display: grid;
       gap: var(--sp-6);
-      padding: var(--sp-6);
+      padding: var(--sp-4);
 
-      @media (min-width: 900px) {
-        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      @media (min-width: 768px) {
+        padding: var(--sp-6);
+      }
+
+      @media (min-width: 1024px) {
+        grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
       }
     }
 
-    .dt__inbox {
+    .dt__inbox,
+    .dt__panel,
+    .dt__steps,
+    .dt__step,
+    .dt__list,
+    .dt__card {
       display: grid;
-      gap: var(--sp-4);
       align-content: start;
+      min-inline-size: 0;
+    }
+
+    .dt__inbox,
+    .dt__panel,
+    .dt__steps {
+      gap: var(--sp-4);
     }
 
     .dt__list {
-      display: grid;
       gap: var(--sp-2);
       border: 0;
       padding: 0;
       margin: 0;
-      min-inline-size: 0;
     }
 
-    .dt__hint {
+    .dt__hint,
+    .dt__sig,
+    .dt__sub,
+    .dt__box,
+    .dt__human,
+    .dt__approved,
+    .dt__card dl,
+    .dt__bars,
+    .dt__fields {
       font-size: var(--fs-sm);
+    }
+
+    .dt__hint,
+    .dt__sig,
+    .dt__human,
+    .dt :global(.dt__why) {
       color: var(--color-text-2);
     }
 
     .dt__msg {
       position: relative;
       display: block;
-      padding: var(--sp-3) var(--sp-4);
+      padding: var(--sp-2) var(--sp-3);
       border: var(--border-w) solid var(--line);
       border-radius: var(--radius-md);
       background: var(--bg);
@@ -209,17 +292,28 @@ const json = JSON.stringify(payload satisfies Payload);
 
     .dt__msg-body {
       display: grid;
-      gap: var(--sp-1);
       min-inline-size: 0;
     }
 
     .dt__from {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--sp-2);
       font-size: var(--fs-xs);
       color: var(--color-text-2);
+
+      & span:last-child {
+        flex: none;
+        font-variant-numeric: tabular-nums;
+      }
     }
 
-    .dt__subject {
-      font-weight: var(--fw-semibold);
+    .dt__subject,
+    .dt__sub,
+    .dt__custom label,
+    .dt__approved,
+    .dt :global(:is(dd, .dt__bv)) {
+      font-weight: var(--fw-medium);
     }
 
     .dt__preview {
@@ -236,15 +330,12 @@ const json = JSON.stringify(payload satisfies Payload);
       gap: var(--sp-2);
       justify-items: start;
 
-      & label {
-        font-weight: var(--fw-semibold);
+      & textarea {
+        inline-size: 100%;
       }
     }
 
     .dt__panel {
-      display: grid;
-      gap: var(--sp-4);
-      align-content: start;
       padding: var(--sp-4);
       border-radius: var(--radius-lg);
       background: var(--surface);
@@ -259,15 +350,13 @@ const json = JSON.stringify(payload satisfies Payload);
       list-style: none;
       padding: 0;
       margin: 0;
-      display: grid;
-      gap: var(--sp-4);
     }
 
     .dt__step {
-      display: grid;
       gap: var(--sp-2);
       padding-block-end: var(--sp-4);
       border-block-end: var(--border-w) solid var(--line);
+      overflow-wrap: anywhere;
 
       &:last-child {
         border: 0;
@@ -281,20 +370,89 @@ const json = JSON.stringify(payload satisfies Payload);
       color: var(--color-text-2);
     }
 
-    .dt__row {
+    .dt__row,
+    .dt__approve {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: var(--sp-2) var(--sp-3);
+    }
 
-      & .icon {
-        color: var(--jade-600);
-      }
+    .dt__cat,
+    .dt__h {
+      font-family: var(--font-display);
+      font-weight: var(--fw-semibold);
     }
 
     .dt__cat {
-      font-family: var(--font-display);
       font-size: var(--fs-lg);
+    }
+
+    .dt__box,
+    .dt__card {
+      padding: var(--sp-3) var(--sp-4);
+      background: var(--bg);
+      border: var(--border-w) solid var(--line);
+      border-radius: var(--radius-md);
+    }
+
+    .dt__box {
+      white-space: pre-line;
+    }
+
+    .dt__reply {
+      border-style: dashed;
+    }
+
+    /* Surlignage : catégorie (jade), priorité (ambre), ton (souligné). La liste des indices le dit aussi en texte. */
+    .dt :global(mark) {
+      padding-inline: var(--border-w);
+      border-radius: var(--border-w);
+      color: inherit;
+      background: var(--jade-100);
+    }
+
+    .dt :global(mark.k-p) {
+      background: var(--amber-100);
+    }
+
+    .dt :global(mark.k-t) {
+      background: none;
+      text-decoration: underline wavy var(--amber-700);
+      text-underline-offset: var(--focus-offset);
+    }
+
+    .dt__bars {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: var(--sp-3);
+    }
+
+    .dt__bars :global(li) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--sp-1) var(--sp-3);
+    }
+
+    .dt__bars :global(:is(.dt__bar, .dt__sig)) {
+      grid-column: 1 / -1;
+    }
+
+    .dt__bars :global(.dt__bar) {
+      block-size: var(--sp-2);
+      border-radius: var(--radius-sm);
+      background: var(--line);
+      overflow: hidden;
+    }
+
+    .dt__bars :global(.dt__bar)::before {
+      content: "";
+      display: block;
+      block-size: 100%;
+      inline-size: var(--w, 0%);
+      background: var(--jade-600);
     }
 
     .dt__fields {
@@ -302,68 +460,51 @@ const json = JSON.stringify(payload satisfies Payload);
       flex-wrap: wrap;
       gap: var(--sp-2);
       margin: 0;
-
-      & div {
-        display: inline-flex;
-        gap: var(--sp-2);
-        padding: var(--sp-1) var(--sp-3);
-        border-radius: var(--radius-sm);
-        background: var(--bg);
-        border: var(--border-w) solid var(--line);
-        font-size: var(--fs-sm);
-      }
-
-      & dt {
-        color: var(--color-text-2);
-      }
-
-      & dd {
-        margin: 0;
-        font-weight: var(--fw-semibold);
-        font-variant-numeric: tabular-nums;
-      }
     }
 
-    .dt__actions {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: grid;
-      gap: var(--sp-1);
-      font-size: var(--fs-sm);
-
-      & li {
-        display: flex;
-        gap: var(--sp-2);
-        align-items: start;
-      }
-
-      & .icon {
-        inline-size: var(--icon-sm);
-        block-size: var(--icon-sm);
-        color: var(--jade-600);
-      }
-    }
-
-    .dt__reply {
-      white-space: pre-line;
-      padding: var(--sp-4);
-      background: var(--bg);
-      border: var(--border-w) dashed var(--line);
-      border-radius: var(--radius-md);
-      font-size: var(--fs-sm);
-    }
-
-    .dt__approve {
-      display: flex;
+    .dt__fields :global(div) {
+      display: inline-flex;
       flex-wrap: wrap;
+      gap: 0 var(--sp-2);
+      max-inline-size: 100%;
+      padding: var(--sp-1) var(--sp-3);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: var(--border-w) solid var(--line);
+    }
+
+    .dt :global(dt) {
+      color: var(--color-text-2);
+    }
+
+    .dt :global(dd) {
+      margin: 0;
+    }
+
+    .dt__cards {
+      display: grid;
       gap: var(--sp-3);
-      align-items: center;
+
+      @media (min-width: 600px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .dt__card {
+      gap: var(--sp-2);
+
+      & dl {
+        display: grid;
+        gap: var(--sp-1);
+        margin: 0;
+      }
+    }
+
+    .dt :global(.dt__why) {
+      font-weight: var(--fw-regular);
     }
 
     .dt__approved {
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-semibold);
       color: var(--jade-900);
     }
 
@@ -371,8 +512,6 @@ const json = JSON.stringify(payload satisfies Payload);
       display: flex;
       gap: var(--sp-2);
       align-items: start;
-      font-size: var(--fs-sm);
-      color: var(--color-text-2);
     }
   }
 
@@ -382,6 +521,12 @@ const json = JSON.stringify(payload satisfies Payload);
         animation: dt-in var(--dur-slow) var(--ease-out) both;
         animation-delay: calc(var(--dur-fast) * var(--i, 0));
       }
+
+      html:not([data-motion="paused"]) .dt.is-running .dt__bars :global(.dt__bar)::before {
+        transform-origin: left;
+        animation: dt-bar var(--dur-slow) var(--ease-out) both;
+        animation-delay: var(--dur-base);
+      }
     }
 
     @keyframes dt-in {
@@ -390,114 +535,56 @@ const json = JSON.stringify(payload satisfies Payload);
         transform: translateY(var(--error-shift));
       }
     }
+
+    @keyframes dt-bar {
+      from {
+        transform: scaleX(0);
+      }
+    }
   }
 </style>
 
 <script>
-  import { triage, type Category, type Extracted, type Priority, type TriageRules } from '../lib/triage';
+  import { formatDate, triage, type Lang, type ReplyKit, type TriageRules } from '../lib/triage';
+  import { renderAnalysis, type View } from '../lib/triage-view';
 
-  type Data = {
-    rules: TriageRules;
-    samples: Record<string, string>;
-    categories: Record<Category, { label: string; team: string; summary: string; actions: string[]; reply: string }>;
-    prio: Record<Priority, string>;
-    fields: Record<keyof Extracted, string>;
-    none: string;
-    announce: string;
-    approved: string;
-  };
-
-  const CHECK =
-    '<svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>';
+  type Data = { v: View; kits: Record<Lang, ReplyKit>; rules: TriageRules; ref: string; announce: string; approved: string };
 
   for (const root of document.querySelectorAll<HTMLElement>('[data-triage]')) {
     const raw = root.querySelector('[data-triage-data]')?.textContent;
     if (!raw) continue;
     const d = JSON.parse(raw) as Data;
-    const v = (k: string) => root.querySelector<HTMLElement>(`[data-v="${k}"]`);
-    const announce = root.querySelector<HTMLElement>('[data-announce]');
-    const approve = root.querySelector<HTMLButtonElement>('[data-approve]');
-    const approved = root.querySelector<HTMLElement>('[data-approved]');
-    const form = root.querySelector<HTMLFormElement>('[data-triage-form]');
+    const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel);
+    const approve = $<HTMLButtonElement>('[data-approve]');
+    const approved = $('[data-approved]');
+    const form = $<HTMLFormElement>('[data-triage-form]');
+    const panel = $('.dt__panel');
+    const radios = root.querySelectorAll<HTMLInputElement>('input[type="radio"]');
 
-    const panel = root.querySelector<HTMLElement>('.dt__panel');
-    const reveal = () => {
-      // Sur mobile, le résultat est sous la boîte de réception : on l'amène à l'écran.
-      if (!panel) return;
-      const box = panel.getBoundingClientRect();
-      if (box.top > window.innerHeight * 0.8 || box.bottom < 0) {
-        const smooth = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
-        panel.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
+    const show = (text: string, ref: string, received: string) => {
+      const r = triage(text, d.rules, { ref, lang: d.v.lang });
+      const html = renderAnalysis(r, d.v, d.kits[r.lang], received);
+      for (const el of root.querySelectorAll<HTMLElement>('[data-v]')) {
+        el.innerHTML = html[el.dataset.v!] ?? '';
+        if (el.hasAttribute('lang')) el.lang = r.lang;
       }
-    };
-
-    const render = (text: string) => {
-      const r = triage(text, d.rules);
-      const c = d.categories[r.category];
-      const set = (k: string, s: string) => {
-        const el = v(k);
-        if (el) el.textContent = s;
-      };
-      set('category', c.label);
-      set('priority', d.prio[r.priority]);
-      v('priority')?.setAttribute('data-prio', r.priority);
-      set('summary', c.summary);
-      set('team', c.team);
-      set('reply', c.reply);
-
-      const dl = v('extracted');
-      if (dl) {
-        dl.replaceChildren();
-        const entries = (Object.keys(d.fields) as (keyof Extracted)[]).filter((f) => r.extracted[f]);
-        if (!entries.length) {
-          const row = document.createElement('div');
-          const dt = document.createElement('dt');
-          dt.textContent = d.none;
-          row.append(dt);
-          dl.append(row);
-        }
-        for (const f of entries) {
-          const row = document.createElement('div');
-          const dt = document.createElement('dt');
-          const dd = document.createElement('dd');
-          dt.textContent = d.fields[f];
-          dd.textContent = r.extracted[f] ?? '';
-          row.append(dt, dd);
-          dl.append(row);
-        }
-      }
-
-      const ul = v('actions');
-      if (ul) {
-        ul.replaceChildren();
-        for (const a of c.actions) {
-          const li = document.createElement('li');
-          const span = document.createElement('span');
-          span.textContent = a;
-          li.innerHTML = CHECK;
-          li.append(span);
-          ul.append(li);
-        }
-      }
-
-      if (approve) {
-        approve.hidden = false;
-        approve.disabled = false;
-      }
+      $('[data-prio]')?.setAttribute('data-prio', r.priority);
+      if (approve) approve.disabled = false;
       if (approved) approved.hidden = true;
       root.classList.remove('is-running');
       void root.offsetWidth; // relance l'apparition des étapes
       root.classList.add('is-running');
-      if (announce) announce.textContent = d.announce.replace('{category}', c.label).replace('{priority}', d.prio[r.priority].toLowerCase());
+      const live = $('[data-announce]');
+      if (live) live.textContent = d.announce.replace('{category}', html.category!).replace('{priority}', html.priority!.toLowerCase());
+      // Sur mobile, le résultat est sous la boîte de réception : on l'amène à l'écran.
+      if (panel && panel.getBoundingClientRect().top > innerHeight * 0.8) panel.scrollIntoView();
     };
 
-    for (const radio of root.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
+    for (const radio of radios) {
       radio.addEventListener('change', () => {
-        const text = d.samples[radio.value];
-        if (radio.checked && text) {
-          render(text);
-          reveal();
-        }
+        const label = radio.closest('label');
+        const text = label?.querySelector('[data-body]')?.textContent?.trim();
+        if (radio.checked && text) show(text, d.ref, `${formatDate(d.ref, d.v.lang)}, ${label!.querySelector('[data-time]')?.textContent}`);
       });
     }
 
@@ -505,14 +592,13 @@ const json = JSON.stringify(payload satisfies Payload);
       form.hidden = false;
       form.addEventListener('submit', (e) => {
         e.preventDefault();
-        const text = new FormData(form).get('text')?.toString().trim() ?? '';
-        if (!text) {
-          form.querySelector('textarea')?.focus();
-          return;
-        }
-        for (const radio of root.querySelectorAll<HTMLInputElement>('input[type="radio"]')) radio.checked = false;
-        render(text);
-        reveal();
+        const text = new FormData(form).get('text')?.toString().trim();
+        if (!text) return form.querySelector('textarea')?.focus();
+        for (const radio of radios) radio.checked = false;
+        // Texte libre : « demain », « vendredi »… se rapportent à la date du jour.
+        const now = new Date();
+        const today = new Date(+now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+        show(text, today, `${d.v.u.today}, ${formatDate(today, d.v.lang)}`);
       });
     }
 
