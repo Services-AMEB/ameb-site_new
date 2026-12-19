@@ -61,3 +61,18 @@ test('CSS en retard (comme dans WebKit) : les jetons de la scène silo circulent
   await expect.poll(toks).not.toBe(a);
   expect(errors).toEqual([]);
 });
+
+test('CSS livré sans imbrication native (ignorée par Safari avant 16.5)', async ({ request }) => {
+  const html = await (await request.get('/')).text();
+  const sheets = [...html.matchAll(/href="(\/_astro\/[^"]+\.css)"/g)].map((m) => m[1]!);
+  const inline = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]!);
+  const css = [...inline, ...(await Promise.all(sheets.map(async (href) => (await request.get(href)).text())))].join('\n');
+  // Une règle imbriquée commence par « & » à l'intérieur d'un bloc : vite.build.cssTarget doit la dérouler.
+  expect(css.match(/\{[^{}]*&[.:[ ]/g) ?? []).toEqual([]);
+});
+
+test('diagnostic du navigateur (guide de style, aperçu seulement) : verdict affiché', async ({ page }) => {
+  await page.goto('/styleguide/');
+  await expect(page.locator('[data-diag-verdict]')).toHaveText('Le hero s’anime dans ce navigateur.', { timeout: 15_000 });
+  await expect(page.locator('[data-diag-list]')).toContainText('Imbrication CSS native');
+});

@@ -45,6 +45,14 @@ export default defineConfig({
     processor: satteri({ mdastPlugins: [typoFrPlugin] }),
   },
 
+  // CSS compilé pour les navigateurs encore répandus (ADR-021, correction du propriétaire : rien ne bougeait
+  // dans Safari). L'imbrication CSS native n'existe que depuis Safari 16.5 : en deçà, toute règle imbriquée
+  // (`&.is-on`, `@media` imbriqué…) est ignorée. La cible ci-dessous la fait dérouler en CSS classique.
+  // Plancher Safari 15.4 : première version avec @layer, sans quoi rien ne s'appliquerait de toute façon.
+  vite: {
+    build: { cssTarget: ['safari15.4', 'ios15.4', 'chrome111', 'edge111', 'firefox113'] },
+  },
+
   integrations: [
     sitemap({
       filter: (page) => !excluded.has(page),
