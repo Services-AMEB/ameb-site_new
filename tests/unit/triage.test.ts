@@ -42,7 +42,9 @@ test('chaque exemple : catégorie, priorité, étape du CRM et équipe, en FR et
       const r = run(s.body[lang]);
       assert.deepEqual([r.category, r.priority, r.stage, r.team], EXPECTED[s.id], `${s.id} ${lang}`);
       assert.equal(r.lang, lang, `${s.id} : langue détectée`);
-      assert.ok(r.confidence >= 80, `${s.id} ${lang} : confiance ${r.confidence}`);
+      // Part des indices : nette en tête, jamais saturée (le message de commandite mêle quatre sujets).
+      assert.ok(r.confidence >= (s.id === 'commandite' ? 40 : 75) && r.confidence <= 95, `${s.id} ${lang} : confiance ${r.confidence}`);
+      assert.ok(r.scores.slice(1).every((x) => x.p * 2 <= r.confidence), `${s.id} ${lang} : ${JSON.stringify(r.scores)}`);
     }
   }
 });
@@ -61,6 +63,9 @@ test('négation : « pas urgent », « aucune urgence », « no rush » abaissen
   assert.equal(run('Bonjour, ce n’est pas urgent, mais pouvez-vous m’envoyer un devis ?').priority, 'faible');
   assert.equal(run('Aucune urgence : j’aimerais un devis pour deux kiosques.').priority, 'faible');
   assert.equal(run('Hi, could you send a quote? No rush.').priority, 'faible');
+  assert.equal(run('Hi, there’s no urgency.').priority, 'faible');
+  const en = run('Not urgent at all, whenever.');
+  assert.deepEqual([en.priority, en.lang], ['faible', 'en']);
   const r = run('Pas urgent du tout.');
   const neg = r.signals.find((s) => s.k === 'p')!;
   assert.equal(r.text.slice(neg.s, neg.e), 'Pas urgent', 'le surlignage couvre la négation');
@@ -77,10 +82,15 @@ test('plusieurs intentions : devis et rencontre', () => {
   assert.match(draftReply(c, kits.fr), /plan de commandite[\s\S]*rencontre/);
 });
 
-test('confiance normalisée : la catégorie retenue en tête, « Autre » sans indice suffisant', () => {
+test('confiance : part des indices, la catégorie retenue en tête, chaque indice dans une barre', () => {
   const r = run(sample('commandite').fr);
   assert.equal(r.scores[0]!.c, 'commandite');
-  assert.ok(r.scores.reduce((a, s) => a + s.p, 0) <= 101);
+  assert.ok(r.scores.reduce((a, s) => a + s.p, 0) <= 100 + r.scores.length / 2);
+  // L'intention secondaire a sa barre; chaque catégorie surlignée aussi.
+  assert.ok(r.scores.some((x) => x.c === 'rendez-vous' && x.p > 10));
+  for (const g of r.signals) if (g.k === 'c') assert.ok(r.scores.some((x) => x.c === g.cat), `${g.cat} sans barre`);
+  const ao = run(sample('ao').fr);
+  assert.ok(ao.confidence < 95 && ao.scores.every((x) => x.p >= 1), JSON.stringify(ao.scores));
   const weak = run('Bonjour, une petite question en passant.');
   assert.equal(weak.category, 'autre');
   const none = run('Bonjour.');
@@ -93,7 +103,7 @@ test('le nom de l’expéditeur ne compte pas comme indice (« Daniel Price » n
 });
 
 test('dates relatives résolues depuis la date de réception (lundi 8 février 2027)', () => {
-  const iso = (text: string) => findDates(normalize(text), ref).map((d) => d.iso);
+  const iso = (text: string, at = ref) => findDates(normalize(text), at).map((d) => d.iso);
   assert.deepEqual(iso('demain'), ['2027-02-09']);
   assert.deepEqual(iso('avant vendredi'), ['2027-02-12']);
   assert.deepEqual(iso('by Friday'), ['2027-02-12']);
@@ -103,7 +113,12 @@ test('dates relatives résolues depuis la date de réception (lundi 8 février 2
   assert.deepEqual(iso('la semaine prochaine'), ['2027-02-15']);
   assert.deepEqual(iso('lundi prochain'), ['2027-02-15']);
   assert.deepEqual(iso('le 12 mars à 14 h'), ['2027-03-12']);
-  assert.deepEqual(iso('le 1er février'), ['2028-02-01'], 'date passée : l’an prochain');
+  assert.deepEqual(iso('le 1er février'), ['2027-02-01'], 'date passée de quelques jours : même année');
+  assert.deepEqual(iso('le 5 janvier', '2026-12-19'), ['2027-01-05'], 'passée de plus de six mois : l’an prochain');
+  assert.deepEqual(iso('le 2 décembre', '2026-12-19'), ['2026-12-02']);
+  assert.deepEqual(iso('le 20 avril. Puis le 3 janv. 2028.'), ['2027-04-20', '2028-01-03']);
+  const span = findDates(normalize('Le 20 avril. Puis le 3 janv. 2028.'), ref).map((d) => [d.s, d.e]);
+  assert.deepEqual(span, [[3, 11], [21, 33]], 'le point final n’est pris qu’après une abréviation');
   assert.deepEqual(iso('2027-03-01'), ['2027-03-01']);
   assert.deepEqual(iso('depuis ce matin, et lundi dernier'), [], 'passé : pas une échéance');
   assert.deepEqual(iso('maintenant 2 kiosques et 3 décisions'), [], 'ni « maintenant » ni « décisions » ne sont des mois');
@@ -111,6 +126,31 @@ test('dates relatives résolues depuis la date de réception (lundi 8 février 2
   assert.equal(formatDate('2027-02-12', 'fr', ref), 'vendredi 12 février');
   assert.equal(formatDate('2027-03-01', 'fr', ref), 'lundi 1er mars');
   assert.equal(formatDate('2028-02-01', 'en', ref), 'Tuesday, February 1, 2028');
+});
+
+test('échéances : marqueur et force; date passée ou simple mention, jamais une échéance', () => {
+  const ent = (text: string) => extract(text, ref, rules).dates.map((d) => [d.iso, d.w > 0]);
+  assert.deepEqual(ent('Nous avons payé la facture F-1033 par virement le 2 février.'), [['2027-02-02', false]]);
+  assert.deepEqual(ent('Payée avant le 2 février.'), [['2027-02-02', false]], 'passée : pas une échéance');
+  assert.deepEqual(ent('Nous aimerions vous rencontrer la semaine prochaine.'), [['2027-02-15', false]]);
+  assert.deepEqual(ent('Pas de souci pour vendredi.'), [['2027-02-12', false]]);
+  assert.deepEqual(ent('Pouvez-vous répondre d’ici vendredi ?'), [['2027-02-12', true]]);
+  assert.deepEqual(ent('Réponse demain svp'), [['2027-02-09', true]], '« demain » : échéance sans marqueur');
+  assert.deepEqual(ent('Réponse d’ici 2 semaines'), [['2027-02-22', true]]);
+  // Appel d'offres : la date limite de dépôt l'emporte sur la date des questions, la plus proche fixe la tâche.
+  const ao = run(sample('ao').fr);
+  assert.equal(ao.due?.iso, '2027-03-12');
+  assert.equal(ao.taskDue, '2027-02-26');
+  assert.match(draftReply(ao, kits.fr), /Échéance notée\u00a0: vendredi 12 mars\./);
+  assert.equal(run(sample('ao').en).due?.iso, '2027-03-12');
+  // Rencontre : une date mentionnée n'est pas « votre échéance ».
+  const c = run(sample('commandite').fr);
+  assert.equal(c.due, undefined);
+  assert.equal(c.priority, 'normal');
+  const reply = draftReply(c, kits.fr);
+  assert.doesNotMatch(reply, /[ÉE]chéance/);
+  assert.match(reply, /Des plages sont ouvertes autour du lundi 15 février\./);
+  assert.match(draftReply(run('Pouvez-vous déplacer mon rendez-vous de jeudi ?'), kits.fr), /autour du jeudi 11 février/);
 });
 
 test('échéance, priorité et délai de réponse (règle de la démo)', () => {
@@ -169,6 +209,61 @@ test('entités : nom, organisation, courriel, téléphone, montants, quantités,
   assert.equal(extract('Merci ! Bonne journée', ref, rules).name, undefined, 'formule de politesse, pas un nom');
 });
 
+test('nom : composés, particules, apostrophes; jamais coupé ni inventé', () => {
+  const name = (text: string) => extract(text, ref, rules).name;
+  assert.equal(name('Bonjour, voici notre demande.\n— Jean-François Côté'), 'Jean-François Côté');
+  assert.equal(name('Merci, Marie-Ève Lavoie'), 'Marie-Ève Lavoie');
+  assert.equal(name('Bonjour,\nHélène Bouchard-Desrosiers\nGroupe Exemple'), 'Hélène Bouchard-Desrosiers');
+  assert.equal(name('Thanks,\nJohn O’Neil'), 'John O’Neil');
+  assert.equal(name('Au plaisir,\nAnne de Tilly, Fondation Exemple'), 'Anne de Tilly');
+  assert.equal(name('Je m’appelle Julie Tremblay de la Fondation Exemple.'), 'Julie Tremblay');
+  for (const text of [
+    'Thanks for the quick reply. Could you send the floor plan?',
+    'Merci. Pouvez-vous m’envoyer le plan du salon?',
+    'Merci pour votre retour rapide. Lundi nous convient.',
+    'Merci, Montréal est parfait pour nous.',
+    'Thank you! Microsoft Teams works for us.',
+    'Merci,\nCordialement,\nGroupe Exemple',
+  ]) {
+    const r = run(text);
+    assert.equal(r.entities.name, undefined, text);
+    assert.match(draftReply(r, kits[r.lang]), /^(?:Bonjour|Hello),\n/, text);
+  }
+  for (const s of data.samples) {
+    for (const lang of ['fr', 'en'] as const) {
+      const r = run(s.body[lang]);
+      assert.doesNotMatch(draftReply(r, kits[r.lang]).split('\n')[0]!, /[-'’] ?,$/, `${s.id} ${lang}`);
+    }
+  }
+});
+
+test('organisation : signature, « chez », « de la part de », « I work at »', () => {
+  const org = (text: string) => extract(text, ref, rules).org;
+  assert.equal(org('Bonjour, je vous écris de la part de Groupe Exemple pour une commandite.'), 'Groupe Exemple');
+  assert.equal(org('Bonjour, je travaille chez Groupe Exemple et j’aimerais un devis.'), 'Groupe Exemple');
+  assert.equal(org('Hi, my name is Anna Lee, I work at Example Foundation. Can we meet?'), 'Example Foundation');
+  assert.equal(org('Merci,\nSophie Roy, Association Exemple.'), 'Association Exemple');
+  assert.equal(org('Merci,\nDaniel Price, Plein Air Exemple inc.'), 'Plein Air Exemple inc.');
+});
+
+test('lexique : la demande explicite l’emporte sur le sujet; égalités départagées exprès', () => {
+  const route = (text: string) => {
+    const r = run(text);
+    return [r.category, r.secondary, r.stage, r.team];
+  };
+  assert.deepEqual(route('Bonjour, nous aimerions un devis pour un gala de 200 personnes le 5 juin.'), ['devis', [], 'negociation', 'ventes']);
+  assert.deepEqual(route('Hello, we’d like a quote for 200 attendees at our spring gala.'), ['devis', [], 'negociation', 'ventes']);
+  assert.deepEqual(route('Avez-vous reçu notre paiement pour la commandite ?'), ['facturation', [], 'paiement', 'comptabilite']);
+  assert.deepEqual(route('Nous n’avons toujours pas reçu notre facture pour la commandite.'), ['facturation', [], 'paiement', 'comptabilite']);
+  assert.deepEqual(route('J’aimerais m’inscrire à votre infolettre.'), ['information', [], 'information', 'ventes']);
+  assert.deepEqual(route('Please subscribe me to your newsletter.'), ['information', [], 'information', 'ventes']);
+  // Égalité de score : l'ordre du lexique (facturation, devis, soutien, rendez-vous, puis les sujets).
+  assert.deepEqual(Object.keys(rules.lexicon).slice(0, 4), ['facturation', 'devis', 'soutien', 'rendez-vous']);
+  const tie = run('Une question : la commandite et la facture.');
+  assert.equal(tie.scores[0]!.p, tie.scores[1]!.p);
+  assert.equal(tie.category, 'facturation');
+});
+
 test('surlignage : HTML échappé, indices dans des <mark>', () => {
   const html = highlight('<b>Facture</b> & "urgent"', [
     { s: 3, e: 10, k: 'c' },
@@ -186,7 +281,8 @@ test('brouillon personnalisé, typographie française', () => {
   const r = run(sample('facturation').fr);
   const reply = draftReply(r, kits.fr);
   assert.match(reply, /^Bonjour Marc,/);
-  assert.match(reply, /excuses/);
+  assert.match(reply, /excuses pour ce désagrément/);
+  assert.match(reply, /Échéance notée\u00a0: aujourd’hui\./, 'échéance du jour');
   assert.match(reply, /F-2118/);
   assert.match(reply, /L’équipe de la comptabilité$/);
   assert.ok(!/ [;:!?]/.test(reply), 'espaces insécables avant la ponctuation haute');

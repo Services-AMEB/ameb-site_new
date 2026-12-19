@@ -2,17 +2,17 @@
   "inboxDate": "2027-02-08",
   "rules": {
     "lexicon": {
+      "facturation": "4:notre paiement|mon paiement|votre paiement|our payment|my payment|your payment|paiement pour|payment for|facture pour|invoice for|notre facture|our invoice;3:factur|invoice|billing|paiement en double|duplicate payment|rembours|refund|note de credit|credit note|rappel de paiement|en souffrance|overdue;2:paiement|payment|payer|paid|paye=|preleve|charged|carte de credit|credit card|virement|solde|balance|comptab|accounting|bon de commande|purchase order|deux fois|en double|twice;1:montant|amount",
+      "devis": "4:devis pour|soumission pour|quote for|estimate for|estimation pour|offre de service;3:devis|quote|estimation|estimate;2:soumission=|soumissions=|offre=|prix|price|tarif|cout|cost|combien|how much|budget|proposal;1:rabais|discount",
+      "soutien": "3:mot de passe|password|se connecter|me connecter|log in|login|sans acces|no access|locked out|bogue|bug|message d'erreur|ne fonctionne|not working|reinitialis|reset;2:connect|acces|access|erreur|error|portail|portal|plateforme|platform|site web|website|panne|n'arrive plus|n'arrive pas|can't=|cannot|unable|impossible|telecharg|download;1:compte=|account=|bloque",
+      "rendez-vous": "3:rendez-vous|rdv=|rencontre|meeting|meet=|disponibilit|availability|video call;2:discuter|discuss|appel=|call=|reporter|deplacer|reschedule|annuler|cancel|horaire|schedule|rappeler|call me back",
       "appel-offres": "3:appel d'offres|call for tender|rfp=|soumissionn|tender|registre des fournisseurs|inscription au registre des fournisseurs|supplier registration|formulaire de soumission|bid form;2:date limite de depot|depot des soumissions|submission deadline|bid=|cahier des charges|approvisionnement|procurement|fournisseur|supplier;1:soumission=|soumissions=",
       "exposant": "3:kiosque|booth|exposant|exhibitor|plan du salon|floor plan;2:salon|trade show|exposition|emplacement;1:entree|entrance",
       "commandite": "3:commandit|sponsor|partenariat;2:visibilite|visibility|logo|partenaire|partner|forfait|package;1:marketing",
       "inscription": "3:inscri|register|registration|billet|ticket|places=|seats=;2:tarif membre|member rate|personnes=|people=|participant|attendee;1:congres|conference|colloque|gala",
-      "devis": "3:devis|quote|estimation|estimate|offre de service;2:soumission=|soumissions=|offre=|prix|price|tarif|cout|cost|combien|how much|budget|proposal;1:rabais|discount",
-      "facturation": "3:factur|invoice|billing|paiement en double|duplicate payment|rembours|refund|note de credit|credit note|rappel de paiement|en souffrance|overdue;2:paiement|payment|payer|paid|paye=|preleve|charged|carte de credit|credit card|virement|solde|balance|comptab|accounting|bon de commande|purchase order|deux fois|en double|twice;1:montant|amount",
-      "soutien": "3:mot de passe|password|se connecter|me connecter|log in|login|sans acces|no access|locked out|bogue|bug|message d'erreur|ne fonctionne|not working|reinitialis|reset;2:connect|acces|access|erreur|error|portail|portal|plateforme|platform|site web|website|panne|n'arrive plus|n'arrive pas|can't=|cannot|unable|impossible|telecharg|download;1:compte=|account=|bloque",
-      "rendez-vous": "3:rendez-vous|rdv=|rencontre|meeting|meet=|disponibilit|availability|video call;2:discuter|discuss|appel=|call=|reporter|deplacer|reschedule|annuler|cancel|horaire|schedule|rappeler|call me back",
-      "information": "2:renseignement|information|info=|infos=|brochure|documentation|en savoir plus|learn more|infolettre|newsletter;1:question|savoir si"
+      "information": "4:infolettre|newsletter;2:renseignement|information|info=|infos=|brochure|documentation|en savoir plus|learn more;1:question|savoir si"
     },
-    "urgent": "2:urgent|urgence|au plus vite|immediatement|sans delai|asap=|right away|immediately|as soon as possible|bloque|blocked|en panne|critique|critical|rush=;1:rapidement|des que possible|quickly",
+    "urgent": "2:urgent|urgenc|au plus vite|immediatement|sans delai|asap=|right away|immediately|as soon as possible|bloque|blocked|en panne|critique|critical|rush=|pressing|pressant;1:rapidement|des que possible|quickly",
     "low": "2:quand vous aurez|quand vous pourrez|a votre convenance|whenever|when you have time|at your convenience|pas presse",
     "frustrated": "2:inacceptable|unacceptable|toujours pas|still no|still not|deuxieme fois|second time|troisieme fois|third time|sans reponse|no answer|decu|disappointed|plainte|complaint;1:encore|again|relance",
     "positive": "2:merci beaucoup|mille mercis|thanks a lot|thank you so much|many thanks|ravi|delighted|bravo|felicitations|congratulations;1:au plaisir|looking forward|excellent",
@@ -20,11 +20,11 @@
     "fillers": "de d du des la le les l un une a an the any vraiment tres si tout really very so too at all",
     "stopwords": {
       "fr": "le la les des du de un une et est nous vous je pour avec dans pas que qui notre votre bonjour merci",
-      "en": "the and is are we you i it for with in of to this our your please would hello hi thanks"
+      "en": "the and is are we you i it for with in of to this our your please would hello hi thanks not at all can could"
     },
-    "notNames": "bonne dear madame monsieur equipe team",
+    "notNames": "bonne cher chere dear madame monsieur equipe team cordialement salutations regards best",
     "orgWords": "inc ltee ltd association groupe group fondation foundation organisme organization agence agency centre center obnl nonprofit cooperative",
-    "dueMarkers": "avant|d'ici|au plus tard|date limite|echeance|depot|by=|before|due=|deadline|until",
+    "dueMarkers": "3:date limite|echeance|depot|deadline|due=|au plus tard|no later than;1:avant|d'ici|by=|before|until|within|jusqu'au|sous=",
     "route": {
       "appel-offres": "fournisseur ventes",
       "exposant": "salon evenements",
@@ -65,11 +65,13 @@
       "hi": "Bonjour {name},",
       "hi0": "Bonjour,",
       "thanks": "Merci pour votre message.",
-      "sorry": "Toutes nos excuses pour ce délai.",
+      "sorry": "Toutes nos excuses pour ce désagrément.",
       "warm": "Merci de votre enthousiasme !",
       "ref": "Référence notée : {ref}.",
       "qty": "Demande notée pour {qty}.",
-      "due": "Nous tenons compte de votre échéance du {date}.",
+      "due": "Échéance notée : {date}.",
+      "meet": "Des plages sont ouvertes autour du {date}.",
+      "today": "aujourd’hui",
       "bye": "Bonne journée,",
       "sign": {
         "ventes": "L’équipe des ventes",
@@ -94,11 +96,13 @@
       "hi": "Hello {name},",
       "hi0": "Hello,",
       "thanks": "Thank you for your message.",
-      "sorry": "We apologize for the delay.",
+      "sorry": "We apologize for the inconvenience.",
       "warm": "Thank you for your kind message!",
       "ref": "Reference noted: {ref}.",
       "qty": "Request noted for {qty}.",
-      "due": "We have noted your {date} deadline.",
+      "due": "Deadline noted: {date}.",
+      "meet": "Slots are open around {date}.",
+      "today": "today",
       "bye": "Best regards,",
       "sign": {
         "ventes": "The sales team",
@@ -214,8 +218,8 @@
         "en": "Registering three people for the conference"
       },
       "body": {
-        "fr": "Bonjour ! Est-il encore possible d’inscrire 3 personnes de notre équipe au congrès du 14 mai ? Le tarif membre s’applique-t-il ? Aucune urgence, quand vous aurez un moment. Merci beaucoup ! Karim Benali, OBNL Exemple",
-        "en": "Hi! Can we still register 3 people from our team for the May 14 conference? Does the member rate apply? No rush, whenever you have a moment. Thanks a lot! Karim Benali, Example Nonprofit"
+        "fr": "Bonjour ! Est-il encore possible d’inscrire 3 personnes de notre équipe au congrès du 14 mai ? Le tarif membre s’applique-t-il ? Aucune urgence, quand vous aurez un moment. Merci beaucoup !\nKarim Benali, OBNL Exemple",
+        "en": "Hi! Can we still register 3 people from our team for the May 14 conference? Does the member rate apply? No rush, whenever you have a moment. Thanks a lot!\nKarim Benali, Example Nonprofit"
       }
     }
   ],
@@ -401,8 +405,7 @@
       "dueSla": "règle de la démo, priorité {p}",
       "missing": "à compléter",
       "qty": "Quantité",
-      "dateInfo": "Autre date",
-      "draftIn": "Rédigé en {lang}"
+      "dateInfo": "Date mentionnée"
     },
     "en": {
       "received": "Received",
@@ -427,8 +430,7 @@
       "dueSla": "demo rule, {p} priority",
       "missing": "to be completed",
       "qty": "Quantity",
-      "dateInfo": "Other date",
-      "draftIn": "Written in {lang}"
+      "dateInfo": "Date mentioned"
     }
   },
   "labels": {

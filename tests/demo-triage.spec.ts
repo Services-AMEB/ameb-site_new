@@ -15,11 +15,19 @@ test('exemples : catégorie, étape du CRM, équipe et brouillon, sans requête 
   const demo = page.locator('[data-triage]');
   const v = (k: string) => demo.locator(`[data-v="${k}"]`);
 
-  // Premier exemple, rendu au build : appel d'offres
+  // Premier exemple, rendu au build : appel d'offres. La date limite de dépôt est l'échéance citée,
+  // la date des questions est seulement mentionnée (et fixe la tâche, plus proche).
   await expect(v('category')).toHaveText('Appel d’offres');
   await expect(v('stage')).toContainText('Signature et processus fournisseur');
   await expect(v('team')).toHaveText('Ventes');
   await expect(v('text').locator('mark.k-c').first()).toBeVisible();
+  await expect(v('fields').locator('div', { hasText: 'Échéance' })).toContainText('vendredi 12 mars');
+  await expect(v('fields').locator('div', { hasText: 'Date mentionnée' })).toContainText('vendredi 26 février');
+  await expect(v('reply')).toContainText('Échéance notée : vendredi 12 mars.');
+  await expect(v('due')).toContainText('vendredi 26 février');
+  // Références insécables (jamais coupées à leur trait d'union)
+  await expect(v('fields').locator('.nw')).toHaveText('AO-2027-014');
+  await expect(v('reply').locator('.nw')).toHaveText('AO-2027-014');
 
   // Facture prélevée deux fois : urgente, ton frustré, étape « Payé », comptabilité
   await demo.locator('.dt__msg').nth(3).click();
@@ -41,10 +49,14 @@ test('exemples : catégorie, étape du CRM, équipe et brouillon, sans requête 
   await expect(v('reply')).toContainText('Hello Daniel,');
   await expect(v('fields')).toContainText('2 booths');
 
-  // Commandite et rencontre : deux intentions
+  // Commandite et rencontre : deux intentions; « la semaine prochaine » est une date mentionnée, pas une échéance
   await demo.locator('.dt__msg').nth(2).click();
   await expect(v('meta')).toContainText('Aussi : Rendez-vous');
   await expect(v('stage')).toContainText('En attente de rencontre');
+  await expect(v('bars')).toContainText('Rendez-vous');
+  await expect(v('fields')).not.toContainText('Échéance');
+  await expect(v('reply')).toContainText('Des plages sont ouvertes autour du lundi 15 février.');
+  await expect(v('reply')).not.toContainText('échéance');
 
   expect(requests).toEqual([]);
 });
@@ -73,6 +85,25 @@ test('texte libre : échéance relative calculée depuis la date du jour, indice
   await expect(v('reply')).toContainText('vendredi 5 mars');
   await expect(demo.locator('input[type="radio"]:checked')).toHaveCount(0);
   expect(requests).toEqual([]);
+});
+
+test('texte libre : nom composé, date de paiement passée, organisation « de la part de »', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-02-08T10:00:00'));
+  await page.goto(FR);
+  const demo = page.locator('[data-triage]');
+  const v = (k: string) => demo.locator(`[data-v="${k}"]`);
+  await demo
+    .getByLabel('Écrire ma propre demande')
+    .fill('Bonjour, je vous écris de la part de Groupe Exemple : nous avons payé la facture F-1033 par virement le 2 février. Pouvez-vous confirmer ?\n— Jean-François Côté');
+  await demo.getByRole('button', { name: 'Analyser la demande' }).click();
+  await expect(v('category')).toHaveText('Facturation et paiement');
+  await expect(v('contact')).toHaveText('Jean-François Côté');
+  await expect(v('org')).toHaveText('Groupe Exemple');
+  await expect(v('stage')).toContainText('Payé');
+  await expect(v('fields').locator('div', { hasText: 'Date mentionnée' })).toContainText('mardi 2 février');
+  await expect(v('fields')).not.toContainText('2028');
+  await expect(v('fields')).not.toContainText('Échéance');
+  await expect(v('reply')).toContainText('Bonjour Jean-François,');
 });
 
 test('texte libre : négation et « Autre » sans indice', async ({ page }) => {
@@ -152,12 +183,32 @@ test('sans JS : premier exemple analysé, champ libre et approbation masqués', 
   await context.close();
 });
 
+test('densité : indices repliés, boîte de réception collante sur grand écran', async ({ page }) => {
+  await page.goto('/');
+  const demo = page.locator('#demo-panel-triage [data-triage]');
+  const more = demo.locator('details.dt__more');
+  await expect(more).not.toHaveAttribute('open');
+  await expect(demo.locator('[data-v="bars"]')).toBeHidden();
+  await expect(demo.locator('[data-v="prio"]')).toBeVisible();
+  await more.locator('summary').click();
+  await expect(demo.locator('[data-v="bars"] li').first()).toBeVisible();
+  // En défilant vers les fiches, la boîte de réception reste entière à l'écran, à côté de l'analyse.
+  const panel = demo.locator('.dt__panel');
+  const top = await panel.evaluate((el) => el.getBoundingClientRect().top + scrollY);
+  await page.evaluate((y) => scrollTo(0, y + 400), top);
+  const inbox = (await demo.locator('.dt__inbox').boundingBox())!;
+  expect((await panel.boundingBox())!.y).toBeLessThan(0);
+  expect(inbox.y).toBeGreaterThanOrEqual(0);
+  expect(inbox.y + inbox.height).toBeLessThanOrEqual(900);
+});
+
 test('axe : résultat d’une analyse (surlignage, barres, fiches)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(FR);
   const demo = page.locator('[data-triage]');
   await demo.locator('.dt__msg').nth(3).click();
   await expect(demo.locator('[data-v="category"]')).toHaveText('Facturation et paiement');
+  await demo.locator('details.dt__more summary').click();
   const results = await new AxeBuilder({ page }).include('[data-triage]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   const blocking = results.violations.filter((x) => x.impact === 'serious' || x.impact === 'critical');
   expect(blocking.map((x) => `${x.id} : ${x.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);

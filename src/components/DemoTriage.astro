@@ -4,8 +4,9 @@
  * Boîte de réception fictive inspirée de vrais cas (appel d'offres, exposants, commandites, facturation,
  * soutien, inscriptions). Moteur déterministe et explicable : src/lib/triage.ts (lexique dans
  * src/data/demos/triage.json), rendu partagé : src/lib/triage-view.ts.
- * Sans JS : analyse complète du premier exemple. Avec JS : les autres exemples et le texte libre sont
- * analysés dans le navigateur. Aucun appel réseau, aucune donnée envoyée.
+ * Densité : indices par catégorie repliés (<details>), boîte de réception collante à côté de
+ * l'analyse sur grand écran. Sans JS : analyse complète du premier exemple. Avec JS : les autres
+ * exemples et le texte libre sont analysés dans le navigateur. Aucun appel réseau, aucune donnée envoyée.
  * Les exemples sont datés du jour fictif `inboxDate` (« demain », « vendredi » s'y rapportent);
  * le texte libre, de la date du jour.
  */
@@ -105,7 +106,7 @@ const json = JSON.stringify({ v: view, kits, rules: data.rules, ref: data.inboxD
       </fieldset>
       <form class="dt__custom" data-triage-form hidden>
         <label for={`${id}-custom`}>{t(lang, 'triage.custom')}</label>
-        <textarea class="input" id={`${id}-custom`} name="text" rows="4" maxlength="800" aria-describedby={`${id}-custom-hint`}></textarea>
+        <textarea class="input" id={`${id}-custom`} name="text" rows="3" maxlength="800" aria-describedby={`${id}-custom-hint`}></textarea>
         <p class="dt__hint" id={`${id}-custom-hint`}>{t(lang, 'triage.customHint')}</p>
         <button type="submit" class="btn btn--secondary btn--sm"><Icon name="bot" />{t(lang, 'triage.analyze')}</button>
       </form>
@@ -135,8 +136,10 @@ const json = JSON.stringify({ v: view, kits, rules: data.rules, ref: data.inboxD
             <mark class="k-t">{view.u.tone}</mark>
           </p>
           <p class="dt__box" lang={r0.lang} data-v="text" set:html={v0.text} />
-          <p class="dt__sub">{L.scores}</p>
-          <ul class="dt__bars" data-v="bars" set:html={v0.bars} />
+          <details class="dt__more">
+            <summary class="dt__sub">{L.scores}</summary>
+            <ul class="dt__bars" data-v="bars" set:html={v0.bars} />
+          </details>
           <p class="dt__sig" data-v="prio" set:html={v0.prio} />
         </li>
         <li class="dt__step" style="--i: 2">
@@ -178,7 +181,6 @@ const json = JSON.stringify({ v: view, kits, rules: data.rules, ref: data.inboxD
         </li>
         <li class="dt__step" style="--i: 4">
           <span class="dt__k">{t(lang, 'triage.draft')}</span>
-          <p class="dt__hint" data-v="lang" set:html={v0.lang} />
           <p class="dt__box dt__reply" lang={r0.lang} data-v="reply" set:html={v0.reply} />
           <div class="dt__approve">
             <button type="button" class="btn btn--primary btn--sm" data-approve hidden>
@@ -196,7 +198,8 @@ const json = JSON.stringify({ v: view, kits, rules: data.rules, ref: data.inboxD
   <script type="application/json" data-triage-data set:html={json} />
 </div>
 
-<style>
+<!-- Style global, préfixé par .dt : pas d'attribut de portée sur chaque élément (budget HTML de l'accueil). -->
+<style is:global>
   @layer components {
     .dt__grid {
       display: grid;
@@ -229,6 +232,21 @@ const json = JSON.stringify({ v: view, kits, rules: data.rules, ref: data.inboxD
       gap: var(--sp-4);
     }
 
+    /* Grand écran : la boîte de réception reste à côté de l'analyse (plus haute) pendant le défilement.
+       « clip » plutôt que « hidden » sur la fenêtre : il rogne pareil sans bloquer « sticky ». */
+    .dt.demo-window {
+      overflow: clip;
+    }
+
+    /* Seulement si elle tient sous l'en-tête (environ 810 px de haut + --scroll-pad). */
+    @media (min-width: 1024px) and (min-height: 900px) {
+      .dt__inbox {
+        position: sticky;
+        inset-block-start: var(--scroll-pad);
+        align-self: start;
+      }
+    }
+
     .dt__list {
       gap: var(--sp-2);
       border: 0;
@@ -251,7 +269,7 @@ const json = JSON.stringify({ v: view, kits, rules: data.rules, ref: data.inboxD
     .dt__hint,
     .dt__sig,
     .dt__human,
-    .dt :global(.dt__why) {
+    .dt .dt__why {
       color: var(--color-text-2);
     }
 
@@ -293,6 +311,7 @@ const json = JSON.stringify({ v: view, kits, rules: data.rules, ref: data.inboxD
     .dt__msg-body {
       display: grid;
       min-inline-size: 0;
+      line-height: var(--lh-snug);
     }
 
     .dt__from {
@@ -312,7 +331,7 @@ const json = JSON.stringify({ v: view, kits, rules: data.rules, ref: data.inboxD
     .dt__sub,
     .dt__custom label,
     .dt__approved,
-    .dt :global(:is(dd, .dt__bv)) {
+    .dt :is(dd, .dt__bv) {
       font-weight: var(--fw-medium);
     }
 
@@ -405,18 +424,18 @@ const json = JSON.stringify({ v: view, kits, rules: data.rules, ref: data.inboxD
     }
 
     /* Surlignage : catégorie (jade), priorité (ambre), ton (souligné). La liste des indices le dit aussi en texte. */
-    .dt :global(mark) {
+    .dt mark {
       padding-inline: var(--border-w);
       border-radius: var(--border-w);
       color: inherit;
       background: var(--jade-100);
     }
 
-    .dt :global(mark.k-p) {
+    .dt mark.k-p {
       background: var(--amber-100);
     }
 
-    .dt :global(mark.k-t) {
+    .dt mark.k-t {
       background: none;
       text-decoration: underline wavy var(--amber-700);
       text-underline-offset: var(--focus-offset);
@@ -430,24 +449,24 @@ const json = JSON.stringify({ v: view, kits, rules: data.rules, ref: data.inboxD
       gap: var(--sp-3);
     }
 
-    .dt__bars :global(li) {
+    .dt__bars li {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       gap: var(--sp-1) var(--sp-3);
     }
 
-    .dt__bars :global(:is(.dt__bar, .dt__sig)) {
+    .dt__bars :is(.dt__bar, .dt__sig) {
       grid-column: 1 / -1;
     }
 
-    .dt__bars :global(.dt__bar) {
+    .dt__bars .dt__bar {
       block-size: var(--sp-2);
       border-radius: var(--radius-sm);
       background: var(--line);
       overflow: hidden;
     }
 
-    .dt__bars :global(.dt__bar)::before {
+    .dt__bars .dt__bar::before {
       content: "";
       display: block;
       block-size: 100%;
@@ -462,7 +481,7 @@ const json = JSON.stringify({ v: view, kits, rules: data.rules, ref: data.inboxD
       margin: 0;
     }
 
-    .dt__fields :global(div) {
+    .dt__fields div {
       display: inline-flex;
       flex-wrap: wrap;
       gap: 0 var(--sp-2);
@@ -473,11 +492,11 @@ const json = JSON.stringify({ v: view, kits, rules: data.rules, ref: data.inboxD
       border: var(--border-w) solid var(--line);
     }
 
-    .dt :global(dt) {
+    .dt dt {
       color: var(--color-text-2);
     }
 
-    .dt :global(dd) {
+    .dt dd {
       margin: 0;
     }
 
@@ -495,12 +514,30 @@ const json = JSON.stringify({ v: view, kits, rules: data.rules, ref: data.inboxD
 
       & dl {
         display: grid;
-        gap: var(--sp-1);
+        grid-template-columns: max-content minmax(0, 1fr);
+        gap: var(--sp-1) var(--sp-3);
         margin: 0;
+      }
+
+      & dl > div {
+        display: contents;
       }
     }
 
-    .dt :global(.dt__why) {
+    .dt__more summary {
+      inline-size: fit-content;
+      cursor: pointer;
+    }
+
+    .dt__more[open] summary {
+      margin-block-end: var(--sp-3);
+    }
+
+    .dt .nw {
+      white-space: nowrap;
+    }
+
+    .dt .dt__why {
       font-weight: var(--fw-regular);
     }
 
@@ -522,7 +559,7 @@ const json = JSON.stringify({ v: view, kits, rules: data.rules, ref: data.inboxD
         animation-delay: calc(var(--dur-fast) * var(--i, 0));
       }
 
-      html:not([data-motion="paused"]) .dt.is-running .dt__bars :global(.dt__bar)::before {
+      html:not([data-motion="paused"]) .dt.is-running .dt__bars .dt__bar::before {
         transform-origin: left;
         animation: dt-bar var(--dur-slow) var(--ease-out) both;
         animation-delay: var(--dur-base);
@@ -555,8 +592,8 @@ const json = JSON.stringify({ v: view, kits, rules: data.rules, ref: data.inboxD
     if (!raw) continue;
     const d = JSON.parse(raw) as Data;
     const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel);
-    const approve = $<HTMLButtonElement>('[data-approve]');
-    const approved = $('[data-approved]');
+    const approve = $<HTMLButtonElement>('[data-approve]')!;
+    const approved = $('[data-approved]')!;
     const form = $<HTMLFormElement>('[data-triage-form]');
     const panel = $('.dt__panel');
     const radios = root.querySelectorAll<HTMLInputElement>('input[type="radio"]');
@@ -569,8 +606,8 @@ const json = JSON.stringify({ v: view, kits, rules: data.rules, ref: data.inboxD
         if (el.hasAttribute('lang')) el.lang = r.lang;
       }
       $('[data-prio]')?.setAttribute('data-prio', r.priority);
-      if (approve) approve.disabled = false;
-      if (approved) approved.hidden = true;
+      approve.disabled = false;
+      approved.hidden = true;
       root.classList.remove('is-running');
       void root.offsetWidth; // relance l'apparition des étapes
       root.classList.add('is-running');
@@ -596,21 +633,16 @@ const json = JSON.stringify({ v: view, kits, rules: data.rules, ref: data.inboxD
         if (!text) return form.querySelector('textarea')?.focus();
         for (const radio of radios) radio.checked = false;
         // Texte libre : « demain », « vendredi »… se rapportent à la date du jour.
-        const now = new Date();
-        const today = new Date(+now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+        const today = new Date().toLocaleDateString('sv'); // AAAA-MM-JJ, heure locale
         show(text, today, `${d.v.u.today}, ${formatDate(today, d.v.lang)}`);
       });
     }
 
-    if (approve) {
-      approve.hidden = false;
-      approve.addEventListener('click', () => {
-        approve.disabled = true;
-        if (approved) {
-          approved.textContent = d.approved;
-          approved.hidden = false;
-        }
-      });
-    }
+    approve.hidden = false;
+    approve.addEventListener('click', () => {
+      approve.disabled = true;
+      approved.textContent = d.approved;
+      approved.hidden = false;
+    });
   }
 </script>

@@ -4,17 +4,26 @@
  * Tout est explicable : chaque indice retenu garde sa position dans le texte et son poids.
  * Partagé par DemoTriage (rendu au build et script) et tests/unit/triage.test.ts.
  *
- * 1. Lexique pondéré (src/data/demos/triage.json) : termes FR et EN séparés par « | », poids 1 à 3,
- *    +0,5 par mot supplémentaire d'une expression; à chevauchement, l'expression la plus longue gagne.
- *    Le nom et l'organisation de l'expéditeur ne comptent pas (« Daniel Price » n'est pas un prix).
+ * 1. Lexique pondéré (src/data/demos/triage.json) : termes FR et EN séparés par « | », poids 1 à 4
+ *    (4 : demande explicite, « devis pour », « notre paiement », « infolettre »; elle l'emporte sur le
+ *    sujet, « gala », « commandite »), +0,5 par mot supplémentaire; à chevauchement, l'expression la
+ *    plus longue gagne. Égalité : l'ordre des clés du lexique, voulu (facturation, devis, soutien,
+ *    rendez-vous, puis les sujets). Le nom et l'organisation de l'expéditeur ne comptent pas.
  * 2. Priorité : indices d'urgence (+1 ou +2), échéance dans un jour (+2) ou une semaine (+1), ton
  *    frustré (+2), indices de priorité faible (−2); urgente dès 2 points, faible sous 0.
  *    Négation : « pas », « aucune », « no »… juste avant un indice d'urgence (deux mots courts permis
  *    entre) en fait un indice de priorité faible (« pas urgent », « aucune urgence », « no rush »).
- * 3. Confiance : exponentielle normalisée des scores (température 2), « Autre » partant de 1,5.
- *    Intention secondaire : une autre catégorie qui atteint 3 points et la moitié du score principal.
- * 4. Dates absolues et relatives ramenées à une date réelle depuis la date de réception;
- *    la plus proche échéance alimente la priorité, la tâche et le brouillon.
+ * 3. Confiance : part des indices (score / (somme des scores + 1,5)), plafonnée à 95 %.
+ *    Intention secondaire : une demande d'action (facturation, devis, soutien, rendez-vous) qui atteint
+ *    3 points et la moitié du score principal; un simple sujet (« pour la commandite ») n'en est pas une.
+ * 4. Dates absolues et relatives ramenées à une date réelle depuis la date de réception. Sans année,
+ *    une date passée reste dans l'année (l'an prochain au-delà de six mois) et n'est pas une échéance.
+ *    Échéance : date précédée d'un marqueur (« date limite » pèse plus que « avant »), ou
+ *    « aujourd'hui », « demain ». La plus forte est citée au client; la plus proche fixe la tâche et
+ *    la priorité. Une date sans marqueur est seulement « mentionnée » (rencontre, rappel).
+ * 5. Nom : après une présentation (« je m'appelle »), un tiret de signature ou une formule de politesse,
+ *    un nom qui termine sa ligne ou que suit une virgule; sinon, une ligne faite d'un prénom et d'un nom.
+ *    Dans le doute, aucun nom (« Bonjour, »).
  * Le module est chargé dans le navigateur : budget JS serré, d'où une écriture compacte.
  */
 export const CATEGORIES = ['appel-offres', 'exposant', 'commandite', 'inscription', 'devis', 'facturation', 'soutien', 'rendez-vous', 'information', 'autre'] as const;
@@ -28,6 +37,7 @@ export type Lang = 'fr' | 'en';
 export type Tiers = string;
 
 export interface TriageRules {
+  /** L'ordre des clés départage les égalités. */
   lexicon: Record<Scored, Tiers>;
   urgent: Tiers;
   low: Tiers;
@@ -39,8 +49,8 @@ export interface TriageRules {
   stopwords: Record<Lang, string>;
   notNames: string;
   orgWords: string;
-  /** Termes séparés par « | » : une date précédée de l'un d'eux est une échéance. */
-  dueMarkers: string;
+  /** Marqueurs d'échéance : leur poids fait la force de l'échéance qui suit. */
+  dueMarkers: Tiers;
   /** Catégorie → « étape équipe » : étape du CRM suggérée et équipe responsable. */
   route: Record<Category, string>;
   /** [catégories, étape, termes] : étape de rechange si un terme apparaît. */
@@ -67,11 +77,11 @@ export interface DateHit {
   e: number;
   /** AAAA-MM-JJ */
   iso: string;
-  /** Échéance : expression relative, ou date précédée de « avant », « date limite »… */
-  due: boolean;
+  /** Force de l'échéance (poids du marqueur qui précède); 0 : date seulement mentionnée. */
+  w: number;
 }
 
-export type RefKind = 'ao' | 'f' | 'po' | 'ref';
+export type RefKind = 'ao' | 'f' | 'po';
 
 export interface Entities {
   name?: string;
@@ -91,9 +101,9 @@ export interface TriageResult {
   lang: Lang;
   category: Category;
   secondary: Category[];
-  /** Pourcentage de la catégorie retenue (0 sans aucun indice). */
+  /** Pourcentage de la catégorie retenue (0 pour « Autre »). */
   confidence: number;
-  /** Deux meilleures pistes (la catégorie retenue et la suivante), en pourcentage. */
+  /** Chaque catégorie qui a des indices, en pourcentage, la retenue en tête. */
   scores: { c: Category; p: number }[];
   priority: Priority;
   tone: Tone;
@@ -104,9 +114,9 @@ export interface TriageResult {
   entities: Entities;
   /** Date de réception (AAAA-MM-JJ). */
   received: string;
-  /** Échéance la plus proche tirée du message. */
+  /** Échéance citée au client : la plus forte, puis la plus proche. */
   due?: DateHit;
-  /** Tâche : l'échéance du message, sinon le délai de réponse visé selon la priorité. */
+  /** Tâche : l'échéance la plus proche, sinon le délai de réponse visé selon la priorité. */
   taskDue: string;
 }
 
@@ -168,6 +178,9 @@ function pick(hits: Hit[]): Hit[] {
 /** Somme des poids, chaque terme compté une fois. */
 const sum = (hits: Hit[]) => [...new Map(hits.map((h) => [h.t, h.w])).values()].reduce((a, b) => a + b, 0);
 
+/** Jours de la semaine (FR|EN), du dimanche au samedi. */
+const WD = 'dimanche|sunday lundi|monday mardi|tuesday mercredi|wednesday jeudi|thursday vendredi|friday samedi|saturday';
+
 type Compiled = ReturnType<typeof compile>;
 const cache = new WeakMap<TriageRules, Compiled>();
 function compile(r: TriageRules) {
@@ -181,10 +194,10 @@ function compile(r: TriageRules) {
     fill: set(r.fillers),
     fr: set(r.stopwords.fr),
     en: set(r.stopwords.en),
-    notName: set(`${r.notNames} ${r.stopwords.fr} ${r.stopwords.en}`),
+    notName: set(`${r.notNames} ${r.stopwords.fr} ${r.stopwords.en} ${WD.replace(/\|/g, ' ')}`),
     org: set(r.orgWords),
-    due: terms(`1:${r.dueMarkers}`),
-    stageIf: r.stageIf.map(([cats, stage, list]) => [cats.split(' '), stage, terms(`1:${list}`)] as const),
+    due: terms(r.dueMarkers),
+    stageIf: r.stageIf.map(([cats, stage, list]) => [cats, stage, terms(`1:${list}`)] as const),
   };
 }
 const rulesOf = (r: TriageRules) => cache.get(r) ?? cache.set(r, compile(r)).get(r)!;
@@ -205,7 +218,6 @@ function negation(norm: string, s: number, c: Compiled): number {
 const day = (iso: string) => Date.parse(`${iso}T00:00Z`);
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 const dow = (t: number) => new Date(t).getUTCDay();
-const ymd = (t: number) => [new Date(t).getUTCFullYear(), new Date(t).getUTCMonth(), new Date(t).getUTCDate()] as const;
 
 /** Ajoute des jours ouvrables (0 : le jour même s'il est ouvrable, sinon le suivant). */
 export function addBusinessDays(from: string, n: number): string {
@@ -214,21 +226,23 @@ export function addBusinessDays(from: string, n: number): string {
   return iso(t);
 }
 
-/** Mois FR et EN, entiers ou abrégés. */
-const MONTHS = 'janv?(?:ier)?|january|fevr?(?:ier)?|feb(?:ruary)?|mars?|march|avr(?:il)?|apr(?:il)?|ma[iy]|jui?n|june|juil(?:let)?|jul[y]?|aout|aug(?:ust)?|sept?(?:embre|ember)?|oct(?:obre|ober)?|nov(?:embre|ember)?|dec(?:embre|ember)?';
-const month = (w: string) => 'jan fe mar a[pv] ma jui?n jui?l a[ou] sep oct nov dec'.split(' ').findIndex((k) => new RegExp(`^${k}`).test(w));
-const NUMBERS: Record<string, number> = { deux: 2, two: 2, trois: 3, three: 3, quatre: 4, four: 4, cinq: 5, five: 5, six: 6, sept: 7, seven: 7, huit: 8, eight: 8, dix: 10, ten: 10 };
-const NUM = Object.keys(NUMBERS).join('|');
-const WEEKDAYS = 'dimanche|sunday lundi|monday mardi|tuesday mercredi|wednesday jeudi|thursday vendredi|friday samedi|saturday'.split(' ');
+/** Mois FR et EN, entiers ou abrégés (le point n'est pris qu'après une abréviation : « janv. »). */
+const MONTHS = 'janv?(?:ier|\\.)?|january,fevr?(?:ier|\\.)?|feb(?:ruary|\\.)?,mar(?:s|ch|\\.)?,avr(?:il|\\.)?|apr(?:il|\\.)?,ma[iy],ju(?:in|ne?),juil(?:let|\\.)?|jul(?:y|\\.)?,aout|aug(?:ust|\\.)?,sept?(?:embre|ember|\\.)?,oct(?:obre|ober|\\.)?,nov(?:embre|ember|\\.)?,dec(?:embre|ember|\\.)?'.split(',');
+/** Nombres en lettres, à leur rang. */
+const NUMS = ',,deux|two,trois|three,quatre|four,cinq|five'.split(',');
+const NUM = NUMS.slice(2).join('|');
+/** Rang du motif de `list` qui couvre tout le mot `w` (mois 0 à 11, nombre 2 à 5), ou -1. */
+const rank = (list: string[], w: string) => list.findIndex((p) => RegExp(`^(?:${p})$`).test(w));
 
-/** Expressions relatives : [motif, date résolue depuis la réception `t`]. */
+/** Expressions relatives : [motif, date résolue depuis la réception `t`]. Les deux premières sont des échéances. */
 const RELATIVE: [string, (t: number, m: RegExpMatchArray) => number][] = [
-  ["aujourd'hui|today|ce matin|this morning|ce soir|tonight", (t) => t],
+  ["aujourd'hui|today", (t) => t],
   ['demain|tomorrow', (t) => t + DAY],
   ['(?:la )?semaine prochaine|next week', (t) => t + ((8 - dow(t)) % 7 || 7) * DAY],
-  ['(?:la )?fin du mois|end of (?:the )?month', (t) => Date.UTC(ymd(t)[0], ymd(t)[1] + 1, 0)],
-  [`(?:dans|d'ici|sous|within|in) (\\d{1,2}|${NUM}) (jours?|semaines?|days?|weeks?)`, (t, m) => t + (NUMBERS[m[2]!] ?? +m[2]!) * ('sw'.includes(m[3]![0]!) ? 7 : 1) * DAY],
-  ...WEEKDAYS.map((w, i): [string, (t: number) => number] => [`(?:${w})(?! (?:le )?\\d)`, (t) => t + ((i - dow(t) + 7) % 7 || 7) * DAY]),
+  // Jour 0 du mois suivant (mois de 1 à 12 dans la date ISO) : le dernier du mois.
+  ['(?:la )?fin du mois|end of (?:the )?month', (t) => Date.UTC(+iso(t).slice(0, 4), +iso(t).slice(5, 7), 0)],
+  [`(?:dans|d'ici|sous|within|in) (\\d{1,2}|${NUM}) (jours?|semaines?|days?|weeks?)`, (t, m) => t + (+m[2]! || rank(NUMS, m[2]!)) * ('sw'.includes(m[3]![0]!) ? 7 : 1) * DAY],
+  ...WD.split(' ').map((w, i): [string, (t: number) => number] => [`(?:${w})(?! (?:le )?\\d)`, (t) => t + ((i - dow(t) + 7) % 7 || 7) * DAY]),
 ];
 
 function* find(norm: string, src: string) {
@@ -240,23 +254,26 @@ function* find(norm: string, src: string) {
 
 export function findDates(norm: string, ref: string, markers: Term[] = []): DateHit[] {
   const t0 = day(ref);
+  const Y = +ref.slice(0, 4);
   const out: DateHit[] = [];
-  const add = (s: number, e: number, t: number, due: boolean) => {
-    if (Number.isFinite(t) && out.every((d) => e <= d.s || s >= d.e)) out.push({ s, e, iso: iso(t), due });
+  /** Poids du plus fort marqueur d'échéance dans la proposition qui précède la date (ou dans la date). */
+  const force = (s: number, e: number) => Math.max(0, ...scan(norm.slice(Math.max(0, s - 64), s).split(/[.;!?\n]/).pop()! + norm.slice(s, e), markers).map((h) => h.w));
+  const add = (s: number, e: number, t: number, w: number) => {
+    if (Number.isFinite(t) && out.every((d) => e <= d.s || s >= d.e)) out.push({ s, e, iso: iso(t), w: t < t0 ? 0 : w });
   };
   const absolute = (s: number, e: number, y: string | undefined, mo: number, d: number) => {
-    let t = Date.UTC(y ? +y : ymd(t0)[0], mo, d);
-    if (!y && t < t0) t = Date.UTC(ymd(t0)[0] + 1, mo, d);
-    const before = norm.slice(Math.max(0, s - 64), s).split(/[.;!?\n]/).pop()!;
-    add(s, e, mo < 0 || d < 1 || d > 31 ? NaN : t, scan(before, markers).length > 0);
+    let t = Date.UTC(y ? +y : Y, mo, d);
+    if (!y && t < t0 - 183 * DAY) t = Date.UTC(Y + 1, mo, d);
+    add(s, e, mo < 0 || d < 1 || d > 31 ? NaN : t, force(s, e));
   };
-  for (const { m, s, e } of find(norm, `(\\d{1,2})(?:er|st|nd|rd|th)? (${MONTHS})\\.?(?:,? (\\d{4}))?`)) absolute(s, e, m[4], month(m[3]!), +m[2]!);
-  for (const { m, s, e } of find(norm, `(${MONTHS})\\.? (\\d{1,2})(?:st|nd|rd|th)?(?:,? (\\d{4}))?`)) absolute(s, e, m[4], month(m[2]!), +m[3]!);
+  // « 12 mars », « 1er février 2027 », « March 12, 2027 »
+  const M = `(${MONTHS.join('|')})`;
+  for (const { m, s, e } of find(norm, `(?:(\\d{1,2})(?:er|st|nd|rd|th)? ${M}|${M} (\\d{1,2})(?:st|nd|rd|th)?)(?:,? (\\d{4}))?`)) absolute(s, e, m[6], rank(MONTHS, m[3] ?? m[4]!), +(m[2] ?? m[5])!);
   for (const { m, s, e } of find(norm, '(\\d{4})-(\\d\\d)-(\\d\\d)')) absolute(s, e, m[2], +m[3]! - 1, +m[4]!);
-  for (const [src, resolve] of RELATIVE) {
+  for (const [i, [src, resolve]] of RELATIVE.entries()) {
     for (const { m, s, e } of find(norm, src)) {
-      // « depuis ce matin », « lundi dernier » : passé, pas une échéance.
-      if (!/(?:depuis|since|last) $/.test(norm.slice(Math.max(0, s - 7), s)) && !/^ (?:dernier|passe)/.test(norm.slice(e))) add(s, e, resolve(t0, m), true);
+      // « depuis lundi », « lundi dernier » : passé, pas une date à retenir.
+      if (!/(?:depuis|since|last) $/.test(norm.slice(Math.max(0, s - 7), s)) && !/^ (?:dernier|passe)/.test(norm.slice(e))) add(s, e, resolve(t0, m), force(s, e) || +(i < 2));
     }
   }
   return out.sort((a, b) => a.s - b.s);
@@ -264,28 +281,52 @@ export function findDates(norm: string, ref: string, markers: Term[] = []): Date
 
 /* ---------- Entités ---------- */
 
-const NAME = "\\p{Lu}[\\p{Ll}'’-]+(?:[ \\t]+\\p{Lu}[\\p{Ll}'’-]+){0,2}";
-/** Formules d'appel ou de politesse suivies d'un nom : « Merci de votre aide, Sophie Roy ». */
-const LEADS = "je m'appelle|my name is|this is|merci|cordialement|au plaisir|thanks|thank you|regards|looking forward";
+/** Mot d'un nom propre : « Côté », « Jean-François », « O'Neil ». */
+const W = "\\p{Lu}\\p{Ll}*(?:[-'’]\\p{Lu}\\p{Ll}+)*";
+/** Un à trois mots, particule permise avant le nom de famille (« Anne de Tilly »). */
+const NAME = `(${W}(?:[ \\t]+(?:(?:d[eu]|des|de la|van|von) )?${W})?(?:[ \\t]+${W})?)`;
+/** Un nom de signature termine sa ligne, ou il est suivi d'une virgule, d'un tiret, de « de », « from »… */
+const END = '(?=[ \\t]*(?:[,(·|—–\\n]|$|(?:de|du|chez|from|at|of) ))';
+/** Ce qui précède un nom : présentation, tiret de signature, formule de politesse (« Merci, Karim »,
+ * « Au plaisir,\nIsabelle Gagnon »). */
+const LEADS = "je m'appelle|my name is|—|–|merci|cordialement|au plaisir|salutations|thanks|thank you|regards|cheers|looking forward";
+/** Organisation : suite de mots à capitale (« Plein Air Exemple inc. »), introduite par « chez », « de la part de »… */
+const ORG = "\\p{Lu}[\\p{L}'’&-]*(?: (?:d[eu]s? |de la |et )?\\p{Lu}[\\p{L}'’&-]*)*(?: inc\\.?)?";
+const AT = "chez|de la part d[eu]|au nom d[eu]|on behalf of|work(?:ing)? (?:at|for)";
+
+/** Correspondance de `src` exactement à la position `i` de `text`. */
+const sticky = (text: string, src: string, i: number) => {
+  const re = RegExp(src, 'uy');
+  re.lastIndex = i;
+  return re.exec(text);
+};
 
 function findName(text: string, norm: string, c: Compiled): { v: string; s: number } | undefined {
-  const at = (i: number, lead = '') => {
-    const m = new RegExp(`^${lead}(${NAME})`, 'u').exec(text.slice(i));
-    if (m && !c.notName.has(normalize(m[1]!.split(/\s/)[0]!))) return { v: m[1]!, s: i + m[0].length - m[1]!.length };
+  // Refusé : formule (« Bonne journée »), jour de la semaine, ou nom qui contient « Groupe », « inc »…
+  const ok = (m: RegExpExecArray | null) => {
+    const v = m?.[1];
+    if (v && !normalize(v).split(/\s+/).some((w, i) => c.org.has(w) || (!i && c.notName.has(w)))) return { v, s: m!.index + m![0].length - v.length };
   };
-  let found: { v: string; s: number } | undefined;
-  // Signature après un tiret long : « — Nadia Ferland ».
-  for (const m of text.matchAll(/[—–] ?/g)) found ??= at(m.index + m[0].length);
-  for (const { e } of find(norm, LEADS)) found = at(e, "[\\s,!.;:]*(?:\\p{Ll}[\\p{L}'’]*[\\s,!.;:]+){0,4}?") ?? found;
-  return found;
+  let r: { v: string; s: number } | undefined;
+  for (const { e } of find(norm, LEADS)) r ??= ok(sticky(text, `[^\\S\\n]*[,!]?\\s*${NAME}${END}`, e));
+  // Ligne faite d'un prénom et d'un nom (« Sophie Roy », « Karim Benali, OBNL Exemple »).
+  for (const m of text.matchAll(RegExp(`^[ \\t]*${NAME}(?=[ \\t]*(?:,|$))`, 'gmu'))) if (/\s/.test(m[1]!)) r ??= ok(m);
+  return r;
 }
 
 /** Organisation : dans la signature (suite de la ligne du nom et ligne suivante), le segment qui
- * commence par une capitale et contient un mot comme « Association », « Groupe », « inc. ». */
-function findOrg(text: string, c: Compiled, after = text.length): string | undefined {
+ * commence par une capitale et contient un mot comme « Association », « Groupe », « inc. »;
+ * sinon, après « chez », « de la part de », « I work at »… */
+function findOrg(text: string, norm: string, c: Compiled, after = text.length): string | undefined {
   for (const seg of text.slice(after).split('\n', 2).join(',').split(/[,·|—–]|\.\s/)) {
     const v = seg.trim();
-    if (/^\p{Lu}/u.test(v) && normalize(v).split(/[^a-z0-9]+/).some((w) => c.org.has(w))) return /\b(?:inc|ltd|ltée)\.$/i.test(v) ? v : v.replace(/\.$/, '');
+    const w = normalize(v).split(/[^a-z0-9]+/);
+    // Point final retiré, sauf après une abréviation (« inc. »).
+    if (/^\p{Lu}/u.test(v) && !c.notName.has(w[0]!) && w.some((x) => c.org.has(x))) return v.replace(/(\p{L}{4})\.$/u, '$1');
+  }
+  for (const { e } of find(norm, AT)) {
+    const m = sticky(text, ` (?:(?:la|le|the) |l['’])?(${ORG})`, e);
+    if (m) return m[1];
   }
 }
 
@@ -293,7 +334,6 @@ const REFS: [RegExp, RefKind][] = [
   [/\b(?:AO|RFP|RFQ|SEAO)[\s#:-]*\d{2,4}(?:-\d{1,5})*/g, 'ao'],
   [/\b(?:F|FA|INV)-?\d{3,6}\b/g, 'f'],
   [/\b(?:PO|BC)[\s#:-]*\d{4,10}\b/g, 'po'],
-  [/(?:n°|no\.|#)\s?([A-Z]{0,3}-?\d[\d-]{2,})/g, 'ref'],
 ];
 
 export function extract(text: string, ref: string, rules: TriageRules): Entities {
@@ -303,20 +343,20 @@ export function extract(text: string, ref: string, rules: TriageRules): Entities
   const refs: Entities['refs'] = [];
   for (const [re, k] of REFS) {
     for (const m of text.matchAll(re)) {
-      const v = m[1] ?? m[0];
-      if (!seen.has(v)) refs.push({ v, k, s: m.index + m[0].length - v.length });
+      const v = m[0];
+      if (!seen.has(v)) refs.push({ v, k, s: m.index });
       seen.add(v);
     }
   }
   const who = findName(text, norm, c);
-  const amounts = text.match(/\$\s?\d{1,3}(?:,\d{3})+(?:\.\d\d)?|\$\s?\d+(?:\.\d\d)?|\b(?:\d{1,3}(?:[\s.]\d{3})+|\d+)(?:,\d\d)?\s?\$/g) ?? [];
+  const amounts = text.match(/\$\s?\d+(?:,\d{3})*(?:\.\d\d)?|\b\d+(?:[\s.]\d{3})*(?:,\d\d)?\s?\$/g) ?? [];
   return {
     name: who?.v,
-    org: findOrg(text, c, who && who.s + who.v.length),
+    org: findOrg(text, norm, c, who && who.s + who.v.length),
     email: /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/.exec(text)?.[0],
-    phone: /(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]\d{4}\b(?:\s*(?:poste|ext\.?)\s*\d{1,5})?/.exec(text)?.[0],
+    phone: /(?:\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]\d{4}\b(?:\s*(?:poste|ext\.?)\s*\d{1,5})?/.exec(text)?.[0],
     amounts: [...new Set(amounts)],
-    quantities: [...find(norm, `(?:\\d{1,4}|${NUM}) (?:places?|personnes?|participants?|billets?|kiosques?|tables?|inscriptions?|seats?|people|attendees?|tickets?|booths?|exposants?|exhibitors?|membres?|members?)|\\d{1,3} ?x ?\\d{1,3}`)].map(({ s, e }) => text.slice(s, e)),
+    quantities: [...find(norm, `(?:\\d{1,4}|${NUM}) (?:(?:place|personne|participant|billet|kiosque|table|seat|attendee|ticket|booth)s?|people)|\\d{1,3} ?x ?\\d{1,3}`)].map(({ s, e }) => text.slice(s, e)),
     refs: refs.sort((a, b) => a.s - b.s),
     dates: findDates(norm, ref, c.due),
   };
@@ -349,10 +389,9 @@ export function triage(input: string, rules: TriageRules, { ref, lang = 'fr' }: 
   const signals: Signal[] = [];
   const sig = (h: Hit, k: Signal['k'], w = h.w, days?: number) => signals.push({ s: h.s, e: h.e, k, w, t: h.t, cat: h.cat, days });
 
-  // Catégories (hors nom et organisation de l'expéditeur), références typées en prime
-  const own: number[] = [];
-  for (const v of [ent.name, ent.org]) for (let i = v ? text.indexOf(v) : -1; v && i >= 0; i = text.indexOf(v, i + 1)) own.push(i, i + v.length);
-  const live = pick(c.lex.flatMap(([cat, list]) => scan(norm, list, cat))).filter((h) => !own.some((x, i) => i % 2 === 0 && h.s < own[i + 1]! && h.e > x));
+  // Catégories (hors nom et organisation de l'expéditeur : l'indice ne doit tomber dans aucune de
+  // leurs occurrences), références typées en prime
+  const live = pick(c.lex.flatMap(([cat, list]) => scan(norm, list, cat))).filter((h) => ![ent.name, ent.org].some((v) => v && text.slice(Math.max(0, h.e - v.length), h.s + v.length).includes(v)));
   for (const r of ent.refs) {
     const b = BONUS[r.k];
     if (b) live.push({ s: r.s, e: r.s + r.v.length, w: b[1], t: r.v, cat: b[0] });
@@ -360,24 +399,20 @@ export function triage(input: string, rules: TriageRules, { ref, lang = 'fr' }: 
   const score: Partial<Record<Category, number>> = {};
   for (const h of live) sig(h, 'c');
   for (const [cat] of c.lex) score[cat] = sum(live.filter((h) => h.cat === cat));
+  // Tri stable : à égalité, l'ordre des clés du lexique.
   const ranked = (Object.keys(score) as Category[]).filter((k) => score[k]).sort((a, b) => score[b]! - score[a]!);
   const best = score[ranked[0]!] ?? 0;
   const category: Category = best > PRIOR ? ranked[0]! : 'autre';
-  const secondary = category === 'autre' ? [] : ranked.slice(1, 3).filter((k) => score[k]! >= 3 && score[k]! >= best / 2);
-  const exp = (v: number) => Math.exp(v / 2);
-  const z = ranked.reduce((a, k) => a + exp(score[k]!), exp(PRIOR));
-  const scores = ranked.length
-    ? [...ranked, 'autre' as const]
-        .map((k) => ({ c: k, p: Math.min(99, Math.round((100 * exp(score[k] ?? PRIOR)) / z) || 1) }))
-        .sort((a, b) => b.p - a.p || +(b.c === category) - +(a.c === category))
-        .slice(0, 2)
-    : [];
+  // Intention secondaire : une demande d'action, pas un simple sujet (« notre paiement pour la commandite »).
+  const secondary = category === 'autre' ? [] : ranked.slice(1, 3).filter((k) => score[k]! >= 3 && score[k]! >= best / 2 && 'facturation devis soutien rendez-vous'.includes(k));
+  const z = ranked.reduce((a, k) => a + score[k]!, PRIOR);
+  const scores = ranked.map((k) => ({ c: k, p: Math.min(95, Math.round((100 * score[k]!) / z)) }));
 
   // Ton : seuls les indices du ton retenu sont montrés.
   const tone = (list: Term[]) => pick(scan(norm, list)).filter((h) => negation(norm, h.s, c) < 0);
   const fr = tone(c.frus);
   const po = tone(c.pos);
-  const tn: Tone = sum(fr) + (text.match(/!{2,}|\?{2,}/g)?.length ?? 0) >= 2 ? 'frustre' : sum(po) >= 2 ? 'positif' : 'neutre';
+  const tn: Tone = sum(fr) + text.split(/[!?]{2,}/).length - 1 >= 2 ? 'frustre' : sum(po) >= 2 ? 'positif' : 'neutre';
   for (const h of tn === 'frustre' ? fr : tn === 'positif' ? po : []) sig(h, 't');
 
   // Priorité : indices d'urgence (niés : faible), échéance proche, ton frustré
@@ -387,14 +422,16 @@ export function triage(input: string, rules: TriageRules, { ref, lang = 'fr' }: 
     else if (h.w > 0) sig({ ...h, s: n }, 'p', -2);
   }
   const t0 = day(ref);
-  const due = ent.dates.filter((d) => d.due && day(d.iso) >= t0).sort((a, b) => day(a.iso) - day(b.iso))[0];
-  const days = due ? (day(due.iso) - t0) / DAY : 99;
-  if (due && days <= 7) sig({ ...due, w: 0, t: '' }, 'p', days <= 1 ? 2 : 1, days);
+  // Échéances (jamais passées) : la plus proche pour la tâche et la priorité, la plus forte pour le client.
+  const dues = ent.dates.filter((d) => d.w).sort((a, b) => day(a.iso) - day(b.iso));
+  const next = dues[0];
+  const days = next ? (day(next.iso) - t0) / DAY : 99;
+  if (days <= 7) sig({ ...next!, w: 0, t: '' }, 'p', days <= 1 ? 2 : 1, days);
   if (tn === 'frustre') signals.push({ s: -1, e: -1, k: 'p', w: 2 });
   const u = signals.reduce((a, s) => a + (s.k === 'p' ? s.w : 0), 0);
   const priority: Priority = u >= 2 ? 'urgent' : u <= -1 ? 'faible' : 'normal';
 
-  // Étape du CRM et échéances
+  // Étape du CRM
   const [base, team] = rules.route[category].split(' ') as [string, string];
   let stage = base;
   let stageWhy: string | undefined;
@@ -408,7 +445,7 @@ export function triage(input: string, rules: TriageRules, { ref, lang = 'fr' }: 
     lang: detectLang(text, rules, lang),
     category,
     secondary,
-    confidence: scores.find((x) => x.c === category)?.p ?? 0,
+    confidence: category === 'autre' ? 0 : scores[0]!.p,
     scores,
     priority,
     tone: tn,
@@ -418,8 +455,8 @@ export function triage(input: string, rules: TriageRules, { ref, lang = 'fr' }: 
     signals,
     entities: ent,
     received: ref,
-    due,
-    taskDue: due?.iso ?? addBusinessDays(ref, rules.sla[priority]),
+    due: [...dues].sort((a, b) => b.w - a.w)[0],
+    taskDue: next?.iso ?? addBusinessDays(ref, rules.sla[priority]),
   };
 }
 
@@ -440,7 +477,7 @@ export function highlight(text: string, signals: Pick<Signal, 's' | 'e' | 'k'>[]
 }
 
 export function formatDate(d: string, lang: Lang, ref?: string): string {
-  const out = new Intl.DateTimeFormat(`${lang}-CA`, { weekday: 'long', day: 'numeric', month: 'long', year: ref && d.slice(0, 4) !== ref.slice(0, 4) ? 'numeric' : undefined, timeZone: 'UTC' }).format(day(d));
+  const out = new Date(day(d)).toLocaleDateString(`${lang}-CA`, { weekday: 'long', day: 'numeric', month: 'long', year: ref && d.slice(0, 4) !== ref.slice(0, 4) ? 'numeric' : undefined, timeZone: 'UTC' });
   return lang === 'fr' ? out.replace(/ 1 /, ' 1er ') : out;
 }
 
@@ -454,6 +491,9 @@ export interface ReplyKit {
   ref: string;
   qty: string;
   due: string;
+  /** Rencontre : plages proposées autour d'une date mentionnée. */
+  meet: string;
+  today: string;
   bye: string;
   sign: Record<string, string>;
   cat: Record<Category, string>;
@@ -463,9 +503,12 @@ export interface ReplyKit {
 export function draftReply(r: TriageResult, kit: ReplyKit): string {
   const e = r.entities;
   const first = e.name?.split(' ')[0];
-  const body = [kit[r.tone === 'frustre' ? 'sorry' : r.tone === 'positif' ? 'warm' : 'thanks'], ...[r.category, ...r.secondary].map((k) => kit.cat[k])];
+  const cats = [r.category, ...r.secondary];
+  const body = [kit[r.tone === 'frustre' ? 'sorry' : r.tone === 'positif' ? 'warm' : 'thanks'], ...cats.map((k) => kit.cat[k])];
   if (e.refs[0]) body.push(kit.ref.replace('{ref}', e.refs[0].v));
   if (e.quantities[0]) body.push(kit.qty.replace('{qty}', e.quantities.join(', ')));
-  if (r.due) body.push(kit.due.replace('{date}', formatDate(r.due.iso, r.lang, r.received)));
+  // Échéance du client; sinon, pour une rencontre, la date qu'il mentionne.
+  const d = r.due ?? (cats.includes('rendez-vous') ? e.dates.find((x) => x.iso > r.received) : undefined);
+  if (d) body.push(kit[r.due ? 'due' : 'meet'].replace('{date}', d.iso === r.received ? kit.today : formatDate(d.iso, r.lang, r.received)));
   return [first ? kit.hi.replace('{name}', first) : kit.hi0, '', body.join(' '), '', kit.bye, kit.sign[r.team]].join('\n');
 }
