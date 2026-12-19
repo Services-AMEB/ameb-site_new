@@ -1,95 +1,244 @@
 {
+  "title": { "fr": "De l’appel d’offres au paiement", "en": "From tender to payment" },
   "deal": {
-    "fr": "Appel d’offres A-117 · Entretien de bâtiments · Organisme fictif",
-    "en": "Call for tenders A-117 · Building maintenance · Fictional organization"
+    "fr": "AO-2026-117 · Entretien de bâtiments · Organisme fictif",
+    "en": "AO-2026-117 · Building maintenance · Fictional organization"
   },
-  "stages": [
-    {
-      "key": "tender",
-      "icon": "file-text",
-      "fr": "Appel d’offres",
-      "en": "Tender",
-      "events": [
-        { "day": 0, "fr": "Réponse déposée : occasion créée dans le CRM, échéances ajoutées à l’agenda.", "en": "Response submitted: opportunity created in the CRM, deadlines added to the calendar." }
-      ]
-    },
-    {
-      "key": "quote",
-      "icon": "clipboard-list",
-      "fr": "Devis",
-      "en": "Quote",
-      "events": [
-        { "day": 2, "fr": "Devis D-2041 préparé à partir de la réponse, sans ressaisie.", "en": "Quote D-2041 prepared from the response, with no re-entry." },
-        { "day": 2, "fr": "Devis envoyé ; relance planifiée dans trois jours.", "en": "Quote sent; follow-up scheduled in three days." }
-      ]
-    },
-    {
-      "key": "negotiation",
-      "icon": "handshake",
-      "fr": "Négociation",
-      "en": "Negotiation",
-      "events": [
-        { "day": 5, "fr": "Étape « Négociation » : responsable avisé, prochaine action créée.", "en": "“Negotiation” stage: owner notified, next action created." },
-        { "day": 8, "fr": "Version 2 du devis enregistrée, historique conservé.", "en": "Quote version 2 saved, history kept." }
-      ]
-    },
-    {
-      "key": "contract",
-      "icon": "file-check",
-      "fr": "Contrat",
-      "en": "Contract",
-      "events": [
-        { "day": 9, "fr": "Contrat généré à partir du devis accepté, envoyé pour signature électronique.", "en": "Contract generated from the accepted quote, sent for electronic signature." },
-        { "day": 10, "fr": "Contrat signé : projet ouvert, équipe avisée.", "en": "Contract signed: project opened, team notified." }
-      ]
-    },
-    {
-      "key": "invoice",
-      "icon": "receipt",
-      "fr": "Facture",
-      "en": "Invoice",
-      "events": [
-        { "day": 10, "fr": "Facture F-3107 créée à partir du contrat et envoyée.", "en": "Invoice F-3107 created from the contract and sent." },
-        { "day": 40, "fr": "Échéance atteinte : rappel de paiement envoyé.", "en": "Due date reached: payment reminder sent." }
-      ]
-    },
-    {
-      "key": "paid",
-      "icon": "circle-check",
-      "fr": "Paiement reçu",
-      "en": "Payment received",
-      "events": [
-        { "day": 43, "fr": "Paiement reçu : facture marquée payée, rappels arrêtés.", "en": "Payment received: invoice marked paid, reminders stopped." },
-        { "day": 43, "fr": "Tableau de bord mis à jour, de l’appel d’offres au paiement.", "en": "Dashboard updated, from tender to payment." }
-      ]
-    }
-  ],
   "ui": {
     "fr": {
-      "title": "De l’appel d’offres au paiement",
-      "stagesLabel": "Étapes du dossier",
-      "advance": "Faire avancer le dossier",
-      "restart": "Recommencer",
-      "log": "Ce qui s’est fait tout seul",
-      "day": "Jour {n}",
-      "progress": "Étape {i} sur {n} : {stage}",
-      "done": "terminée",
-      "current": "en cours",
-      "next": "à venir",
-      "announce": "{stage} : {event}"
+      "answer": "Réponse du client",
+      "answerNow": "Accepte tout de suite",
+      "answerNego": "Après négociation",
+      "payment": "Paiement",
+      "paymentOnTime": "À l’échéance",
+      "paymentLate": "En retard (un rappel)",
+      "stage": "Étape CRM",
+      "stages": "Étapes de l’occasion dans le CRM",
+      "stageNone": "pas encore créée",
+      "done": "Flux terminé : facture payée, étape CRM « Payé »."
     },
     "en": {
-      "title": "From tender to payment",
-      "stagesLabel": "File stages",
-      "advance": "Move the file forward",
-      "restart": "Start over",
-      "log": "What happened on its own",
-      "day": "Day {n}",
-      "progress": "Stage {i} of {n}: {stage}",
-      "done": "done",
-      "current": "in progress",
-      "next": "upcoming",
-      "announce": "{stage}: {event}"
+      "answer": "Client’s answer",
+      "answerNow": "Accepts right away",
+      "answerNego": "After negotiation",
+      "payment": "Payment",
+      "paymentOnTime": "On the due date",
+      "paymentLate": "Late (one reminder)",
+      "stage": "CRM stage",
+      "stages": "Deal stages in the CRM",
+      "stageNone": "not created yet",
+      "done": "Workflow complete: invoice paid, CRM stage “Paid”."
     }
-  }
+  },
+  "stages": [
+    { "fr": "Demande d’information", "en": "Information request" },
+    { "fr": "À solliciter", "en": "To solicit" },
+    { "fr": "En attente de rencontre", "en": "Awaiting meeting" },
+    { "fr": "En négociation", "en": "In negotiation" },
+    { "fr": "Signature et processus fournisseur", "en": "Signature and vendor process" },
+    { "fr": "Contrat", "en": "Contract" },
+    { "fr": "À facturer", "en": "To invoice" },
+    { "fr": "Attente de paiement", "en": "Awaiting payment" },
+    { "fr": "Payé", "en": "Paid" }
+  ],
+  "keys": {
+    "trigger": { "fr": "Déclenché par", "en": "Triggered by" },
+    "fields": { "fr": "Champs", "en": "Fields" },
+    "tender": { "fr": "Appel d’offres", "en": "Tender" },
+    "org": { "fr": "Organisme", "en": "Organization" },
+    "module": { "fr": "Module", "en": "Module" },
+    "deal": { "fr": "Occasion", "en": "Deal" },
+    "stage": { "fr": "Étape CRM", "en": "CRM stage" },
+    "template": { "fr": "Modèle", "en": "Template" },
+    "source": { "fr": "Données", "en": "Data" },
+    "quote": { "fr": "N° de devis", "en": "Quote no." },
+    "amount": { "fr": "Montant", "en": "Amount" },
+    "to": { "fr": "À", "en": "To" },
+    "recipient": { "fr": "Destinataire", "en": "Recipient" },
+    "duration": { "fr": "Durée", "en": "Duration" },
+    "elapsed": { "fr": "Délai écoulé", "en": "Elapsed" },
+    "rule": { "fr": "Règle", "en": "Rule" },
+    "quoteStatus": { "fr": "Statut du devis", "en": "Quote status" },
+    "assignee": { "fr": "Assignée à", "en": "Assigned to" },
+    "task": { "fr": "Tâche", "en": "Task" },
+    "outcome": { "fr": "Résultat", "en": "Outcome" },
+    "contract": { "fr": "N° de contrat", "en": "Contract no." },
+    "signers": { "fr": "Signataires", "en": "Signers" },
+    "status": { "fr": "Statut", "en": "Status" },
+    "terms": { "fr": "Conditions", "en": "Terms" },
+    "invoice": { "fr": "N° de facture", "en": "Invoice no." },
+    "total": { "fr": "Total", "en": "Total" },
+    "until": { "fr": "Jusqu’à", "en": "Until" },
+    "afterReminder": { "fr": "Après un rappel", "en": "After a reminder" },
+    "balance": { "fr": "Solde", "en": "Balance" },
+    "reminder": { "fr": "Rappel", "en": "Reminder" },
+    "cc": { "fr": "Copie", "en": "Cc" },
+    "reminders": { "fr": "Rappels", "en": "Reminders" },
+    "dashboard": { "fr": "Tableau de bord", "en": "Dashboard" }
+  },
+  "nodes": [
+    {
+      "id": "ao", "kind": "trigger", "icon": "inbox", "at": [0, 0],
+      "app": { "fr": "Formulaire", "en": "Form" },
+      "title": { "fr": "Appel d’offres reçu", "en": "Tender received" },
+      "params": [
+        ["trigger", { "fr": "Nouvelle soumission", "en": "New submission" }],
+        ["fields", { "fr": "Organisme, objet, date limite", "en": "Organization, scope, deadline" }]
+      ]
+    },
+    {
+      "id": "crm", "kind": "action", "icon": "folder-kanban", "at": [1, 0],
+      "app": "CRM",
+      "title": { "fr": "Créer l’occasion", "en": "Create the deal" },
+      "params": [
+        ["module", { "fr": "Occasions", "en": "Deals" }],
+        ["stage", 1]
+      ]
+    },
+    {
+      "id": "devis", "kind": "action", "icon": "file-text", "at": [2, 0],
+      "app": "Documents",
+      "title": { "fr": "Générer le devis", "en": "Generate the quote" },
+      "params": [
+        ["template", { "fr": "Devis de service", "en": "Service quote" }],
+        ["source", { "fr": "Occasion du CRM, sans ressaisie", "en": "CRM deal, no re-entry" }]
+      ]
+    },
+    {
+      "id": "envoi", "kind": "action", "icon": "mail", "at": [3, 0],
+      "app": { "fr": "Courriel", "en": "Email" },
+      "title": { "fr": "Envoyer le devis", "en": "Send the quote" },
+      "params": [["to", { "fr": "Contact de l’occasion, devis en PDF", "en": "Deal contact, quote as PDF" }]]
+    },
+    {
+      "id": "attente", "kind": "wait", "icon": "timer", "at": [4, 0],
+      "app": { "fr": "Délai", "en": "Delay" },
+      "title": { "fr": "Attendre 3 jours", "en": "Wait 3 days" },
+      "params": [["duration", { "fr": "3 jours", "en": "3 days" }]]
+    },
+    {
+      "id": "c1", "kind": "condition", "icon": "git-merge", "at": [5, 0],
+      "app": "Condition",
+      "title": { "fr": "Devis accepté ?", "en": "Quote accepted?" },
+      "params": [["rule", { "fr": "Statut du devis = Accepté", "en": "Quote status = Accepted" }]]
+    },
+    {
+      "id": "tache", "kind": "action", "icon": "handshake", "at": [6, 1], "ind": 1,
+      "app": "CRM",
+      "title": { "fr": "Tâche : relancer et négocier", "en": "Task: follow up and negotiate" },
+      "params": [
+        ["assignee", { "fr": "Responsable de l’occasion", "en": "Deal owner" }],
+        ["stage", 3]
+      ]
+    },
+    {
+      "id": "contrat", "kind": "action", "icon": "file-text", "at": [6, 0],
+      "app": "Documents",
+      "title": { "fr": "Générer le contrat", "en": "Generate the contract" },
+      "params": [
+        ["template", { "fr": "Contrat de service", "en": "Service contract" }],
+        ["source", { "fr": "Devis accepté", "en": "Accepted quote" }]
+      ]
+    },
+    {
+      "id": "signature", "kind": "action", "icon": "file-check", "at": [0, 2.5],
+      "app": { "fr": "Signature électronique", "en": "E-signature" },
+      "title": { "fr": "Envoyer pour signature", "en": "Send for signature" },
+      "params": [["signers", { "fr": "Client, puis fournisseur", "en": "Client, then supplier" }]]
+    },
+    {
+      "id": "facture", "kind": "action", "icon": "receipt", "at": [1, 2.5],
+      "app": { "fr": "Facturation", "en": "Invoicing" },
+      "title": { "fr": "Créer et envoyer la facture", "en": "Create and send the invoice" },
+      "params": [
+        ["amount", { "fr": "Repris du contrat", "en": "From the contract" }],
+        ["terms", { "fr": "Net 30 jours", "en": "Net 30 days" }]
+      ]
+    },
+    {
+      "id": "echeance", "kind": "wait", "icon": "timer", "at": [2, 2.5],
+      "app": { "fr": "Délai", "en": "Delay" },
+      "title": { "fr": "Attendre l’échéance", "en": "Wait until due" },
+      "params": [
+        ["until", { "fr": "Date d’échéance de la facture", "en": "Invoice due date" }],
+        ["afterReminder", { "fr": "7 jours", "en": "7 days" }]
+      ]
+    },
+    {
+      "id": "c2", "kind": "condition", "icon": "git-merge", "at": [3, 2.5],
+      "app": "Condition",
+      "title": { "fr": "Paiement reçu ?", "en": "Payment received?" },
+      "params": [["rule", { "fr": "Solde de la facture = 0 $", "en": "Invoice balance = $0" }]]
+    },
+    {
+      "id": "rappel", "kind": "action", "icon": "mail", "at": [4, 3.5], "ind": 1,
+      "app": { "fr": "Courriel", "en": "Email" },
+      "title": { "fr": "Rappel de paiement", "en": "Payment reminder" },
+      "params": [["to", { "fr": "Comptes fournisseurs du client", "en": "Client’s accounts payable" }]]
+    },
+    {
+      "id": "paye", "kind": "end", "icon": "chart-column", "at": [4, 2.5], "w": 1.5,
+      "app": { "fr": "CRM · Tableau de bord", "en": "CRM · Dashboard" },
+      "title": { "fr": "Marquer payée et mettre à jour le tableau de bord", "en": "Mark paid and update the dashboard" },
+      "params": [["dashboard", { "fr": "Ventes et encaissements", "en": "Sales and collections" }]]
+    }
+  ],
+  "edges": [
+    ["ao", "crm"],
+    ["crm", "devis"],
+    ["devis", "envoi"],
+    ["envoi", "attente"],
+    ["attente", "c1"],
+    ["c1", "contrat", "yes"],
+    ["c1", "tache", "no"],
+    ["tache", "attente", "loop"],
+    ["contrat", "signature", "wrap"],
+    ["signature", "facture"],
+    ["facture", "echeance"],
+    ["echeance", "c2"],
+    ["c2", "paye", "yes"],
+    ["c2", "rappel", "no"],
+    ["rappel", "echeance", "loop"]
+  ],
+  "run": [
+    {
+      "n": "ao", "d": 0, "stage": 0,
+      "out": [["tender", "AO-2026-117"], ["org", { "fr": "Organisme fictif", "en": "Fictional organization" }]]
+    },
+    { "n": "crm", "d": 0, "stage": 1, "out": [["deal", "OCC-0482"], ["stage", 1]] },
+    { "n": "devis", "d": 1, "out": [["quote", "D-2041"], ["amount", { "fr": "48 600 $ avant taxes", "en": "$48,600 before tax" }]] },
+    {
+      "n": "envoi", "d": 1, "stage": 2,
+      "out": [["recipient", { "fr": "Approvisionnement", "en": "Procurement" }], ["stage", 2]]
+    },
+    { "n": "attente", "d": 4, "out": [["elapsed", { "fr": "3 jours", "en": "3 days" }]] },
+    { "n": "c1", "d": 4, "if": "a", "br": "no", "stage": 3, "out": [["quoteStatus", { "fr": "En discussion", "en": "Under discussion" }], ["stage", 3]] },
+    {
+      "n": "tache", "d": 4, "if": "a",
+      "out": [["task", { "fr": "Appeler l’approvisionnement", "en": "Call procurement" }], ["outcome", { "fr": "Devis révisé, version 2", "en": "Revised quote, version 2" }]]
+    },
+    { "n": "attente", "d": 4, "add": 3, "if": "a", "out": [["elapsed", { "fr": "3 jours", "en": "3 days" }]] },
+    { "n": "c1", "d": 4, "br": "yes", "out": [["quoteStatus", { "fr": "Accepté", "en": "Accepted" }]] },
+    { "n": "contrat", "d": 4, "stage": 4, "out": [["contract", "C-0587"], ["stage", 4]] },
+    {
+      "n": "signature", "d": 6, "stage": 5,
+      "out": [["status", { "fr": "Signé par les deux parties", "en": "Signed by both parties" }], ["stage", 5]]
+    },
+    {
+      "n": "facture", "d": 6, "stage": 7,
+      "out": [["invoice", "F-3107"], ["total", { "fr": "55 877,85 $ taxes incluses", "en": "$55,877.85 incl. tax" }], ["stage", 7]]
+    },
+    { "n": "echeance", "d": 36, "out": [["elapsed", { "fr": "30 jours", "en": "30 days" }]] },
+    { "n": "c2", "d": 36, "if": "b", "br": "no", "out": [["balance", { "fr": "55 877,85 $", "en": "$55,877.85" }]] },
+    {
+      "n": "rappel", "d": 36, "if": "b",
+      "out": [["reminder", { "fr": "N° 1", "en": "No. 1" }], ["cc", { "fr": "Responsable de l’occasion", "en": "Deal owner" }]]
+    },
+    { "n": "echeance", "d": 36, "add": 7, "if": "b", "out": [["elapsed", { "fr": "7 jours", "en": "7 days" }]] },
+    { "n": "c2", "d": 36, "br": "yes", "out": [["balance", { "fr": "0,00 $", "en": "$0.00" }]] },
+    {
+      "n": "paye", "d": 36, "stage": 8,
+      "out": [["stage", 8], ["reminders", { "fr": "Arrêtés", "en": "Stopped" }], ["dashboard", { "fr": "À jour", "en": "Up to date" }]]
+    }
+  ]
 }

@@ -1,0 +1,802 @@
+---
+/**
+ * Fenêtre « flux » des démos (ADR-012) : un outil d'automatisation simulé, façon n8n ou Zoho Flow.
+ * Nœuds en HTML (boutons : on inspecte un nœud), liaisons en SVG tracées à la compilation
+ * (src/lib/flow-model.ts), panneau « Exécution » (sorties de chaque nœud) et nœud sélectionné.
+ * Le fil jade de la marque n'est pas utilisé ici : liaisons grises, chemin exécuté en jade.
+ *
+ * Dès 900 px : canevas de gauche à droite (défilement horizontal dans son cadre au besoin).
+ * En deçà : les mêmes nœuds en liste verticale, branches en retrait, liaisons en CSS.
+ * Sans JS : état final du scénario coché (le CSS suit les cases `data-flag` et `data-vi`).
+ * Emplacements : `controls` (scénario), `aside` (au-dessus du canevas), `foot` (sous les panneaux).
+ */
+import '../styles/demos.css';
+import strings from '../data/demos/workflow.json';
+import { ICONS, type IconName } from './icons/lucide';
+import type { Lang } from '../i18n/routes';
+import { t } from '../i18n/ui';
+import { typo } from '../lib/typo';
+import { GRID, type Flow, type Pair, type Seg } from '../lib/flow-model';
+
+interface Props {
+  lang: Lang;
+  id: string;
+  flow: Flow;
+  title: string;
+  icon: IconName;
+  sub?: string;
+  /** Annonce de fin d'exécution. */
+  done: string;
+  /** Texte affiché pour l'étape du CRM avant l'exécution (démo avec indicateur d'étape). */
+  stageNone?: string;
+  class?: string;
+  /** Attributs de la racine (ex. `data-pipeline`) et de la zone d'annonce. */
+  attrs?: Record<string, string>;
+  announceAttrs?: Record<string, string>;
+}
+
+const { lang, id, flow, title, icon, sub, done, stageNone, class: cls, attrs = {}, announceAttrs = {} } = Astro.props;
+const ui = Object.fromEntries(
+  Object.entries(strings[lang]).map(([k, v]) => [k, typo(v, lang)]),
+) as (typeof strings)['fr'];
+
+const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** Texte à variantes : `<span data-v>` (déclencheur) ou `<span data-if>` (scénario), sinon texte simple. */
+const h = (ss: Seg[]) =>
+  ss
+    .map((x) =>
+      x.v === undefined && !x.if
+        ? esc(x.text)
+        : `<span${x.v !== undefined ? ` data-v="${x.v}"` : ''}${x.if ? ` data-if="${x.if}"` : ''}>${esc(x.text)}</span>`,
+    )
+    .join('');
+const kv = (pairs: Pair[]) => pairs.map(([k, v]) => `<div><dt>${h(k)}</dt> <dd>${h(v)}</dd></div>`).join('');
+/** Icône Lucide allégée : taille et trait viennent du CSS (.icon), pas des attributs (budget HTML). */
+const ic = (name: IconName) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+const first = flow.nodes[0];
+const firstOut = flow.steps.find((st) => st.n === first?.id);
+const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 0 ? esc(part) : h(ss) + esc(part))).join('');
+---
+
+<div class:list={['demo-window theme-light wf', cls]} data-wf {...attrs}>
+  <div class="demo-window__bar" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="wf__body">
+    <div class="wf__head">
+      <p class="demo-label">
+        <Fragment set:html={ic(icon)} />{title}
+        <span class="badge">{t(lang, 'demo.badge.sim')}</span>
+        <span class="badge">{t(lang, 'demo.badge.fictive')}</span>
+      </p>
+      {sub && <p class="wf__sub">{sub}</p>}
+    </div>
+
+    <div class="wf__bar">
+      <div class="wf__controls"><slot name="controls" /></div>
+      <div class="wf__tools" data-tools hidden>
+        <button type="button" class="btn btn--primary btn--sm" data-run><Fragment set:html={ic('play')} />{ui.run}</button>
+        <button type="button" class="btn btn--secondary btn--sm" data-step><Fragment set:html={ic('chevron-right')} />{ui.step}</button>
+        <button type="button" class="btn btn--secondary btn--sm" data-reset><Fragment set:html={ic('rotate-ccw')} />{ui.reset}</button>
+      </div>
+    </div>
+
+    <slot name="aside" />
+
+    <div class="wf__frame" data-frame>
+      <div class="wf__canvas" style={`--cw:${flow.width}px;--ch:${flow.height}px;--wf-h:${flow.cardH}px;--wf-w:${GRID.w};--wf-u:1px`}>
+        <svg class="wf__svg" viewBox={`0 0 ${flow.width} ${flow.height}`} width={flow.width} height={flow.height} aria-hidden="true" focusable="false">
+          {flow.edges.map((e) => <path class="wf-edge" data-on={e.on} d={e.d} />)}
+        </svg>
+        <ol class="wf__nodes" aria-label={ui.nodes}>
+          {
+            flow.nodes.map((n, i) => (
+              <li
+                class={n.kind === 'action' ? undefined : `wf-${n.kind}`}
+                data-node={n.id}
+                data-on={n.on}
+                data-ind={n.ind ? '' : undefined}
+                style={`--x:${n.x};--y:${n.y}${n.w === GRID.w ? '' : `;--w:${n.w}`}`}
+              >
+                {n.br && (
+                  <span class="wf-chip" data-br={n.br.kind} style={`--cx:${n.br.x};--cy:${n.br.y}`}>
+                    {n.br.kind === 'yes' ? ui.yes : ui.no}
+                  </span>
+                )}
+                <button type="button" class="wf-card" aria-pressed={n === first ? 'true' : undefined} aria-describedby={`${id}-d${i}`}>
+                  <span
+                    class="wf-tile"
+                    set:html={n.icons.map((x) => (x.v === undefined ? ic(x.name) : `<span data-v="${x.v}">${ic(x.name)}</span>`)).join('')}
+                  />
+                  <span class="wf-app" set:html={h(n.app)} />
+                  <span class="wf-title" set:html={h(n.title)} />
+                  <span class="wf-ok"><span class="visually-hidden">{ui.done}</span></span>
+                </button>
+                {n.loop && <p class="wf-loop" set:html={ic('rotate-ccw') + loopText(n.loop)} />}
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </div>
+
+    <div class="wf__panels">
+      <div class="wf__panel">
+        <p class="wf__ptitle" id={`${id}-log`}><Fragment set:html={ic('list-checks')} />{ui.log}</p>
+        <div class="wf__scroll" tabindex="0" role="region" aria-labelledby={`${id}-log`}>
+          <p class="wf__empty" data-log-empty hidden>{ui.logEmpty}</p>
+          <ol class="wf-log" data-log>
+            {
+              flow.steps.map((st) => (
+                <li
+                  data-n={st.n}
+                  data-e={st.e || undefined}
+                  data-if={st.if}
+                  data-stage={st.stage}
+                  set:html={`<span class="wf-time">${h(st.time)}</span> <span class="wf-ln">${h(st.title)}</span>${
+                    st.br ? ` <span class="wf-chip" data-br="${st.br}">${st.br === 'yes' ? ui.yes : ui.no}</span>` : ''
+                  }<dl>${kv(st.out)}</dl>`}
+                />
+              ))
+            }
+          </ol>
+        </div>
+      </div>
+
+      <div class="wf__panel">
+        <p class="wf__ptitle"><Fragment set:html={ic('search')} />{ui.inspector}</p>
+        {
+          first && (
+            <p class="wf-dname">
+              <span class="wf-dtitle" data-dtitle set:html={h(first.title)} />
+              <span class="wf-dapp" data-dapp set:html={h(first.app)} />
+            </p>
+          )
+        }
+        <p class="wf-sub">{ui.params}</p>
+        {flow.nodes.map((n, i) => <dl class="wf-kv wf-kv--list" id={`${id}-d${i}`} data-detail={n.id} hidden={n !== first} set:html={kv(n.params)} />)}
+        <p class="wf-sub">{ui.output}</p>
+        <div class="wf-out" data-out>
+          {firstOut && <dl set:html={kv(firstOut.out)} />}
+        </div>
+        <p class="wf__empty" data-out-empty hidden>{ui.noOutput}</p>
+      </div>
+    </div>
+
+    <slot name="foot" />
+    <p class="visually-hidden" aria-live="polite" data-live {...announceAttrs}></p>
+  </div>
+  <template
+    data-wf-strings
+    data-done={done}
+    data-start={ui.start}
+    data-stepped={ui.stepped}
+    data-cleared={ui.resetDone}
+    data-stage-none={stageNone}></template>
+</div>
+
+<style is:global>
+  /* Global (classes préfixées wf) : évite l'attribut de portée sur chaque nœud, le HTML de l'accueil reste dans son budget. */
+  @layer components {
+    .wf__body {
+      display: grid;
+      gap: var(--sp-4);
+      padding: var(--sp-4);
+
+      @media (min-width: 768px) {
+        padding: var(--sp-6);
+      }
+    }
+
+    .wf__head {
+      display: grid;
+      gap: var(--sp-1);
+    }
+
+    /* Icônes allégées (voir ic()) : le trait vient d'ici */
+    .wf .icon {
+      fill: none;
+      stroke: currentcolor;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .wf__sub {
+      font-size: var(--fs-sm);
+      color: var(--color-text-2);
+    }
+
+    .wf__bar,
+    .wf__controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--sp-3) var(--sp-6);
+    }
+
+    .wf__bar {
+      justify-content: space-between;
+    }
+
+    .wf__tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-2);
+
+      &[hidden] {
+        display: none;
+      }
+    }
+
+    /* ---------- Canevas ---------- */
+    .wf__frame {
+      border: var(--border-w) solid var(--line);
+      border-radius: var(--radius-md);
+      background-color: var(--surface);
+      background-image: radial-gradient(var(--paper-line) calc(var(--border-w) * 1.5), transparent 0);
+      background-size: var(--sp-4) var(--sp-4);
+      padding: var(--sp-4) var(--sp-3);
+    }
+
+    .wf__svg {
+      display: none;
+    }
+
+    .wf__nodes {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: var(--sp-3);
+    }
+
+    .wf__nodes > li {
+      --st-line: var(--line);
+      --st-tile: var(--surface);
+      --st-ink: var(--slate-700);
+      --st-wire: var(--color-idle);
+
+      position: relative;
+      padding-inline-start: var(--sp-8);
+
+      &[data-ind] {
+        padding-inline-start: var(--sp-16);
+      }
+
+      /* Exécuté : tout l'état final (rendu serveur), ou ce que le script a exécuté (.is-live) */
+      .wf:not(.is-live) &,
+      &[data-st] {
+        --st-line: var(--jade-600);
+        --st-tile: var(--jade-100);
+        --st-ink: var(--jade-900);
+        --st-wire: var(--jade-600);
+      }
+
+      /* Liste verticale : rail continu et branchement de chaque carte */
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        inset-inline-start: var(--sp-3);
+      }
+
+      &::before {
+        inset-block: calc(-1 * var(--sp-3)) 0;
+        border-inline-start: var(--focus-w) solid var(--color-idle);
+      }
+
+      &:first-child::before {
+        inset-block-start: calc(var(--sp-2) + var(--sp-3));
+      }
+
+      &:last-child::before {
+        inset-block-end: auto;
+        block-size: calc(var(--sp-3) * 2 + var(--sp-2));
+      }
+
+      &::after {
+        inset-block-start: calc(var(--sp-2) + var(--sp-3));
+        inset-inline-end: calc(100% - var(--sp-8));
+        border-block-start: var(--focus-w) solid var(--st-wire);
+      }
+
+      &[data-ind]::after {
+        inset-inline-end: calc(100% - var(--sp-16));
+      }
+    }
+
+    .wf-chip {
+      display: inline-block;
+      padding: 0 var(--sp-1);
+      border: var(--border-w) solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--color-text-2);
+      font-size: var(--fs-2xs);
+      font-weight: var(--fw-medium);
+      line-height: var(--lh-body);
+      white-space: nowrap;
+
+      &[data-br="yes"] {
+        border-color: var(--jade-100);
+        background: var(--jade-050);
+        color: var(--jade-900);
+      }
+    }
+
+    /* Liste verticale : « Oui / Non » posé sur le rail (ou sur le branchement d'une branche en retrait) */
+    .wf__nodes > li > .wf-chip {
+      position: absolute;
+      z-index: 1;
+      inset-block-start: calc(var(--sp-2) + var(--sp-3));
+      inset-inline-start: calc(var(--sp-3) + var(--border-w));
+      translate: -50% -50%;
+    }
+
+    .wf__nodes > li[data-ind] > .wf-chip {
+      inset-inline-start: calc(var(--sp-8) + var(--sp-1));
+    }
+
+    .wf-card {
+      position: relative;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: var(--sp-1) var(--sp-2);
+      inline-size: 100%;
+      padding: var(--sp-2);
+      border: var(--border-w) solid var(--st-line);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      box-shadow: var(--shadow-1);
+      color: var(--color-text);
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+
+      &:hover {
+        border-color: var(--color-idle);
+      }
+
+      /* Nœud inspecté : filet doublé, distinct du focus (contour jade décalé) */
+      &[aria-pressed="true"] {
+        border-color: var(--color-idle);
+        box-shadow:
+          0 0 0 var(--border-w) var(--color-idle),
+          var(--shadow-1);
+      }
+
+      &:focus-visible {
+        outline: var(--focus-w) solid var(--color-focus);
+        outline-offset: var(--focus-offset);
+      }
+    }
+
+    .wf-trigger .wf-card {
+      border-start-start-radius: var(--radius-xl);
+      border-end-start-radius: var(--radius-xl);
+      padding-inline-start: var(--sp-3);
+    }
+
+    .wf-end .wf-card {
+      border-start-end-radius: var(--radius-xl);
+      border-end-end-radius: var(--radius-xl);
+      padding-inline-end: var(--sp-3);
+    }
+
+    .wf__nodes > li[data-st="run"] .wf-card {
+      background: var(--jade-050);
+    }
+
+    .wf-tile {
+      grid-row: span 2;
+      display: grid;
+      place-items: center;
+      inline-size: var(--sp-6);
+      block-size: var(--sp-6);
+      border-radius: var(--radius-sm);
+      background: var(--st-tile);
+      color: var(--st-ink);
+
+      & .icon {
+        inline-size: var(--sp-4);
+        block-size: var(--sp-4);
+      }
+    }
+
+    /* Condition : losange */
+    .wf-condition .wf-tile {
+      rotate: 45deg;
+      inline-size: calc(var(--sp-4) + var(--sp-1));
+      block-size: calc(var(--sp-4) + var(--sp-1));
+      margin-inline: calc(var(--sp-1) / 2);
+
+      & .icon {
+        rotate: -45deg;
+        inline-size: var(--sp-3);
+        block-size: var(--sp-3);
+      }
+    }
+
+    .wf-app {
+      font-size: var(--fs-2xs);
+      line-height: var(--lh-tight);
+      color: var(--color-text-2);
+    }
+
+    .wf-title {
+      grid-column: 2;
+      font-size: var(--fs-xs);
+      font-weight: var(--fw-medium);
+      line-height: var(--lh-snug);
+    }
+
+    /* État : pastille cochée (exécuté) ou anneau (en cours), jamais la couleur seule */
+    .wf-ok,
+    .wf__nodes > li[data-st="run"] .wf-card::after {
+      position: absolute;
+      inset-block-start: calc(-1 * var(--sp-2));
+      inset-inline-end: calc(-1 * var(--sp-2));
+      inline-size: calc(var(--sp-4) + var(--sp-1));
+      block-size: calc(var(--sp-4) + var(--sp-1));
+      border-radius: var(--radius-round);
+    }
+
+    .wf-ok {
+      display: none;
+      place-items: center;
+      border: var(--focus-w) solid var(--bg);
+      background: var(--jade-600);
+
+      &::after {
+        content: "";
+        inline-size: var(--sp-1);
+        block-size: var(--sp-2);
+        margin-block-start: calc(-1 * var(--border-w) * 2);
+        border: solid var(--white);
+        border-width: 0 var(--focus-w) var(--focus-w) 0;
+        rotate: 45deg;
+      }
+    }
+
+    .wf:not(.is-live) .wf-ok,
+    .wf__nodes > li[data-st="done"] .wf-ok {
+      display: grid;
+    }
+
+    .wf__nodes > li[data-st="run"] .wf-card::after {
+      content: "";
+      box-sizing: border-box;
+      border: var(--focus-w) solid var(--jade-100);
+      border-block-start-color: var(--jade-600);
+      background: var(--bg);
+    }
+
+    .wf-loop {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-1);
+      inline-size: fit-content;
+      margin-block-start: var(--sp-1);
+      padding-inline: var(--sp-1);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      font-size: var(--fs-xs);
+      color: var(--color-text-2);
+
+      & .icon {
+        flex: none;
+        inline-size: var(--sp-4);
+        block-size: var(--sp-4);
+      }
+    }
+
+    /* Liaisons (SVG) : grises au repos, jade une fois parcourues, pointillées si le scénario ne les prend pas */
+    .wf-edge {
+      fill: none;
+      stroke: var(--color-idle);
+      stroke-width: calc(var(--border-w) * 1.5);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+
+      .wf:not(.is-live) &,
+      &.is-x {
+        stroke: var(--jade-600);
+        stroke-width: var(--focus-w);
+      }
+    }
+
+    /* Scénario coché : ce qui ne s'exécute pas (sans JS comme avec JS). */
+    .wf:not(:has([data-flag="a"]:checked)) [data-if~="a"],
+    .wf:has([data-flag="a"]:checked) [data-if~="!a"],
+    .wf:not(:has([data-flag="b"]:checked)) [data-if~="b"],
+    .wf:has([data-flag="b"]:checked) [data-if~="!b"],
+    .wf:has([data-vi="0"]:checked) [data-v]:not([data-v="0"]),
+    .wf:has([data-vi="1"]:checked) [data-v]:not([data-v="1"]),
+    .wf:has([data-vi="2"]:checked) [data-v]:not([data-v="2"]) {
+      display: none;
+    }
+
+    .wf:not(:has([data-flag="a"]:checked)) [data-on~="a"],
+    .wf:has([data-flag="a"]:checked) [data-on~="!a"],
+    .wf:not(:has([data-flag="b"]:checked)) [data-on~="b"],
+    .wf:has([data-flag="b"]:checked) [data-on~="!b"] {
+      --st-line: var(--line-strong);
+      --st-tile: var(--surface);
+      --st-ink: var(--slate-700);
+      --st-wire: var(--color-idle);
+
+      &.wf-edge {
+        stroke: var(--color-idle);
+        stroke-width: calc(var(--border-w) * 1.5);
+        stroke-dasharray: var(--sp-1) var(--sp-1);
+      }
+
+      & .wf-card {
+        border-style: dashed;
+      }
+
+      & .wf-ok {
+        display: none;
+      }
+    }
+
+    /* ---------- Panneaux : exécution et nœud sélectionné ---------- */
+    .wf__panels {
+      display: grid;
+      gap: var(--sp-4);
+    }
+
+    .wf__panel {
+      display: grid;
+      align-content: start;
+      gap: var(--sp-2);
+      min-inline-size: 0;
+      padding: var(--sp-4);
+      border: var(--border-w) solid var(--line);
+      border-radius: var(--radius-md);
+    }
+
+    .wf__ptitle {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      font-family: var(--font-display);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+
+      & .icon {
+        inline-size: var(--icon-sm);
+        block-size: var(--icon-sm);
+        color: var(--jade-600);
+      }
+    }
+
+    .wf__scroll {
+      max-block-size: calc(var(--sp-32) * 2.25);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-radius: var(--radius-sm);
+
+      &:focus-visible {
+        outline: var(--focus-w) solid var(--color-focus);
+        outline-offset: var(--focus-offset);
+      }
+    }
+
+    .wf__empty {
+      font-size: var(--fs-sm);
+      color: var(--color-text-2);
+    }
+
+    .wf-log {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+
+      & > li {
+        padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
+        border-block-end: var(--border-w) solid var(--line);
+        border-inline-start: var(--focus-w) solid var(--jade-600);
+        font-size: var(--fs-xs);
+      }
+
+      & dl {
+        margin-block-start: var(--sp-1);
+      }
+    }
+
+    .wf-time {
+      display: inline-block;
+      min-inline-size: var(--sp-12);
+      margin-inline-end: var(--sp-2);
+      color: var(--color-text-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wf-ln {
+      font-weight: var(--fw-medium);
+    }
+
+    .wf-kv,
+    .wf-log dl,
+    .wf-out dl {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--sp-3);
+      margin: 0;
+      color: var(--color-text-2);
+
+      & dt,
+      & dd {
+        display: inline;
+        margin: 0;
+      }
+
+      & dd {
+        color: var(--color-text);
+      }
+    }
+
+    /* Inspecteur : une paire par ligne (y compris la sortie recopiée du journal) */
+    .wf-kv--list,
+    .wf-out dl {
+      display: grid;
+      gap: var(--sp-1);
+      font-size: var(--fs-sm);
+    }
+
+    .wf-dname {
+      display: grid;
+    }
+
+    .wf-dtitle {
+      font-weight: var(--fw-medium);
+    }
+
+    .wf-dapp {
+      font-size: var(--fs-xs);
+      color: var(--color-text-2);
+    }
+
+    .wf-sub {
+      margin-block-start: var(--sp-2);
+      font-size: var(--fs-xs);
+      font-weight: var(--fw-medium);
+      color: var(--color-text-2);
+    }
+
+    /* ---------- Dès 900 px : canevas de gauche à droite ---------- */
+    @media (min-width: 900px) {
+      .wf__frame {
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        padding: 0;
+      }
+
+      .wf__canvas {
+        position: relative;
+        inline-size: var(--cw);
+        block-size: var(--ch);
+        margin-inline: auto;
+      }
+
+      .wf__svg {
+        display: block;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .wf__nodes {
+        display: block;
+      }
+
+      .wf__nodes > li,
+      .wf__nodes > li[data-ind] {
+        position: absolute;
+        inset-inline-start: calc(var(--x) * var(--wf-u));
+        inset-block-start: calc(var(--y) * var(--wf-u));
+        inline-size: calc(var(--w, var(--wf-w)) * var(--wf-u));
+        padding: 0;
+
+        &::before,
+        &::after {
+          content: none;
+        }
+      }
+
+      .wf__nodes > li > .wf-chip,
+      .wf__nodes > li[data-ind] > .wf-chip {
+        inset-inline-start: calc(var(--cx) * var(--wf-u));
+        inset-block-start: calc(var(--cy) * var(--wf-u));
+        translate: -50% -100%;
+
+        &[data-br="no"] {
+          translate: -100% 0;
+        }
+      }
+
+      .wf-card {
+        grid-template-rows: auto 1fr;
+        align-items: start;
+        min-block-size: var(--wf-h);
+      }
+
+      /* Port d'entrée : pointe de flèche de toutes les liaisons qui arrivent au nœud */
+      .wf__nodes > li:not(.wf-trigger) .wf-card::before {
+        content: "";
+        position: absolute;
+        inset-block-start: calc(var(--wf-h) / 2 - var(--sp-1));
+        inset-inline-start: calc(var(--sp-1) * -1.5 - var(--border-w));
+        border-block: var(--sp-1) solid transparent;
+        border-inline-start: calc(var(--sp-1) * 1.5) solid var(--st-wire);
+      }
+
+      .wf-tile {
+        grid-row: auto;
+      }
+
+      .wf-app {
+        align-self: center;
+      }
+
+      .wf-title {
+        grid-column: 1 / -1;
+      }
+
+      .wf-loop {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      .wf__panels {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      }
+    }
+  }
+
+  @layer motion {
+    @media (prefers-reduced-motion: no-preference) {
+      html:not([data-motion="paused"]) .wf-edge {
+        transition: stroke var(--dur-base) var(--ease-out);
+      }
+
+      html:not([data-motion="paused"]) .wf-card {
+        transition:
+          border-color var(--dur-fast) var(--ease-out),
+          background-color var(--dur-fast) var(--ease-out);
+      }
+
+      html:not([data-motion="paused"]) .wf__nodes > li[data-st="run"] .wf-card::after {
+        animation: wf-spin var(--dur-flow-step) linear infinite;
+      }
+
+      html:not([data-motion="paused"]) .wf.is-live .wf-log > li {
+        animation: wf-in var(--dur-base) var(--ease-out) both;
+      }
+    }
+
+    @keyframes wf-spin {
+      to {
+        transform: rotate(1turn);
+      }
+    }
+
+    @keyframes wf-in {
+      from {
+        opacity: 0;
+        transform: translateY(var(--error-shift));
+      }
+    }
+  }
+</style>
+
+<script>
+  import { initFlows } from '../lib/flow-run';
+
+  initFlows();
+</script>
