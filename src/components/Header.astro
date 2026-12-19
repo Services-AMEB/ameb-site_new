@@ -1,6 +1,7 @@
 ---
 /**
- * En-tête collant en verre sombre (même univers que le hero, ADR-014) : logo, 3 entrées (tâche 038),
+ * En-tête collant en verre sombre (même univers que le hero, ADR-014) : logo, menu (Enjeux, Approche,
+ * Services avec ses quatre familles en sous-menu, Démos vers les onglets de l'accueil — tâche 039),
  * sélecteur de langue, CTA en pastille lumineuse. Menu mobile en <dialog> plein écran.
  */
 import Logo from './Logo.astro';
@@ -9,6 +10,7 @@ import Button from './Button.astro';
 import Icon from './Icon.astro';
 import { url, type Lang, type RouteKey } from '../i18n/routes';
 import { t, type UiKey } from '../i18n/ui';
+import { FAMILY_ICONS, FAMILY_KEYS } from '../lib/services';
 
 interface Props {
   lang: Lang;
@@ -17,17 +19,39 @@ interface Props {
 
 const { lang, routeKey } = Astro.props;
 
-const main: { key: RouteKey; label: UiKey }[] = [
+interface NavItem {
+  key: RouteKey;
+  label: UiKey;
+  /** Ancre dans la page (Démos → onglets de l'accueil). */
+  hash?: string;
+  /** Sous-menu des familles de services. */
+  sub?: boolean;
+}
+
+const main: NavItem[] = [
   { key: 'enjeux', label: 'nav.enjeux' },
   { key: 'approche', label: 'nav.approche' },
-  { key: 'services', label: 'nav.services' },
+  { key: 'services', label: 'nav.services', sub: true },
+  { key: 'home', label: 'nav.demos', hash: 'demos' },
 ];
 /** Menu mobile seulement : le diagnostic a son bouton au pied du menu. */
-const more: { key: RouteKey; label: UiKey }[] = [{ key: 'contact', label: 'nav.contact' }];
+const more: NavItem[] = [{ key: 'contact', label: 'nav.contact' }];
 
-/** Section active : la clé elle-même ou un parent (services/… → services). */
-const isCurrent = (key: RouteKey) => routeKey === key || routeKey.startsWith(`${key}/`);
-const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ? 'true' : undefined);
+const families = FAMILY_KEYS.map((key) => ({
+  key,
+  icon: FAMILY_ICONS[key],
+  href: `${url('services', lang)}#${key}`,
+  label: t(lang, `family.${key}`),
+  text: t(lang, `family.${key}.text`),
+}));
+
+const href = (item: NavItem) => url(item.key, lang) + (item.hash ? `#${item.hash}` : '');
+/** Section active : la clé elle-même ou un parent (services/… → services); jamais une ancre. */
+const current = (item: NavItem) => {
+  if (item.hash) return undefined;
+  if (routeKey === item.key) return 'page';
+  return routeKey.startsWith(`${item.key}/`) ? 'true' : undefined;
+};
 ---
 
 <header class="site-header">
@@ -36,13 +60,46 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
     <nav class="site-nav" aria-label={t(lang, 'a11y.mainNav')}>
       <ul role="list" class="site-nav__list">
         {
-          main.map((item) => (
-            <li>
-              <a href={url(item.key, lang)} class="site-nav__link" aria-current={current(item.key)}>
-                {t(lang, item.label)}
-              </a>
-            </li>
-          ))
+          main.map((item) =>
+            item.sub ? (
+              <li class="site-nav__item site-nav__item--sub" data-subnav>
+                <a href={href(item)} class="site-nav__link" aria-current={current(item)}>
+                  {t(lang, item.label)}
+                </a>
+                <button type="button" class="site-nav__toggle" aria-expanded="false" aria-controls="subnav-services" data-subnav-toggle>
+                  <Icon name="chevron-down" />
+                  <span class="visually-hidden">{t(lang, 'nav.servicesSub')}</span>
+                </button>
+                <div class="subnav" id="subnav-services">
+                  <div class="subnav__panel">
+                    <ul role="list" class="subnav__list">
+                      {families.map((f) => (
+                        <li>
+                          <a href={f.href} class="subnav__link">
+                            <Icon name={f.icon} />
+                            <span>
+                              <span class="subnav__label">{f.label}</span>
+                              <span class="subnav__desc">{f.text}</span>
+                            </span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                    <a href={url('services', lang)} class="subnav__all">
+                      {t(lang, 'nav.allServices')}
+                      <Icon name="arrow-right" />
+                    </a>
+                  </div>
+                </div>
+              </li>
+            ) : (
+              <li>
+                <a href={href(item)} class="site-nav__link" aria-current={current(item)}>
+                  {t(lang, item.label)}
+                </a>
+              </li>
+            ),
+          )
         }
       </ul>
     </nav>
@@ -72,9 +129,21 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
         {
           [...main, ...more].map((item) => (
             <li>
-              <a href={url(item.key, lang)} class="menu__link" aria-current={current(item.key)}>
+              <a href={href(item)} class="menu__link" aria-current={current(item)}>
                 {t(lang, item.label)}
               </a>
+              {item.sub && (
+                <ul role="list" class="menu__sub">
+                  {families.map((f) => (
+                    <li>
+                      <a href={f.href} class="menu__sublink">
+                        <Icon name={f.icon} />
+                        {f.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))
         }
@@ -110,7 +179,7 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
       display: none;
       margin-inline-start: auto;
 
-      @media (min-width: 900px) {
+      @media (min-width: 1024px) {
         display: block;
       }
     }
@@ -149,13 +218,156 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
       }
     }
 
+    /* Services : lien + flèche qui ouvre les quatre familles (survol au pointeur, clic ou clavier). */
+    .site-nav__item--sub {
+      position: relative;
+      display: flex;
+      align-items: center;
+      border-radius: var(--radius-round);
+
+      & > .site-nav__link {
+        padding-inline-end: var(--sp-1);
+      }
+
+      &:has(> .site-nav__link[aria-current]) {
+        background: var(--color-tint);
+        box-shadow: inset 0 0 0 var(--border-w) var(--color-tint-line), var(--glow-soft);
+
+        & > .site-nav__link {
+          background: none;
+          box-shadow: none;
+        }
+      }
+    }
+
+    .site-nav__toggle {
+      display: inline-grid;
+      place-items: center;
+      inline-size: var(--sp-8);
+      block-size: calc(var(--control-h) - var(--sp-3));
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-round);
+      background: transparent;
+      color: var(--color-text-2);
+      cursor: pointer;
+
+      & .icon {
+        inline-size: var(--icon-sm);
+        block-size: var(--icon-sm);
+      }
+
+      &:hover {
+        color: var(--white);
+        background: var(--color-on-dark-line);
+      }
+
+      &[aria-expanded="true"] .icon {
+        rotate: 180deg;
+      }
+    }
+
+    /* Pont de survol (padding) entre le menu et le panneau : le pointeur ne le perd pas en descendant. */
+    .subnav {
+      display: none;
+      position: absolute;
+      inset-block-start: 100%;
+      inset-inline-start: 50%;
+      z-index: 1;
+      padding-block-start: var(--sp-3);
+      translate: -50% 0;
+    }
+
+    .site-nav__item--sub.is-open .subnav {
+      display: block;
+    }
+
+    @media (hover: hover) {
+      .site-nav__item--sub:hover:not(.is-dismissed) .subnav {
+        display: block;
+      }
+    }
+
+    .subnav__panel {
+      inline-size: 44ch;
+      padding: var(--sp-2);
+      border: var(--border-w) solid var(--line);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      box-shadow: var(--shadow-dark);
+    }
+
+    .subnav__list {
+      display: grid;
+      gap: var(--sp-1);
+    }
+
+    .subnav__link {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: var(--sp-3);
+      align-items: start;
+      padding: var(--sp-3);
+      border-radius: var(--radius-md);
+      color: var(--color-text);
+      text-decoration: none;
+
+      & .icon {
+        inline-size: var(--icon-sm);
+        block-size: var(--icon-sm);
+        color: var(--color-accent);
+      }
+
+      &:hover {
+        background: var(--surface-2);
+      }
+    }
+
+    .subnav__label {
+      display: block;
+      font-family: var(--font-display);
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-semibold);
+      line-height: var(--lh-snug);
+    }
+
+    .subnav__desc {
+      display: block;
+      margin-block-start: var(--sp-1);
+      font-size: var(--fs-xs);
+      line-height: var(--lh-snug);
+      color: var(--color-text-2);
+    }
+
+    .subnav__all {
+      display: flex;
+      gap: var(--sp-2);
+      align-items: center;
+      margin-block-start: var(--sp-1);
+      padding: var(--sp-3);
+      border-block-start: var(--border-w) solid var(--line);
+      color: var(--color-link);
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-semibold);
+      text-decoration: none;
+
+      & .icon {
+        inline-size: var(--icon-sm);
+        block-size: var(--icon-sm);
+      }
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
     .site-header__actions {
       display: flex;
       align-items: center;
       gap: var(--sp-2);
       margin-inline-start: auto;
 
-      @media (min-width: 900px) {
+      @media (min-width: 1024px) {
         margin-inline-start: 0;
       }
     }
@@ -185,7 +397,7 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
     }
 
     .site-header__actions .menu-toggle {
-      @media (min-width: 900px) {
+      @media (min-width: 1024px) {
         display: none;
       }
     }
@@ -197,6 +409,7 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
       max-block-size: 100%;
       margin: 0;
       padding: var(--sp-4);
+      overflow-y: auto;
       border: 0;
       background: var(--stars), var(--grad-dark);
       background-color: var(--bg);
@@ -244,6 +457,38 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
       }
     }
 
+    .menu__sub {
+      display: grid;
+      gap: var(--sp-1);
+      margin-block: var(--sp-1) var(--sp-2);
+      margin-inline-start: var(--sp-4);
+      padding-inline-start: var(--sp-2);
+      border-inline-start: var(--border-w) solid var(--line);
+    }
+
+    .menu__sublink {
+      display: flex;
+      gap: var(--sp-3);
+      align-items: center;
+      min-block-size: var(--control-h);
+      padding-inline: var(--sp-3);
+      border-radius: var(--radius-md);
+      color: var(--color-text-2);
+      font-size: var(--fs-md);
+      text-decoration: none;
+
+      & .icon {
+        inline-size: var(--icon-sm);
+        block-size: var(--icon-sm);
+        color: var(--color-accent);
+      }
+
+      &:hover {
+        color: var(--color-text);
+        background: var(--color-on-dark-line);
+      }
+    }
+
     .menu__foot {
       display: grid;
       gap: var(--sp-3);
@@ -252,6 +497,12 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
   }
 
   @layer motion {
+    @media (prefers-reduced-motion: no-preference) {
+      .site-nav__toggle .icon {
+        transition: rotate var(--dur-fast) var(--ease-out);
+      }
+    }
+
     /* Filet et fond qui apparaissent au défilement : timeline de défilement, aucun écouteur scroll.
        Par défaut (mouvement réduit, pause, sans prise en charge) : en-tête toujours opaque. */
     @media (prefers-reduced-motion: no-preference) {
@@ -278,3 +529,36 @@ const current = (key: RouteKey) => (routeKey === key ? 'page' : isCurrent(key) ?
     }
   }
 </style>
+
+<script>
+  // Sous-menu Services (motif « disclosure ») : la flèche ouvre et ferme; Échap ferme et rend le focus;
+  // le focus ou un clic hors du menu le referme. Au survol, le CSS l'ouvre; Échap le masque aussi
+  // jusqu'à ce que le pointeur sorte (WCAG 1.4.13).
+  for (const item of document.querySelectorAll<HTMLElement>('[data-subnav]')) {
+    const toggle = item.querySelector<HTMLButtonElement>('[data-subnav-toggle]');
+    if (!toggle) continue;
+    const set = (open: boolean) => {
+      toggle.setAttribute('aria-expanded', String(open));
+      item.classList.toggle('is-open', open);
+      if (open) item.classList.remove('is-dismissed');
+    };
+    toggle.addEventListener('click', () => set(toggle.getAttribute('aria-expanded') !== 'true'));
+    // Au niveau du document : ouvert au survol, le focus n'est pas forcément dans le menu.
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const wasOpen = toggle.getAttribute('aria-expanded') === 'true';
+      if (!wasOpen && !item.matches(':hover')) return;
+      const focusInside = item.contains(document.activeElement);
+      set(false);
+      item.classList.add('is-dismissed');
+      if (focusInside) toggle.focus();
+    });
+    item.addEventListener('mouseleave', () => item.classList.remove('is-dismissed'));
+    item.addEventListener('focusout', (e) => {
+      if (!item.contains(e.relatedTarget as Node | null)) set(false);
+    });
+    document.addEventListener('click', (e) => {
+      if (!item.contains(e.target as Node)) set(false);
+    });
+  }
+</script>

@@ -44,7 +44,7 @@ const articles =
         page === 'services' && (
           <div class="families">
             {families.map((f) => (
-              <section class="family" aria-labelledby={`h-${f.key}`}>
+              <section class="family" id={f.key} aria-labelledby={`h-${f.key}`}>
                 <div class="family__head">
                   <h2 id={`h-${f.key}`}>{t(lang, `family.${f.key}` as UiKey)}</h2>
                   <p>{t(lang, `family.${f.key}.text` as UiKey)}</p>

@@ -72,9 +72,10 @@ const analyticsAttrs = analyticsSrc?.includes('plausible')
       document.querySelector('[data-menu-open]')?.addEventListener('click', () => dialog?.showModal());
       dialog?.querySelector('[data-menu-close]')?.addEventListener('click', () => dialog.close());
       dialog?.addEventListener('click', (e) => {
-        if (e.target === dialog) dialog.close();
+        // Fond du dialog ou lien (une ancre de la même page, comme « Démos », ne recharge rien).
+        if (e.target === dialog || (e.target as Element).closest('a')) dialog.close();
       });
-      window.matchMedia('(min-width: 1100px)').addEventListener('change', (e) => {
+      window.matchMedia('(min-width: 1024px)').addEventListener('change', (e) => {
         if (e.matches) dialog?.close();
       });
 

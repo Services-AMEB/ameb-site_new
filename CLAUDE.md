@@ -36,7 +36,8 @@ Référence : `docs/brief.md` (fait foi) et `docs/plan-implementation.md`. Déci
 ## Où vit quoi
 - Textes : `src/content/<collection>/{fr,en}/<clé>.md` (même nom de fichier dans les deux langues, schémas zod dans `src/content.config.ts`); chaînes d'interface : `src/i18n/ui.ts`.
 - URL : `src/i18n/routes.ts` (table unique FR ↔ EN; ajouter une page = ajouter une clé). Page retirée : redirection 301 dans `public/_redirects` (testée).
-- Plan du site (ADR-016) : Accueil, Enjeux (PME, grandes entreprises, situations types de `src/content/situations/`), Approche, Services (quatre familles, `src/lib/services.ts`), Diagnostic, Contact; Outils, Ressources, Confiance et pages légales en pied de page.
+- Plan du site (ADR-016) : Accueil, Enjeux (PME, grandes entreprises, situations types de `src/content/situations/`), Approche, Services (quatre familles, `src/lib/services.ts`), Diagnostic, Contact; Outils, Ressources, Confiance et pages légales en pied de page (choix du propriétaire : pas dans le menu).
+- Menu (tâche 039) : Enjeux, Approche, Services (sous-menu des quatre familles → `/services/#<famille>`), Démos (→ `/#demos`), bouton de diagnostic; complet dès 1024 px, menu mobile en dessous (`tests/nav.spec.ts`).
 - Pages : `src/pages/**` (3 lignes) → vues `src/views/*View.astro` partagées par les deux langues.
 - Composants : `src/components/` (SectionSilo = concept A, scène animée à quatre étapes, ADR-014; FlowLine = B, BeforeAfter = C; Demo* = démos simulées, données dans `src/data/demos/`, ADR-012 : jamais d’appel réseau, toujours « Simulation » / « Données fictives »).
 - API : `worker/index.ts` (Cloudflare Workers, `wrangler.jsonc`) ou `functions/api/contact.ts` (Pages) → `src/server/contact.ts` (Turnstile → zod → n8n signé HMAC).

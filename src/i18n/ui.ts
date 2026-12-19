@@ -24,6 +24,9 @@ const fr = {
 
   'nav.enjeux': 'Enjeux',
   'nav.services': 'Services',
+  'nav.servicesSub': 'Afficher les familles de services',
+  'nav.allServices': 'Tous les services',
+  'nav.demos': 'Démos',
   'nav.diagnostic': 'Diagnostic',
   'nav.approche': 'Approche',
   'nav.confiance': 'Confiance',
@@ -295,6 +298,9 @@ const en: Dict = {
 
   'nav.enjeux': 'Challenges',
   'nav.services': 'Services',
+  'nav.servicesSub': 'Show service families',
+  'nav.allServices': 'All services',
+  'nav.demos': 'Demos',
   'nav.diagnostic': 'Diagnostic',
   'nav.approche': 'Approach',
   'nav.confiance': 'Trust',
