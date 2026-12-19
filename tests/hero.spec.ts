@@ -2,9 +2,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-/** Signaux visibles (éléments HTML du calque net) et leur position (transform). */
+/** Signaux visibles (éléments HTML du calque animé) et leur position (transform). */
 const signals = (page: Page) =>
-  page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.conf-layer--sharp .conf-signal.is-on')].map((el) => el.style.transform));
+  page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.conf-live .conf-signal.is-on')].map((el) => el.style.transform));
 
 test('Hero : un réseau en perspective, chemin jade, trois étiquettes tirées du site, aucun logo', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -84,13 +84,20 @@ for (const path of ['/', '/en/']) {
   }
 }
 
-test('Hero : immobile sous prefers-reduced-motion', async ({ page }) => {
+test('Hero : en mouvement réduit, le réseau s’exécute en fondus (aucun signal ne traverse l’écran)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await page.waitForTimeout(2000);
-  await expect(page.locator('.hero')).not.toHaveClass(/is-flowing/);
+  const hero = page.locator('.hero');
+  await expect(hero).toHaveClass(/is-calm/);
+  // Les nœuds s'allument l'un après l'autre (opacité seulement)…
+  await expect.poll(() => page.locator('.conf-flash.is-hit').count(), { timeout: 6000 }).toBeGreaterThan(0);
+  // … mais aucun point ne se déplace.
   expect(await signals(page)).toEqual([]);
+  // L'interrupteur du pied de page arrête aussi les fondus.
+  await page.locator('[data-motion-toggle]').click();
+  await expect(hero).not.toHaveClass(/is-flowing/);
   await expect(page.locator('.conf-flash.is-hit')).toHaveCount(0);
+  await page.locator('[data-motion-toggle]').click();
 });
 
 test('Hero : le bas de la scène se floute et se fond dans la couleur du fond', async ({ page }) => {
@@ -98,28 +105,41 @@ test('Hero : le bas de la scène se floute et se fond dans la couleur du fond', 
   const css = await page.evaluate(() => {
     const get = (sel: string) => getComputedStyle(document.querySelector(sel)!);
     return {
-      fade: get('.conf-fade').maskImage,
+      veil: get('.conf-veil').backgroundImage,
       sharp: get('.conf-layer--sharp').maskImage,
       soft: get('.conf-layer--soft').maskImage,
       blur: get('.conf-layer--soft').filter,
     };
   });
-  // Fondu vers le bas jusqu'à la transparence (le fond de la page apparaît), flou de profondeur dans la bande du bas.
-  const clear = /linear-gradient\(.*(transparent|rgba\(0, 0, 0, 0\))/;
-  expect(css.fade).toMatch(clear);
+  // Voile dans la couleur du fond : à gauche et au bas de la scène (deux dégradés vers la transparence).
+  expect(css.veil.match(/linear-gradient/g)?.length).toBe(2);
+  expect(css.veil).toMatch(/transparent|rgba\(0, 0, 0, 0\)/);
+  // Flou de profondeur dans la bande du bas : le calque net cède la place à sa copie floue.
   expect(css.sharp).toMatch(/linear-gradient/);
-  expect(css.soft).toMatch(clear);
+  expect(css.soft).toMatch(/linear-gradient/);
   expect(css.blur).toMatch(/blur\(/);
 });
 
-test('Hero : compatible Safari — SVG immobile, mouvement par transform sur des éléments HTML', async ({ page }) => {
+test('Hero : compatible Safari — SVG immobile, ce qui bouge n’est jamais sous un masque ni un filtre', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.hero')).toHaveClass(/is-flowing/);
-  // Aucun élément SVG animé (Safari ne repeint pas toujours un SVG masqué dont les attributs changent).
+  // Aucun élément SVG animé, signaux en HTML déplacés par transform.
   await expect(page.locator('.hero svg circle')).toHaveCount(0);
   const tags = await page.locator('.conf-signal').evaluateAll((els) => [...new Set(els.map((el) => el.tagName))]);
   expect(tags).toEqual(['SPAN']);
   await expect.poll(async () => (await signals(page)).some((t) => t.startsWith('translate('))).toBe(true);
+  // Correction du propriétaire (rien ne bougeait dans Safari) : aucun ancêtre d'un élément animé n'a de masque ni de filtre.
+  const masked = await page.evaluate(() =>
+    [...document.querySelectorAll('.conf-signal, .conf-flash')].flatMap((el) => {
+      const found: string[] = [];
+      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+        const c = getComputedStyle(a);
+        if (c.maskImage !== 'none' || c.filter !== 'none') found.push(a.className);
+      }
+      return found;
+    }),
+  );
+  expect(masked).toEqual([]);
 });
 
 test('Hero : les signaux circulent après le chargement, s’arrêtent hors écran et avec l’interrupteur', async ({ page }) => {

@@ -995,10 +995,16 @@ const KPI_ARC = Math.round(2 * Math.PI * 20 * 10) / 10;
     const LAST = items.length - 1;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     const still = () => reduce.matches || document.documentElement.dataset.motion === 'paused';
-    /** Durée d'un jeton (« 4.2s » ou « 450ms ») en millisecondes. */
+    /**
+     * Durée d'un jeton (« 4.2s » ou « 450ms ») en millisecondes, lue au moment où on s'en sert.
+     * WebKit (Safari) exécute ce script avant d'appliquer la feuille de style : lue trop tôt, la valeur est vide.
+     * D'où la valeur de repli (celle de tokens.css), jamais NaN.
+     */
+    const FALLBACK: Record<string, number> = { '--dur-loop': 2400, '--dur-scene': 1200, '--dur-stage': 4200, '--dur-stage-last': 8000, '--dur-slow': 450 };
     const ms = (name: string) => {
       const value = getComputedStyle(root).getPropertyValue(name).trim();
-      return value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000;
+      const n = value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000;
+      return Number.isFinite(n) && n > 0 ? n : (FALLBACK[name] ?? 1000);
     };
 
     let step = LAST;
@@ -1011,12 +1017,11 @@ const KPI_ARC = Math.round(2 * Math.PI * 20 * 10) / 10;
      * Étape 4 : les données circulent sur les liens. Positions calculées par getPointAtLength et posées en
      * attributs cx / cy : même rendu dans Safari, Firefox et Chrome (offset-path et pathLength y diffèrent, ADR-020).
      */
-    const FLOW = ms('--dur-loop');
     const groups = [...stage.querySelectorAll<SVGSVGElement>('.silo-links')].map((svg) => {
       const links = [...svg.querySelectorAll<SVGPathElement>('.silo-link')];
       const toks = [...svg.querySelectorAll<SVGCircleElement>('.silo-tok')].map((el) => {
         const path = links[Number(el.getAttribute('data-link'))]!;
-        return { el, path, len: path.getTotalLength() };
+        return { el, path, len: path.getTotalLength() || 0 };
       });
       return { svg, toks };
     });
@@ -1024,21 +1029,27 @@ const KPI_ARC = Math.round(2 * Math.PI * 20 * 10) / 10;
     let raf = 0;
     const flow = (now: number) => {
       const on = step === LAST && playing() && !offscreen();
-      for (const group of groups) {
-        const shown = on && group.svg.getClientRects().length > 0; // composition affichée (large ou haute)
-        group.toks.forEach((tok, i) => {
-          if (!shown || now < flowFrom) {
-            tok.el.style.opacity = '0';
-            return;
-          }
-          const phase = ((now - flowFrom) / FLOW + i / group.toks.length) % 1;
-          const point = tok.path.getPointAtLength(tok.len * phase);
-          tok.el.setAttribute('cx', point.x.toFixed(1));
-          tok.el.setAttribute('cy', point.y.toFixed(1));
-          tok.el.style.opacity = String(Math.min(1, phase / 0.12, (1 - phase) / 0.12));
-        });
+      // try / finally : une image qui échoue ne doit jamais arrêter la boucle (WebKit lève une exception
+      // sur getPointAtLength(NaN), là où Chromium l'accepte sans rien dire).
+      try {
+        const loop = ms('--dur-loop');
+        for (const group of groups) {
+          const shown = on && group.svg.getClientRects().length > 0; // composition affichée (large ou haute)
+          group.toks.forEach((tok, i) => {
+            const phase = ((now - flowFrom) / loop + i / group.toks.length) % 1;
+            if (!shown || now < flowFrom || !Number.isFinite(phase) || !tok.len) {
+              tok.el.style.opacity = '0';
+              return;
+            }
+            const point = tok.path.getPointAtLength(tok.len * phase);
+            tok.el.setAttribute('cx', point.x.toFixed(1));
+            tok.el.setAttribute('cy', point.y.toFixed(1));
+            tok.el.style.opacity = String(Math.min(1, phase / 0.12, (1 - phase) / 0.12));
+          });
+        }
+      } finally {
+        raf = on ? window.requestAnimationFrame(flow) : 0;
       }
-      raf = on ? window.requestAnimationFrame(flow) : 0;
     };
     const runFlow = () => {
       if (!raf) raf = window.requestAnimationFrame(flow);
@@ -1079,6 +1090,8 @@ const KPI_ARC = Math.round(2 * Math.PI * 20 * 10) / 10;
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
+    // WebKit applique la feuille de style après ce script : position remesurée une fois la page chargée.
+    window.addEventListener('load', parallax, { once: true });
     /** Pose l'étape d'un coup, sans transition (scène effacée ou hors écran). */
     const jump = (i: number) => {
       root.classList.add('is-reset');

@@ -190,10 +190,14 @@ const pins = PINS.map((p) => {
 const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
 
 /**
- * Deux calques identiques : net en haut, flou en bas (profondeur de champ), fondus l'un dans l'autre,
- * puis la scène entière s'efface vers la couleur du fond au bas du hero (demande du propriétaire).
+ * Dessin immobile en deux calques identiques : net en haut, flou en bas (profondeur de champ), fondus l'un
+ * dans l'autre par un masque. Ce qui bouge (signaux, nœuds allumés) vit dans un calque à part, sans masque
+ * ni filtre sur ses ancêtres : Safari ne redessine pas toujours un élément animé placé sous un masque
+ * (ADR-021). Les bords gauche et bas s'effacent sous un voile peint dans la couleur du fond.
  */
 const LAYERS = ['sharp', 'soft'] as const;
+/** Bande floue : de 56 % à 80 % de la hauteur de la scène. Un nœud allumé s'y floute comme le dessin. */
+const softness = (y: number) => (y > H * 0.72 ? 'is-softer' : y > H * 0.58 ? 'is-soft' : null);
 ---
 
 <section class="hero" data-hero>
@@ -209,49 +213,48 @@ const LAYERS = ['sharp', 'soft'] as const;
 
   <div class="hero__scene" role="img" aria-label={t(lang, 'hero.scene')}>
     <div class="confluence">
-      <div class="conf-frame">
-        <div class="conf-fade">
-          {
-            LAYERS.map((layer) => (
-              <div class={`conf-layer conf-layer--${layer}`} data-layer={layer}>
-                <svg
-                  class="confluence__svg"
-                  viewBox={`0 0 ${W} ${H}`}
-                  preserveAspectRatio="none"
-                  focusable="false"
-                  aria-hidden="true"
-                  data-horizon={HORIZON}
-                  data-sources={SOURCES.join(' ')}
-                >
-                  <defs>
-                    <linearGradient id={`conf-channel-${layer}`} x1="0" y1={HORIZON} x2="0" y2={H} gradientUnits="userSpaceOnUse">
-                      <stop offset="0" class="conf-channel-0" />
-                      <stop offset="1" class="conf-channel-1" />
-                    </linearGradient>
-                  </defs>
+      {
+        LAYERS.map((layer) => (
+          <div class={`conf-layer conf-layer--${layer}`}>
+            <svg
+              class="confluence__svg"
+              viewBox={`0 0 ${W} ${H}`}
+              preserveAspectRatio="none"
+              focusable="false"
+              aria-hidden="true"
+              data-horizon={layer === 'sharp' ? HORIZON : undefined}
+              data-sources={layer === 'sharp' ? SOURCES.join(' ') : undefined}
+            >
+              <defs>
+                <linearGradient id={`conf-channel-${layer}`} x1="0" y1={HORIZON} x2="0" y2={H} gradientUnits="userSpaceOnUse">
+                  <stop offset="0" class="conf-channel-0" />
+                  <stop offset="1" class="conf-channel-1" />
+                </linearGradient>
+              </defs>
 
-                  <line class="conf-horizon" x1="0" y1={HORIZON} x2={W} y2={HORIZON} />
-                  {contours.map((y) => <line class="conf-contour" x1="0" y1={y} x2={W} y2={y} />)}
+              <line class="conf-horizon" x1="0" y1={HORIZON} x2={W} y2={HORIZON} />
+              {contours.map((y) => <line class="conf-contour" x1="0" y1={y} x2={W} y2={y} />)}
 
-                  {edges.map((e) => (layer === 'sharp' ? <path class:list={['conf-edge', e.main && 'is-main']} d={e.d} style={`--w: ${e.w}`} data-from={e.from} data-to={e.to} /> : <path class:list={['conf-edge', e.main && 'is-main']} d={e.d} style={`--w: ${e.w}`} />))}
+              {edges.map((e) => (layer === 'sharp' ? <path class:list={['conf-edge', e.main && 'is-main']} d={e.d} style={`--w: ${e.w}`} data-from={e.from} data-to={e.to} /> : <path class:list={['conf-edge', e.main && 'is-main']} d={e.d} style={`--w: ${e.w}`} />))}
 
-                  <path class="conf-ribbon" d={ribbon} fill={`url(#conf-channel-${layer})`} />
-                  <path class="conf-main" d={mainLine} />
+              <path class="conf-ribbon" d={ribbon} fill={`url(#conf-channel-${layer})`} />
+              <path class="conf-main" d={mainLine} />
 
-                  {pins.map((p) => <line class="conf-leader" x1={p.x} y1={p.y} x2={p.x} y2={p.top} />)}
-                  {dots.map((n) => <ellipse class:list={['conf-node', n.main && 'is-main']} cx={n.x} cy={n.y} rx={n.rx} ry={n.ry} />)}
-                </svg>
+              {pins.map((p) => <line class="conf-leader" x1={p.x} y1={p.y} x2={p.x} y2={p.top} />)}
+              {dots.map((n) => <ellipse class:list={['conf-node', n.main && 'is-main']} cx={n.x} cy={n.y} rx={n.rx} ry={n.ry} />)}
+            </svg>
+          </div>
+        ))
+      }
 
-                {/* Ce qui bouge est en HTML, déplacé par transform : le chemin le plus sûr dans Safari (ADR-021). */}
-                <div class="conf-live" aria-hidden="true">
-                  {dots.map((n) => <span class="conf-flash" data-flash={n.id} style={`--x: ${pct(n.x, W)}; --y: ${pct(n.y, H)}; --w: ${pct(n.rx * 2, W)}; --h: ${pct(n.ry * 2, H)}`} />)}
-                  {Array.from({ length: SIGNALS }, () => <span class="conf-signal" />)}
-                </div>
-              </div>
-            ))
-          }
-        </div>
+      {/* Ce qui bouge : HTML déplacé par transform, sans masque ni filtre sur les ancêtres (Safari, ADR-021). */}
+      <div class="conf-live" aria-hidden="true" data-live>
+        {dots.map((n) => <span class:list={['conf-flash', softness(n.y)]} data-flash={n.id} style={`--x: ${pct(n.x, W)}; --y: ${pct(n.y, H)}; --w: ${pct(n.rx * 2, W)}; --h: ${pct(n.ry * 2, H)}`} />)}
+        {Array.from({ length: SIGNALS }, () => <span class="conf-signal" />)}
       </div>
+
+      {/* Voile dans la couleur du fond : la scène s'efface à gauche (texte sur fond calme) et au bas du hero. */}
+      <div class="conf-veil" aria-hidden="true"></div>
 
       {
         pins.map((p) => (
@@ -368,24 +371,14 @@ const LAYERS = ['sharp', 'soft'] as const;
     }
 
     /*
-     * Calques emboîtés, un masque chacun (aucune composition de masques à prendre en charge) :
-     * à gauche la scène s'efface (texte sur fond calme), au bas elle se fond dans la couleur du fond;
-     * le calque net cède la place, dans la bande du bas, à sa copie floue (profondeur de champ).
+     * Dessin immobile : le calque net cède la place, dans la bande du bas, à sa copie floue (profondeur de champ).
+     * Ces masques et ce filtre ne portent que sur du dessin immobile : rien d'animé n'est placé dessous (Safari).
      */
-    .conf-frame,
-    .conf-fade,
     .conf-layer,
-    .conf-live {
+    .conf-live,
+    .conf-veil {
       position: absolute;
       inset: 0;
-    }
-
-    .conf-frame {
-      mask-image: linear-gradient(to right, transparent 4%, var(--ink-950) 52%);
-    }
-
-    .conf-fade {
-      mask-image: linear-gradient(to bottom, var(--ink-950) 64%, transparent 97%);
     }
 
     .conf-layer--sharp {
@@ -395,6 +388,14 @@ const LAYERS = ['sharp', 'soft'] as const;
     .conf-layer--soft {
       filter: blur(var(--blur-depth));
       mask-image: linear-gradient(to bottom, transparent 56%, var(--ink-950) 80%);
+    }
+
+    /* Voile : la scène se fond dans la couleur du fond, à gauche et au bas (même rendu qu'un masque, sans masque). */
+    .conf-veil {
+      background:
+        linear-gradient(to right, var(--bg) 4%, transparent 52%),
+        linear-gradient(to bottom, transparent 64%, var(--bg) 97%);
+      pointer-events: none;
     }
 
     .confluence__svg {
@@ -481,6 +482,15 @@ const LAYERS = ['sharp', 'soft'] as const;
       &.is-hit {
         opacity: 1;
       }
+
+      /* Dans la bande floue, le nœud allumé se floute comme le dessin dessous (filtre sur l'élément lui-même). */
+      &.is-soft {
+        filter: blur(var(--blur-soft));
+      }
+
+      &.is-softer {
+        filter: blur(var(--blur-depth));
+      }
     }
 
     /* Signal en circulation : point d'encre claire, placé et mis à l'échelle par transform (script). */
@@ -499,6 +509,15 @@ const LAYERS = ['sharp', 'soft'] as const;
 
       &.is-on {
         opacity: 1;
+      }
+
+      /* En descendant dans la bande floue, le signal se floute lui-même (pas de filtre sur un ancêtre). */
+      &.is-soft {
+        filter: blur(var(--blur-soft));
+      }
+
+      &.is-softer {
+        filter: blur(var(--blur-depth));
       }
     }
 
@@ -552,14 +571,15 @@ const LAYERS = ['sharp', 'soft'] as const;
   }
 
   @layer motion {
-    @media (prefers-reduced-motion: no-preference) {
-      /* Allumage rapide, extinction lente */
-      .conf-flash {
-        transition: opacity var(--dur-slow) var(--ease-in-out);
+    /*
+     * Allumage rapide, extinction lente. Aussi en mouvement réduit (choix du propriétaire, ADR-021) : le réseau
+     * s'y exécute en fondus seulement, sans rien qui traverse l'écran. Coupé par l'interrupteur du pied de page.
+     */
+    .conf-flash {
+      transition: opacity var(--dur-slow) var(--ease-in-out);
 
-        &.is-hit {
-          transition-duration: var(--dur-fast);
-        }
+      &.is-hit {
+        transition-duration: var(--dur-fast);
       }
     }
   }
@@ -570,15 +590,16 @@ const LAYERS = ['sharp', 'soft'] as const;
    * Le réseau s'exécute : à intervalle régulier, un signal part de l'horizon ou d'un affluent et suit les
    * liaisons jusqu'au premier plan; chaque nœud atteint s'allume. Les sorties de chaque nœud sont prises à
    * tour de rôle (pas de hasard : même déroulé à chaque visite).
-   * Compatibilité (ADR-020, ADR-021) : le SVG reste immobile; la position est calculée par getPointAtLength
-   * et appliquée par transform à des éléments HTML (signaux) ou par opacité (nœuds allumés), dans les deux
-   * calques (net et flou). Aucune méthode récente (pas de Array.at), repli pour les anciens matchMedia.
+   * Compatibilité (ADR-020, ADR-021) : le SVG est immobile; les signaux sont des éléments HTML placés par
+   * transform, les nœuds allumés des ellipses HTML dont seule l'opacité change, dans un calque sans masque ni
+   * filtre sur ses ancêtres (Safari ne redessine pas toujours ce qui bouge sous un masque).
+   * Mouvement réduit (choix du propriétaire) : aucun signal ne traverse l'écran, les nœuds s'allument l'un
+   * après l'autre en fondus, plus lentement. Interrupteur du pied de page : tout s'arrête.
    */
   const hero = document.querySelector<HTMLElement>('[data-hero]');
-  const layers = hero ? [...hero.querySelectorAll<HTMLElement>('[data-layer]')] : [];
-  const svg = layers[0]?.querySelector<SVGSVGElement>('svg');
-  if (hero && svg) {
-    const SPAWN_EVERY = 650;
+  const live = hero?.querySelector<HTMLElement>('[data-live]');
+  const svg = hero?.querySelector<SVGSVGElement>('svg[data-horizon]');
+  if (hero && live && svg) {
     const HIT = 600;
     const width = svg.viewBox.baseVal.width;
     const height = svg.viewBox.baseVal.height;
@@ -591,46 +612,33 @@ const LAYERS = ['sharp', 'soft'] as const;
       len: el.getTotalLength(),
     }));
     type Edge = (typeof edges)[number];
-    /** Chaque signal et chaque nœud existe dans les deux calques : on les anime ensemble. */
-    const signals = layers.map((layer) => [...layer.querySelectorAll<HTMLElement>('.conf-signal')]);
-    const flashes = new Map<string, HTMLElement[]>();
-    for (const layer of layers) {
-      for (const el of layer.querySelectorAll<HTMLElement>('[data-flash]')) {
-        const id = el.dataset.flash ?? '';
-        flashes.set(id, [...(flashes.get(id) ?? []), el]);
-      }
-    }
-    const free = (signals[0] ?? []).map((_, i) => i);
+    const signals = [...live.querySelectorAll<HTMLElement>('.conf-signal')];
+    const flashes = new Map([...live.querySelectorAll<HTMLElement>('[data-flash]')].map((el) => [el.dataset.flash ?? '', el]));
+    const free = signals.map((_, i) => i);
     const turn = new Map<string, number>();
     const trips: { edge: Edge; slot: number; start: number; dur: number }[] = [];
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const allowed = () => !reduce.matches && document.documentElement.dataset.motion !== 'paused';
+    const paused = () => document.documentElement.dataset.motion === 'paused';
+    /** Mouvement réduit : fondus seulement. */
+    const calm = () => reduce.matches;
 
-    let size = { w: layers[0]!.clientWidth, h: layers[0]!.clientHeight };
+    let size = { w: live.clientWidth, h: live.clientHeight };
     if ('ResizeObserver' in window) {
       new ResizeObserver(() => {
-        size = { w: layers[0]!.clientWidth, h: layers[0]!.clientHeight };
-      }).observe(layers[0]!);
+        size = { w: live.clientWidth, h: live.clientHeight };
+      }).observe(live);
     }
 
     /** Départ et arrivée en douceur. */
     const ease = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
-    const each = (slot: number, fn: (el: HTMLElement) => void) => {
-      for (const list of signals) {
-        const el = list[slot];
-        if (el) fn(el);
-      }
-    };
     const hit = (id: string) => {
-      const els = flashes.get(id);
-      if (!els) return;
-      for (const el of els) el.classList.add('is-hit');
-      window.setTimeout(() => {
-        for (const el of els) el.classList.remove('is-hit');
-      }, HIT);
+      const el = flashes.get(id);
+      if (!el) return;
+      el.classList.add('is-hit');
+      window.setTimeout(() => el.classList.remove('is-hit'), HIT);
     };
     const release = (slot: number) => {
-      each(slot, (el) => el.classList.remove('is-on'));
+      signals[slot]?.classList.remove('is-on', 'is-soft', 'is-softer');
       free.push(slot);
     };
     /** Envoie le signal sur la prochaine sortie du nœud; sans sortie, il quitte la scène. */
@@ -640,16 +648,24 @@ const LAYERS = ['sharp', 'soft'] as const;
       const k = turn.get(id) ?? 0;
       turn.set(id, k + 1);
       const edge = outs[k % outs.length]!;
-      trips.push({ edge, slot, start: now, dur: 700 + edge.len * 2.4 });
+      if (!edge.len) edge.len = edge.el.getTotalLength(); // mesurée trop tôt (WebKit) : on remesure
+      trips.push({ edge, slot, start: now, dur: (700 + edge.len * 2.4) * (calm() ? 1.6 : 1) });
     };
     const place = (slot: number, edge: Edge, t: number) => {
-      const p = edge.el.getPointAtLength(edge.len * ease(t));
+      const el = signals[slot];
+      if (!el || calm()) return; // mouvement réduit : le signal reste invisible, seuls les nœuds s'allument
+      // Taille du calque : lue au démarrage, elle peut être nulle dans WebKit (feuille de style pas encore appliquée).
+      if (!size.w || !size.h) size = { w: live.clientWidth, h: live.clientHeight };
+      const at = edge.len * ease(t);
+      if (!Number.isFinite(at)) return; // WebKit lève une exception sur getPointAtLength(NaN)
+      const p = edge.el.getPointAtLength(at);
       const depth = Math.min(1, Math.max(0, (p.y - horizon) / (height - horizon)));
-      const transform = `translate(${((p.x / width) * size.w).toFixed(1)}px, ${((p.y / height) * size.h).toFixed(1)}px) scale(${(0.35 + 0.9 * depth).toFixed(3)})`;
-      each(slot, (el) => {
-        el.style.transform = transform;
-        el.classList.add('is-on');
-      });
+      el.style.transform = `translate(${((p.x / width) * size.w).toFixed(1)}px, ${((p.y / height) * size.h).toFixed(1)}px) scale(${(0.35 + 0.9 * depth).toFixed(3)})`;
+      // Bande floue de la scène (de 56 % à 80 % de sa hauteur) : le signal s'y floute lui-même.
+      const y = p.y / height;
+      el.classList.toggle('is-soft', y > 0.58 && y <= 0.72);
+      el.classList.toggle('is-softer', y > 0.72);
+      el.classList.add('is-on');
     };
 
     let running = false;
@@ -664,36 +680,45 @@ const LAYERS = ['sharp', 'soft'] as const;
       route(slot, id, performance.now());
     };
     const frame = (now: number) => {
-      for (let i = trips.length - 1; i >= 0; i--) {
-        const trip = trips[i]!;
-        const t = Math.min(1, Math.max(0, (now - trip.start) / trip.dur));
-        place(trip.slot, trip.edge, t);
-        if (t === 1) {
-          trips.splice(i, 1);
-          hit(trip.edge.to);
-          route(trip.slot, trip.edge.to, now);
+      // try / finally : une image qui échoue ne doit jamais arrêter la boucle pour de bon.
+      try {
+        for (let i = trips.length - 1; i >= 0; i--) {
+          const trip = trips[i]!;
+          const t = Math.min(1, Math.max(0, (now - trip.start) / trip.dur));
+          place(trip.slot, trip.edge, t);
+          if (t === 1) {
+            trips.splice(i, 1);
+            hit(trip.edge.to);
+            route(trip.slot, trip.edge.to, now);
+          }
         }
+      } finally {
+        if (running) raf = window.requestAnimationFrame(frame);
       }
-      raf = window.requestAnimationFrame(frame);
     };
     const stop = () => {
       window.clearInterval(timer);
       window.cancelAnimationFrame(raf);
       for (const trip of trips.splice(0)) release(trip.slot);
-      for (const els of flashes.values()) for (const el of els) el.classList.remove('is-hit');
+      for (const el of flashes.values()) el.classList.remove('is-hit');
     };
 
     // Départ une fois la page chargée, ou après 3 s au plus (une ressource lente ne doit pas bloquer le mouvement).
     let loaded = document.readyState === 'complete';
     let visible = false;
+    let mode = '';
     const update = () => {
-      const run = loaded && visible && allowed() && !document.hidden;
-      if (run === running) return;
+      const run = loaded && visible && !paused() && !document.hidden;
+      const want = run ? (calm() ? 'calm' : 'flow') : '';
+      if (want === mode) return;
+      mode = want;
+      stop();
       running = run;
       hero.classList.toggle('is-flowing', run);
-      if (!run) return stop();
+      hero.classList.toggle('is-calm', want === 'calm');
+      if (!running) return;
       launch();
-      timer = window.setInterval(launch, SPAWN_EVERY);
+      timer = window.setInterval(launch, calm() ? 1300 : 650);
       raf = window.requestAnimationFrame(frame);
     };
     const ready = () => {
