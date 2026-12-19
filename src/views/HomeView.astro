@@ -9,6 +9,8 @@ import Hero from '../components/Hero.astro';
 import SectionSilo from '../components/SectionSilo.astro';
 import DemoLab from '../components/DemoLab.astro';
 import FinalCta from '../components/FinalCta.astro';
+import EchoNet from '../components/EchoNet.astro';
+import { SITE_ENV } from 'astro:env/server';
 import Icon from '../components/Icon.astro';
 import { url, type Lang } from '../i18n/routes';
 import { t } from '../i18n/ui';
@@ -32,6 +34,7 @@ const amount = formatMoney(
   <Hero lang={lang} {...data.hero} />
 
   <section class="section" aria-labelledby="h-problems">
+    <EchoNet part="problems" />
     <div class="container">
       <div class="section__head"><h2 id="h-problems">{data.problems.h2}</h2></div>
       <ul class="points" role="list">
@@ -58,6 +61,7 @@ const amount = formatMoney(
   <SectionSilo lang={lang} />
 
   <section class="section section--surface" aria-labelledby="h-help">
+    <EchoNet part="help" />
     <div class="container">
       <div class="section__head">
         <h2 id="h-help">{data.help.h2}</h2>
@@ -79,6 +83,7 @@ const amount = formatMoney(
   </section>
 
   <section class="section" id="demos" aria-labelledby="h-demo">
+    <EchoNet part="demos" />
     <div class="container">
       <div class="section__head">
         <h2 id="h-demo">{data.demo.h2}</h2>
@@ -93,11 +98,80 @@ const amount = formatMoney(
     </div>
   </section>
 
-  <FinalCta lang={lang} placement="home-final" />
+  <FinalCta lang={lang} placement="home-final"><EchoNet slot="bg" part="cta" /></FinalCta>
+
+  {
+    /* ESSAI (tâche 045, aperçu seulement) : sélecteur des trois variantes du rappel du réseau. */
+    SITE_ENV === 'dev' && (
+      <nav class="echo-switch" aria-label="Essai du rappel du réseau">
+        <span>Rappel du réseau (aperçu)</span>
+        <a href="?echo=none" data-echo-set="none">Actuel</a>
+        <a href="?echo=a" data-echo-set="a">A pointillés</a>
+        <a href="?echo=b" data-echo-set="b">B fondus</a>
+        <a href="?echo=c" data-echo-set="c">C explosion</a>
+      </nav>
+    )
+  }
+  {
+    SITE_ENV === 'dev' && (
+      <script is:inline>
+        (function () {
+          const root = document.documentElement;
+          const set = function (v) {
+            root.dataset.echo = v;
+            document.querySelectorAll('[data-echo-set]').forEach(function (a) {
+              if (a.getAttribute('data-echo-set') === v) a.setAttribute('aria-current', 'true');
+              else a.removeAttribute('aria-current');
+            });
+          };
+          const m = /[?&]echo=(none|a|b|c)/.exec(location.search);
+          set(m ? m[1] : 'a');
+          document.addEventListener('click', function (e) {
+            const a = e.target.closest && e.target.closest('[data-echo-set]');
+            if (!a) return;
+            e.preventDefault();
+            const v = a.getAttribute('data-echo-set');
+            set(v);
+            history.replaceState(null, '', '?echo=' + v + location.hash);
+            window.dispatchEvent(new Event('scroll'));
+          });
+        })();
+      </script>
+    )
+  }
 </Base>
 
 <style>
   @layer components {
+    /* ESSAI (tâche 045) : sélecteur des variantes, en aperçu seulement */
+    .echo-switch {
+      position: fixed;
+      inset-block-end: var(--sp-4);
+      inset-inline-start: var(--sp-4);
+      z-index: 50;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-1) var(--sp-3);
+      align-items: center;
+      max-inline-size: calc(100% - var(--sp-8));
+      padding: var(--sp-2) var(--sp-3);
+      font-size: var(--fs-sm);
+      color: var(--color-text-2);
+      background: var(--surface-2);
+      border: var(--border-w) solid var(--line-strong);
+      border-radius: var(--radius-control);
+
+      & a {
+        color: var(--color-text);
+        font-weight: var(--fw-medium);
+      }
+
+      & a[aria-current] {
+        color: var(--color-link);
+        text-decoration: underline;
+      }
+    }
+
     /* Coût du statu quo : une ligne sous les problèmes, montant mis en valeur. */
     .cost {
       display: flex;

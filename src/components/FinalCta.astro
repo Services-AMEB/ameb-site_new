@@ -14,6 +14,7 @@ const { lang, placement = 'final', title } = Astro.props;
 ---
 
 <section class="final-cta" aria-labelledby={`cta-${placement}`}>
+  <slot name="bg" />
   <div class="container final-cta__inner">
     <h2 id={`cta-${placement}`}>{title ?? t(lang, 'final.title')}</h2>
     <Button href={url('diagnostic', lang)} icon="arrow-right" track="cta_diagnostic" placement={placement}>

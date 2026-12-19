@@ -1,0 +1,207 @@
+---
+/**
+ * ESSAI (tâche 045, aperçu seulement) : rappel du réseau du hero dans les sections de l'accueil, en trois
+ * variantes à comparer (sélecteur `?echo=` de l'aperçu). Rendu seulement en préproduction (SITE_ENV=dev) :
+ * la production reste inchangée tant que le propriétaire n'a pas choisi; la variante retenue remplacera cet essai.
+ * A : réseau en pointillés qui raconte (éparpillé → relié → convergent), parallaxe légère.
+ * B : bandes de fondu en haut des sections, immobiles.
+ * C : explosion de points (trois profondeurs, chacune à sa vitesse), reformés derrière l'appel final.
+ * Décor seulement (aria-hidden), en points gris très pâles; jamais de jade (signature réservée, ADR-017).
+ * Mouvement : transform sur des éléments HTML (ADR-020/021), écouteur de défilement passif, une mise à jour
+ * par image, seulement pour les sections à l'écran; immobile en mouvement réduit et en pause.
+ */
+import { SITE_ENV } from 'astro:env/server';
+import { aConverge, aLinked, aScattered, bBand, cBurst, type Layer } from '../lib/echo';
+
+interface Props {
+  part: 'problems' | 'help' | 'demos' | 'cta';
+}
+
+const { part } = Astro.props;
+const dev = SITE_ENV === 'dev';
+
+type Placed = { layer: Layer; at: 'tr' | 'b' | 'band' | 'full'; amp?: number; grow?: number };
+
+const A: Record<Props['part'], Placed[]> = {
+  problems: [{ layer: aScattered(), at: 'tr', amp: -36 }],
+  help: [{ layer: aLinked(), at: 'tr', amp: -36 }],
+  demos: [],
+  cta: [{ layer: aConverge(), at: 'b', amp: -24 }],
+};
+
+const seed = { problems: 3, help: 5, demos: 8, cta: 13 }[part];
+const B: Placed[] = [{ layer: bBand(seed), at: 'band' }];
+
+const burst = { problems: 1, help: 0.45, demos: 0, cta: 0 }[part];
+const c = part === 'demos' ? undefined : cBurst(burst, 31);
+const C: Placed[] = c
+  ? [
+      { layer: c.far, at: 'full', amp: -16 },
+      { layer: c.mid, at: 'full', amp: -40 },
+      { layer: c.near, at: 'full', amp: -72, grow: part === 'problems' ? 0.16 : 0 },
+    ]
+  : [];
+
+const variants = { a: A[part], b: B, c: C };
+const style = (p: Placed) => [p.amp ? `--amp: ${p.amp}px` : '', p.grow ? `--grow: ${p.grow}` : ''].filter(Boolean).join('; ') || undefined;
+---
+
+{
+  dev &&
+    Object.entries(variants).map(([v, layers]) =>
+      layers.length ? (
+        <div class="echo" data-v={v} data-echo-p aria-hidden="true">
+          {layers.map((p) => (
+            <div class={`echo__layer echo__layer--${p.at}`} style={style(p)}>
+              <svg viewBox={`0 0 ${p.layer.w} ${p.layer.h}`} width={p.layer.w} height={p.layer.h} focusable="false">
+                {(['far', 'mid', 'near'] as const).map((k) => p.layer.d[k] && <path class={`echo__dot echo__dot--${k}`} d={p.layer.d[k]} />)}
+              </svg>
+            </div>
+          ))}
+        </div>
+      ) : null,
+    )
+}
+
+<script>
+  // Parallaxe légère des variantes A et C : --p (0 → 1) selon la traversée de la section à l'écran.
+  const root = document.documentElement;
+  const echoes = [...document.querySelectorAll<HTMLElement>('[data-echo-p]')];
+  if (echoes.length) {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const quiet = () => reduce.matches || root.dataset.motion === 'paused';
+    const seen = new Set<HTMLElement>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const el = e.target as HTMLElement;
+          if (e.isIntersecting) seen.add(el);
+          else seen.delete(el);
+        }
+        queue();
+      },
+      { rootMargin: '25% 0px' },
+    );
+    for (const el of echoes) io.observe(el);
+    let pending = false;
+    const update = () => {
+      pending = false;
+      try {
+        const vh = window.innerHeight || 1;
+        for (const el of seen) {
+          if (quiet()) {
+            el.style.setProperty('--p', '0.5');
+            continue;
+          }
+          const r = el.getBoundingClientRect();
+          const p = (vh - r.top) / (vh + r.height);
+          if (Number.isFinite(p)) el.style.setProperty('--p', Math.min(1, Math.max(0, p)).toFixed(3));
+        }
+      } finally {
+        pending = false;
+      }
+    };
+    function queue() {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(update);
+    }
+    window.addEventListener('scroll', queue, { passive: true });
+    document.addEventListener('ameb:motion', queue);
+  }
+</script>
+
+<style>
+  @layer components {
+    :global(section:has(> .echo)) {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      overflow: clip;
+    }
+
+    .echo {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    :global(html[data-echo="a"]) .echo[data-v="a"],
+    :global(html[data-echo="b"]) .echo[data-v="b"],
+    :global(html[data-echo="c"]) .echo[data-v="c"] {
+      display: block;
+    }
+
+    .echo__layer {
+      position: absolute;
+    }
+
+    .echo__layer svg {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+    }
+
+    /* A : coin supérieur droit (à côté du titre, jamais sous un paragraphe), puis sol entier en bas */
+    .echo__layer--tr {
+      inset-block-start: 0;
+      inset-inline-end: 0;
+      inline-size: min(80%, 68.75rem);
+    }
+
+    .echo__layer--b {
+      inset-inline: 0;
+      inset-block-end: 0;
+    }
+
+    /* B : bande en haut de la section */
+    .echo__layer--band {
+      inset-inline: 0;
+      inset-block-start: 0;
+    }
+
+    /* C : champ de points sur toute la section, ancré en haut */
+    .echo__layer--full {
+      inset-inline: 0;
+      inset-block-start: 0;
+    }
+
+    .echo__dot {
+      fill: none;
+      stroke-linecap: round;
+    }
+
+    /* Gris de l'encre, très pâle : plus net au premier plan, plus fin au loin (comme le sol du hero) */
+    .echo__dot--near {
+      stroke: var(--color-text);
+      stroke-opacity: 0.26;
+      stroke-width: 2.2;
+    }
+
+    .echo__dot--mid {
+      stroke: var(--color-text);
+      stroke-opacity: 0.18;
+      stroke-width: 1.8;
+    }
+
+    .echo__dot--far {
+      stroke: var(--color-text);
+      stroke-opacity: 0.11;
+      stroke-width: 1.5;
+    }
+  }
+
+  @layer motion {
+    @media (prefers-reduced-motion: no-preference) {
+      .echo__layer {
+        transform: translate3d(0, calc((var(--p, 0.5) - 0.5) * var(--amp, 0px)), 0) scale(calc(1 + (var(--p, 0.5) - 0.5) * var(--grow, 0)));
+      }
+    }
+
+    :global(html[data-motion="paused"]) .echo__layer {
+      transform: none;
+    }
+  }
+</style>
