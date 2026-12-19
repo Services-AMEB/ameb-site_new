@@ -4,7 +4,7 @@ title: "Privacy policy"
 description: "What information the ameb website collects, why, which providers it passes through, how long we keep it and how to exercise your rights."
 h1: "Privacy policy"
 lead: "This policy explains, in plain terms, what personal information we collect on this website, why, with whom it is shared and how to exercise your rights."
-updated: "2026-11-04"
+updated: "2026-12-18"
 ---
 
 ## Who is responsible

@@ -48,7 +48,7 @@ Remove duplicates, standardize formats (dates, phone numbers, organization names
 
 ### 4. Choose the tool after the process
 
-First describe the process: who does what, in what order, with which exceptions. Only then look for the tool that supports it. You may already have, among your current subscriptions, an application able to take over. The reverse, buying software and then adapting the team to its screens, often leads to a second spreadsheet kept in parallel “just in case.” That is why we don’t resell software: we start from your processes, then choose and connect the right tools, including the ones you already have.
+First describe the process: who does what, in what order, with which exceptions. Only then look for the tool that supports it. You may already have, among your current subscriptions, an application able to take over. The reverse, buying software and then adapting the team to its screens, often leads to a second spreadsheet kept in parallel “just in case.” That is why we always start from your processes: we then choose the right tools and connect them, including the ones you already have.
 
 ### 5. Migrate in small batches
 
@@ -73,4 +73,4 @@ The rule is simple: Excel can read the source of truth, it should no longer be i
 
 Pick a single file, the one that wastes the most of your time, and take its inventory: who uses it, where its data comes from, where it goes. This exercise is often enough to reveal the first flow to automate.
 
-To see where your organization stands, take the [self-assessment](/en/tools/self-assessment/): ten questions, including one on your reliance on Excel. And if you want a concrete plan, the [operational diagnostic](/en/diagnostic/) maps your actual processes, puts a figure on the pain points and proposes a prioritized plan, with no bias toward any platform.
+To see where your organization stands, take the [self-assessment](/en/tools/self-assessment/): ten questions, including one on your reliance on Excel. And if you want a concrete plan, the [operational diagnostic](/en/diagnostic/) maps your actual processes, puts a figure on the pain points and proposes a prioritized plan, based on your processes rather than on a piece of software.

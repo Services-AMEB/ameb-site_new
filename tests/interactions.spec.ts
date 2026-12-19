@@ -1,6 +1,6 @@
 /**
  * FlowLine et BeforeAfter : fonctionnels au clavier (et au toucher, via les mêmes boutons).
- * Depuis la tâche 038, FlowLine ne vit plus que dans le guide de style; BeforeAfter est sur « Confiance ».
+ * FlowLine (tâche 038) et BeforeAfter (tâche 040) ne vivent plus que dans le guide de style.
  */
 import { test, expect } from '@playwright/test';
 
@@ -27,7 +27,7 @@ test('FlowLine : onglets de secteur (flèches)', async ({ page }) => {
 });
 
 test('BeforeAfter : bascule au clavier (aria-pressed, légende annoncée)', async ({ page }) => {
-  await page.goto('/confiance/');
+  await page.goto('/styleguide/');
   const toggle = page.locator('[data-ba-toggle]');
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await toggle.focus();
@@ -42,7 +42,7 @@ test('BeforeAfter : bascule au clavier (aria-pressed, légende annoncée)', asyn
 test('BeforeAfter : toucher', async ({ browser }) => {
   const context = await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
-  await page.goto('/confiance/');
+  await page.goto('/styleguide/');
   await page.locator('[data-ba-toggle]').tap();
   await expect(page.locator('[data-ba-toggle]')).toHaveAttribute('aria-pressed', 'true');
   await context.close();

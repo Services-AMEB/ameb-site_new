@@ -48,7 +48,7 @@ Supprimez les doublons, uniformisez les formats (dates, numéros de téléphone,
 
 ### 4. Choisir l’outil après le processus
 
-Décrivez d’abord le processus : qui fait quoi, dans quel ordre, avec quelles exceptions. Ensuite seulement, cherchez l’outil qui le soutient. Vous avez peut-être déjà, dans vos abonnements actuels, une application capable de prendre le relais. L’inverse, acheter un logiciel puis adapter l’équipe à ses écrans, mène souvent à un deuxième tableur tenu en parallèle « au cas où ». C’est pour cette raison qu’on ne revend pas de logiciel : on part de vos processus, puis on choisit et on relie les bons outils, y compris ceux que vous avez déjà.
+Décrivez d’abord le processus : qui fait quoi, dans quel ordre, avec quelles exceptions. Ensuite seulement, cherchez l’outil qui le soutient. Vous avez peut-être déjà, dans vos abonnements actuels, une application capable de prendre le relais. L’inverse, acheter un logiciel puis adapter l’équipe à ses écrans, mène souvent à un deuxième tableur tenu en parallèle « au cas où ». C’est pour cette raison qu’on part toujours de vos processus : on choisit ensuite les bons outils et on les relie, y compris ceux que vous avez déjà.
 
 ### 5. Migrer par petits lots
 
@@ -73,4 +73,4 @@ La règle est simple : Excel peut lire la source de vérité, il ne devrait plus
 
 Choisissez un seul fichier, celui qui vous fait perdre le plus de temps, et faites-en l’inventaire : qui l’utilise, d’où viennent ses données, où elles vont. Cet exercice suffit souvent à faire apparaître le premier flux à automatiser.
 
-Pour situer votre organisation, répondez à l’[autoévaluation](/outils/autoevaluation/) : dix questions, dont une sur votre dépendance à Excel. Et si vous voulez un plan concret, le [diagnostic opérationnel](/diagnostic/) cartographie vos processus réels, chiffre les irritants et propose un plan priorisé, sans parti pris pour une plateforme.
+Pour situer votre organisation, répondez à l’[autoévaluation](/outils/autoevaluation/) : dix questions, dont une sur votre dépendance à Excel. Et si vous voulez un plan concret, le [diagnostic opérationnel](/diagnostic/) cartographie vos processus réels, chiffre les irritants et propose un plan priorisé, fondé sur vos processus plutôt que sur un logiciel.

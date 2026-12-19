@@ -4,7 +4,7 @@ title: "Politique de confidentialité"
 description: "Ce que le site ameb recueille, pourquoi, chez quels fournisseurs vos renseignements transitent, combien de temps on les garde et quels sont vos droits."
 h1: "Politique de confidentialité"
 lead: "Cette politique explique, en termes simples, quels renseignements personnels nous recueillons sur ce site, pourquoi, avec qui ils sont communiqués et comment exercer vos droits."
-updated: "2026-11-04"
+updated: "2026-12-18"
 ---
 
 ## Qui est responsable

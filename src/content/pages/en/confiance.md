@@ -24,7 +24,4 @@ rprp:
   h2: "Person in charge of the protection of personal information"
   text: "For any question about your personal information, or to exercise your rights of access, correction or withdrawal of consent, write to the person in charge of the protection of personal information."
   email: "houssam.bouacha@ameb.ca"
-beforeAfter:
-  h2: "Before, and with ameb"
-  lead: "Compare: isolated tools where information gets re-entered, then tools connected to a single source, documented and monitored."
 ---

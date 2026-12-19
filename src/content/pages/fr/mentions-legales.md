@@ -4,7 +4,7 @@ title: "Mentions légales"
 description: "Éditeur du site ameb, hébergement, propriété intellectuelle, marques, crédits, liens externes, limitation de responsabilité et droit applicable."
 h1: "Mentions légales"
 lead: "Les renseignements essentiels sur l’éditeur de ce site et sur les conditions dans lesquelles vous pouvez l’utiliser."
-updated: "2026-11-04"
+updated: "2026-12-18"
 ---
 
 ## Éditeur du site

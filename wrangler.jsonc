@@ -26,8 +26,9 @@
     "html_handling": "auto-trailing-slash",
     // Page introuvable : sert le 404.html le plus proche (/en/404.html pour /en/…).
     "not_found_handling": "404-page",
-    // Le script ne s'exécute que pour l'API; tout le reste est servi en statique.
-    "run_worker_first": ["/api/*"]
+    // Le script ne s'exécute que pour l'API et le guide de style (404 en production, tâche 040);
+    // tout le reste est servi en statique.
+    "run_worker_first": ["/api/*", "/styleguide", "/styleguide/*", "/en/styleguide", "/en/styleguide/*"]
   },
   "vars": {
     "SITE_ENV": "production"
