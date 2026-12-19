@@ -182,17 +182,13 @@
     --dur-flow: 4s;
     --dur-flow-step: 1s;
     --dur-loop: 2.4s;
-    --dur-float: 6s;
     --float-shift: 6px;
-    --dur-stage: 3.8s; /* scène silo : durée d'une étape en lecture automatique */
+    --dur-stage: 4.2s; /* scène silo : durée d'une étape en lecture automatique */
     --dur-stage-last: 8s; /* dernière étape : tenue avant de reboucler */
-    --dur-snap: 900ms; /* briques qui s'emboîtent */
+    --dur-scene: 1200ms; /* scène silo : passage d'une étape à l'autre, sans rebond (ADR-018) */
     --dur-drift: 9s;
-    --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
-    --parallax-bg: -10px;
-    --parallax-links: 6px;
-    --parallax-bricks: 14px;
-    --parallax-noise: 24px;
+    --ease-in-out: cubic-bezier(.65, 0, .35, 1); /* scène silo : départ et arrivée en douceur */
+    --depth-step: 12px; /* scène silo : glissement d'une couche par unité de profondeur, au défilement */
     --dur-timeline: 1ms; /* Firefox : durée non nulle requise avec animation-timeline */
     --ease-out: cubic-bezier(.2, 0, 0, 1);
     --reveal-shift: 16px;

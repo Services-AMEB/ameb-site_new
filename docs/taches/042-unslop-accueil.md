@@ -13,16 +13,18 @@ Demande du propriétaire (2026-12-19) : retirer l'allure « générée par IA »
 3. Titre : « On structure vos processus, puis on automatise ce qui se répète » / « We structure your processes, then automate what repeats »; sous-titre réécrit à partir des faits de la page; pastille en capitales et ligne de preuve sous les boutons retirées.
 4. Typographie : Sora 600 pour les titres (fichiers 700 retirés), Inter 500 pour boutons, liens et onglets; étiquettes en casse de phrase; titres sans point final.
 5. Signature « le fil » : aussi sur les trois temps de « Comment ameb vous aide » et sur `Steps`.
+6. Ajout (demande du propriétaire, même jour, ADR-018) : la scène « Du silo au pilote automatique » s'anime en douceur avec une parallaxe en fondu, sans bouton pour l'arrêter : légende des étapes à la place des boutons radio et de « Rejouer », transitions sans rebond, retour à l'étape 1 en fondu, couches qui glissent à des profondeurs différentes au défilement et scène qui apparaît puis s'efface en fondu. Parallaxe au pointeur retirée.
 
 ## Fichiers
 
-`src/styles/{tokens,base,components,layout,motion}.css`, `src/components/{Hero,Header,FinalCta,DemoLab,DemoTriage,Footer}.astro`, `src/layouts/{Base,Page}.astro`, `src/views/HomeView.astro`, `src/content/pages/{fr,en}/accueil.md`, `src/content.config.ts` (`hero.proof` retiré), `src/i18n/ui.ts` (`orbit.*` → `tools.*`, `hero.map.meta`, `final.title`), `src/data/integrations.json` (positions retirées, `word`), `src/data/demos/pipeline.json` (`hero`), `public/fonts/sora-*-700.woff2` (retirés), `tests/hero.spec.ts` (remplace `hero-orbit.spec.ts`), `tests/unit/contrast.test.ts`, `docs/decisions/ADR-0{13,14,17}*.md`, `CLAUDE.md`.
+`src/styles/{tokens,base,components,layout,motion}.css`, `src/components/{Hero,Header,FinalCta,DemoLab,DemoTriage,Footer}.astro`, `src/layouts/{Base,Page}.astro`, `src/views/HomeView.astro`, `src/content/pages/{fr,en}/accueil.md`, `src/content.config.ts` (`hero.proof` retiré), `src/i18n/ui.ts` (`orbit.*` → `tools.*`, `hero.map.meta`, `final.title`), `src/data/integrations.json` (positions retirées, `word`), `src/data/demos/pipeline.json` (`hero`), `public/fonts/sora-*-700.woff2` (retirés), `tests/hero.spec.ts` (remplace `hero-orbit.spec.ts`), `tests/unit/contrast.test.ts`, `docs/decisions/ADR-0{13,14,17,18}*.md`, `CLAUDE.md`. Scène silo : `src/components/SectionSilo.astro`, `src/lib/parallax.ts` (retiré), `tests/silo.spec.ts`, `tests/reduced-motion.spec.ts`.
 
 ## Critères d'acceptation
 
 - Aucune lueur, étoile, verre ni dégradé de teinte hors de la scène silo; aucun `text-transform: uppercase` dans `src/`.
 - Hero : H1 visible immédiatement, deux boutons sur une rangée dès 1024 px, aucune tuile recouverte de 390 à 1920 px, fiches au clavier (FR et EN), aucune boucle.
 - Contraste ≥ 4,5:1 pour chaque texte sur chaque palier (`tests/unit/contrast.test.ts`); axe sans violation grave.
+- Scène silo : aucun bouton ni champ dans la section; lecture en boucle (1 → 4, puis retour en fondu); couches décalées selon leur profondeur et fondu d'entrée et de sortie au défilement; figée hors écran; étape 4 sans mouvement en mouvement réduit, en pause et sans JS.
 - Captures de référence régénérées en CI (Actions → CI → « Run workflow », case « captures »).
 
 ## Vérification
