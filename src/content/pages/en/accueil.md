@@ -3,10 +3,9 @@ page: "accueil"
 title: "Business process, integration and automation"
 description: "ameb structures your processes, then connects and automates your tools. A Montréal consulting firm serving SMBs and large companies in Québec."
 hero:
-  eyebrow: "Processes · Integration · Automation · AI"
-  h1: "Your operations, on autopilot."
-  lead: "We structure your processes, then choose and connect the tools that run them on their own. For SMBs and large companies alike."
-  proof: "Processes first, tools second · A consulting firm based in Montréal"
+  eyebrow: "A consulting firm based in Montréal"
+  h1: "We structure your processes, then automate what repeats"
+  lead: "We set up a clear, shared way of working with you, then choose and connect the tools that run it. For SMBs and large companies alike."
 problems:
   h2: "What slows your teams down"
   items:

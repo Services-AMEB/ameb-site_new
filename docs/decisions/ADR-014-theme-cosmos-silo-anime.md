@@ -1,6 +1,6 @@
 # ADR-014 — Thème « cosmos » sur tout le site et scène silo animée
 
-- Statut : Accepté (demande du propriétaire, 2026-12-11). Étend l'ADR-013 (hero) à l'ensemble du site; remplace le §6 du brief.
+- Statut : Accepté (demande du propriétaire, 2026-12-11). Décor (étoiles, horizon, verre, lueurs) remplacé par le thème « encre » de l'ADR-017 (2026-12-19); la scène silo est conservée telle quelle. Étend l'ADR-013 (hero) à l'ensemble du site; remplace le §6 du brief.
 - Thème sombre par défaut : les jetons sémantiques de `:root` (`--bg`, `--surface`, `--color-text`, `--color-link`…) pointent vers la palette cosmos. La classe `.theme-light` rétablit le thème clair dans une zone (fenêtres des démos simulées : elles imitent une application).
 - En-tête en verre sombre (rail de navigation en pastille, transparent en haut de page quand `animation-timeline: scroll()` est pris en charge); le hero et les en-têtes de page (`.page-hero`) se glissent dessous : un seul ciel, sans couture. Utilitaire `.cosmos` (étoiles + horizon) pour les en-têtes de page et l'appel final.
 - Verre (`--glass`, `backdrop-filter`) et parallaxe au pointeur désormais permis partout, aux mêmes conditions que l'ADR-013 : pointeur fin seulement, jamais sur un titre ni un texte courant, coupés par `prefers-reduced-motion` et par `html[data-motion="paused"]`.

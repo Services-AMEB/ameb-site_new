@@ -39,14 +39,13 @@ const analyticsAttrs = analyticsSrc?.includes('plausible')
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <Seo {...props} />
-    {/* Polices du premier écran (H1 en Sora 700, texte en Inter, boutons en Sora 600) : préchargées
+    {/* Polices du premier écran (titres en Sora 600, texte et boutons en Inter) : préchargées
         pour éviter le décalage de mise en page au remplacement de la police de secours. */}
-    <link rel="preload" href="/fonts/sora-latin-700.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/sora-latin-600.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#01070A" />
+    <meta name="theme-color" content="#0A0F0E" />
     <script is:inline>
       try {
         if (localStorage.getItem('ameb-motion') === 'paused') document.documentElement.dataset.motion = 'paused';

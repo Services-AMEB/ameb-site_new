@@ -24,7 +24,7 @@
     }
 
     .btn:active:not(:disabled) {
-      transform: translateY(1px);
+      transform: scale(.98);
     }
 
     /* Lien : soulignement depuis la gauche */
@@ -38,11 +38,11 @@
       transform: scaleX(1);
     }
 
-    /* Carte : ombre et bordure, aucune translation */
+    /* Carte : surface et filet, aucune translation */
     .card--link {
       transition:
-        box-shadow var(--dur-base) var(--ease-out),
-        border-color var(--dur-base) var(--ease-out);
+        background-color var(--dur-fast) var(--ease-out),
+        border-color var(--dur-fast) var(--ease-out);
     }
 
     /* FAQ : chevron */

@@ -3,10 +3,9 @@ page: "accueil"
 title: "Processus, intégration et automatisation d’entreprise"
 description: "ameb structure vos processus, puis relie et automatise vos outils. Firme-conseil montréalaise au service des PME et des grandes entreprises du Québec."
 hero:
-  eyebrow: "Processus · Intégration · Automatisation · IA"
-  h1: "Vos opérations, en pilote automatique."
-  lead: "On structure vos processus, puis on choisit et on relie les outils qui les font rouler seuls. Pour les PME comme pour les grandes entreprises."
-  proof: "Les processus d’abord, les outils ensuite · Firme-conseil établie à Montréal"
+  eyebrow: "Firme-conseil établie à Montréal"
+  h1: "On structure vos processus, puis on automatise ce qui se répète"
+  lead: "On établit avec vous une façon de faire claire et commune, puis on choisit et on relie les outils qui la font rouler. Pour les PME comme pour les grandes entreprises."
 problems:
   h2: "Ce qui ralentit vos équipes"
   items:
