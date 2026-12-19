@@ -1,16 +1,18 @@
 ---
 /**
  * Démo « Publicité et ventes » (tâche 041, ADR-012) : médias organiques et payants reliés aux ventes,
- * coût par achat par média et global, part de l'organique, prévision. Inspirée d'un système
- * réellement livré, données fictives. Période et filtre fonctionnent en CSS (:has), sans JS;
- * les chiffres sont calculés au build. Aucun appel réseau.
+ * coût par achat par média et global, part de l'organique, prévision, puis les panneaux d'un tableau
+ * de bord marketing réellement livré : dépense et clics par mois, dépense et coût par conversion par
+ * campagne (Facebook, LinkedIn), ouverture et clics des infolettres. Données fictives et cohérentes
+ * entre elles (tests/demo-dashboards.spec.ts). Période et filtre fonctionnent en CSS (:has), sans JS;
+ * les chiffres et les tracés sont calculés au build (libellés en HTML, jamais de <text> SVG). Aucun appel réseau.
  */
 import Icon from './Icon.astro';
 import '../styles/demos.css';
 import data from '../data/demos/attribution.json';
 import type { Lang } from '../i18n/routes';
 import { t } from '../i18n/ui';
-import { typo } from '../lib/typo';
+import { colon, typo } from '../lib/typo';
 import { formatMoney } from '../lib/calc';
 
 interface Props {
@@ -23,11 +25,16 @@ const ui = Object.fromEntries(Object.entries(data.ui[lang]).map(([k, v]) => [k, 
 const loc = lang === 'fr' ? 'fr-CA' : 'en-CA';
 const nf = new Intl.NumberFormat(loc);
 const pf = new Intl.NumberFormat(loc, { style: 'percent', maximumFractionDigits: 0 });
+const pf1 = new Intl.NumberFormat(loc, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const money = (v: number) => formatMoney(v, lang);
+const r1 = (v: number) => Math.round(v * 10) / 10;
+const f3 = (v: number) => (Number.isFinite(v) ? v.toFixed(3) : '0');
 
 const PERIODS = [
   { key: '30', label: ui.p30 },
   { key: '90', label: ui.p90 },
 ] as const;
+type P = (typeof PERIODS)[number]['key'];
 const FILTERS = [
   { key: 'all', label: ui.all },
   { key: 'paid', label: ui.paid },
@@ -52,13 +59,63 @@ const periods = PERIODS.map((p) => {
     rows: rows.map((r) => ({ ...r, v: r.sales / maxSales })),
     kpis: [
       { label: ui.kpiSales, icon: 'receipt', value: nf.format(totalSales) },
-      { label: ui.kpiSpend, icon: 'megaphone', value: formatMoney(totalSpend, lang) },
-      { label: ui.kpiCpa, icon: 'chart-column', value: formatMoney(totalSpend / totalSales, lang) },
+      { label: ui.kpiSpend, icon: 'megaphone', value: money(totalSpend) },
+      { label: ui.kpiCpa, icon: 'chart-column', value: money(totalSpend / totalSales) },
       { label: ui.kpiOrganic, icon: 'search', value: pf.format(organicSales / totalSales) },
     ] as const,
     forecast: d.forecast[lang].map((f) => typo(f, lang)),
   };
 });
+
+// Dépense et clics par mois : deux petits graphiques alignés (jamais deux échelles sur un même tracé)
+const M = data.monthly.spend.length;
+const months = data.months[lang];
+const nice = (v: number) => {
+  const step = 10 ** Math.floor(Math.log10(v));
+  return Math.ceil(v / step) * step;
+};
+const spendMax = nice(Math.max(...data.monthly.spend));
+const clickMax = nice(Math.max(...data.monthly.clicks));
+const xc = (i: number) => r1(((i + 0.5) / M) * 100);
+const inPeriod = (i: number) => [i === M - 1 ? '30' : '', i >= M - 3 ? '90' : ''].join(' ').trim() || undefined;
+const spendPoints = data.monthly.spend.map((v, i) => `${xc(i)},${r1(100 - (v / spendMax) * 100)}`).join(' ');
+const sumLast = (arr: number[], n: number) => arr.slice(-n).reduce((a, b) => a + b, 0);
+const trendTotals = {
+  spend: { '30': money(sumLast(data.monthly.spend, 1)), '90': money(sumLast(data.monthly.spend, 3)) },
+  clicks: { '30': nf.format(sumLast(data.monthly.clicks, 1)), '90': nf.format(sumLast(data.monthly.clicks, 3)) },
+};
+const bands = [
+  { key: '30', l: r1(((M - 1) / M) * 100), w: r1((1 / M) * 100) },
+  { key: '90', l: r1(((M - 3) / M) * 100), w: r1((3 / M) * 100) },
+];
+
+// Campagnes : dépense (groupée par plateforme) et coût par conversion (trié), par période
+const KEYS: P[] = ['30', '90'];
+const per = <T,>(fn: (p: P) => T) => ({ '30': fn('30'), '90': fn('90') });
+const camps = data.campaigns.map((c) => ({
+  name: typo(c[lang], lang),
+  platform: data.platforms.find((p) => p.key === c.platform)?.name ?? '',
+  platformKey: c.platform,
+  spend: c.spend as Record<P, number>,
+  cpc: per((p) => c.spend[p] / c.conv[p]),
+}));
+const maxSpend = per((p) => Math.max(...camps.map((c) => c.spend[p])));
+const maxCpc = per((p) => Math.max(...camps.map((c) => c.cpc[p])));
+const avgCpc = per((p) => camps.reduce((a, c) => a + c.spend[p], 0) / data.campaigns.reduce((a, c) => a + c.conv[p], 0));
+const groups = data.platforms.map((pl) => {
+  const rows = camps.filter((c) => c.platformKey === pl.key).sort((a, b) => b.spend['30'] - a.spend['30']);
+  return { name: pl.name, rows, total: per((p) => rows.reduce((a, c) => a + c.spend[p], 0)) };
+});
+const byCpc = [...camps].sort((a, b) => a.cpc['30'] - b.cpc['30']);
+
+// Infolettres : même échelle (0 à 50 %) pour l'ouverture et les clics
+const NL_MAX = 0.5;
+const sends = data.newsletters.map((s) => ({
+  label: s[lang],
+  inPeriod: 'month' in s && s.month ? '30 90' : '90',
+  open: s.open,
+  click: s.click,
+}));
 ---
 
 <div class="demo-window theme-light da" data-attribution>
@@ -139,7 +196,7 @@ const periods = PERIODS.map((p) => {
                       </th>
                       <td class="da__num">
                         {r.spend > 0 ? (
-                          formatMoney(r.spend, lang)
+                          money(r.spend)
                         ) : (
                           <>
                             <span aria-hidden="true">—</span>
@@ -155,7 +212,7 @@ const periods = PERIODS.map((p) => {
                       </td>
                       <td class="da__num">
                         {r.cpa !== null ? (
-                          formatMoney(r.cpa, lang)
+                          money(r.cpa)
                         ) : (
                           <>
                             <span aria-hidden="true">—</span>
@@ -188,6 +245,177 @@ const periods = PERIODS.map((p) => {
         </div>
       ))
     }
+
+    <div class="da__charts">
+      <figure class="da__panel da__fig" data-type="paid" data-chart="trend">
+        <figcaption>
+          <span class="da__fig-title">{ui.trendTitle}</span>
+          <span class="da__fig-note">{ui.trendNote}</span>
+        </figcaption>
+        <p class="da__fig-note da__legend"><span class="da__swatch" aria-hidden="true"></span>{ui.band}</p>
+        <p class="da__mini-head">
+          <span class="da__key da__key--line" aria-hidden="true"></span>
+          {ui.spend}
+          <span class="da__total">
+            {KEYS.map((k) => (
+              <strong class="da__v" data-v={k}>
+                {trendTotals.spend[k]}
+              </strong>
+            ))}{' '}
+            {ui.inPeriod}
+          </span>
+        </p>
+        <div class="da__trend">
+          {bands.map((b) => <span class="da__band" data-band={b.key} style={`--l: ${b.l}; --w: ${b.w}`} aria-hidden="true" />)}
+          <div class="da__mplot" aria-hidden="true">
+            <span class="da__scale">{money(spendMax)}</span>
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+              <polyline points={spendPoints} />
+            </svg>
+            {data.monthly.spend.map((v, i) => <span class="da__pt" style={`--x: ${xc(i)}; --y: ${r1(100 - (v / spendMax) * 100)}`} />)}
+          </div>
+          <p class="da__mini-head">
+            <span class="da__key" aria-hidden="true"></span>
+            {ui.clicks}
+            <span class="da__total">
+              {KEYS.map((k) => (
+                <strong class="da__v" data-v={k}>
+                  {trendTotals.clicks[k]}
+                </strong>
+              ))}{' '}
+              {ui.inPeriod}
+            </span>
+          </p>
+          <div class="da__mplot da__cols" aria-hidden="true">
+            <span class="da__scale">{nf.format(clickMax)}</span>
+            {data.monthly.clicks.map((v) => <span class="da__col" style={`--v: ${f3(v / clickMax)}`} />)}
+          </div>
+          <div class="da__months" aria-hidden="true">
+            {months.map((m, i) => <span data-in={inPeriod(i)}>{m}</span>)}
+          </div>
+        </div>
+        <details class="da__details">
+          <summary>{t(lang, 'dash.table')}</summary>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{ui.month}</th>
+                <th scope="col">{ui.spend}</th>
+                <th scope="col">{ui.clicks}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {months.map((m, i) => (
+                <tr>
+                  <th scope="row">{m}</th>
+                  <td>{money(data.monthly.spend[i] ?? 0)}</td>
+                  <td>{nf.format(data.monthly.clicks[i] ?? 0)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      </figure>
+
+      <figure class="da__panel da__fig" data-type="organic" data-chart="newsletters">
+        <figcaption>
+          <span class="da__fig-title">{ui.nlTitle}</span>
+          <span class="da__fig-note">{ui.nlNote}</span>
+        </figcaption>
+        <div class="da__nl">
+          <p class="da__nl-row da__nl-head" aria-hidden="true">
+            <span></span>
+            <span><span class="da__key" aria-hidden="true"></span>{ui.open}</span>
+            <span><span class="da__key da__key--2" aria-hidden="true"></span>{ui.click}</span>
+          </p>
+          <ul role="list">
+            {
+              sends.map((s) => (
+                <li class="da__nl-row" data-in={s.inPeriod}>
+                  <span class="da__name">{s.label}</span>
+                  <span class="da__meter" style={`--w: ${f3(s.open / NL_MAX)}`}>
+                    <span class="visually-hidden">{ui.open}</span> {pf1.format(s.open)}
+                  </span>
+                  <span class="da__meter da__meter--2" style={`--w: ${f3(s.click / NL_MAX)}`}>
+                    <span class="visually-hidden">{ui.click}</span> {pf1.format(s.click)}
+                  </span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </figure>
+
+      <figure class="da__panel da__fig" data-type="paid" data-chart="campaigns">
+        <figcaption>
+          <span class="da__fig-title">{ui.campTitle}</span>
+          <span class="da__fig-note">{ui.campNote}</span>
+        </figcaption>
+        {
+          groups.map((g) => (
+            <div class="da__group">
+              <p class="da__group-head">
+                <span>{g.name}</span>
+                {KEYS.map((k) => (
+                  <span class="da__v" data-v={k}>
+                    {money(g.total[k])}
+                  </span>
+                ))}
+              </p>
+              <ul class="da__hbars" role="list">
+                {g.rows.map((c) => (
+                  <li style={`--m: ${f3(c.spend['30'] / maxSpend['30'])}; --q: ${f3(c.spend['90'] / maxSpend['90'])}`}>
+                    <span class="da__name">{c.name}</span>
+                    <span class="da__val">
+                      {KEYS.map((k) => (
+                        <span class="da__v" data-v={k}>
+                          {money(c.spend[k])}
+                        </span>
+                      ))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </figure>
+
+      <figure class="da__panel da__fig" data-type="paid" data-chart="cpc">
+        <figcaption>
+          <span class="da__fig-title">{ui.cpcTitle}</span>
+          <span class="da__fig-note">{ui.cpcNote}</span>
+        </figcaption>
+        <ul class="da__hbars da__hbars--ref" role="list" style={`--am: ${f3(avgCpc['30'] / maxCpc['30'])}; --aq: ${f3(avgCpc['90'] / maxCpc['90'])}`}>
+          {
+            byCpc.map((c) => (
+              <li style={`--m: ${f3(c.cpc['30'] / maxCpc['30'])}; --q: ${f3(c.cpc['90'] / maxCpc['90'])}`}>
+                <span class="da__name">
+                  {c.name}
+                  <span class="da__plat">{c.platform}</span>
+                </span>
+                <span class="da__val">
+                  {KEYS.map((k) => (
+                    <span class="da__v" data-v={k}>
+                      {money(c.cpc[k])}
+                    </span>
+                  ))}
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="da__fig-note da__legend">
+          <span class="da__ref" aria-hidden="true"></span>
+          {`${ui.avg}${colon(lang)}`}
+          {KEYS.map((k) => (
+            <span class="da__v" data-v={k}>
+              {money(avgCpc[k])}
+            </span>
+          ))}
+        </p>
+      </figure>
+    </div>
   </div>
 </div>
 
@@ -230,13 +458,23 @@ const periods = PERIODS.map((p) => {
       gap: var(--sp-6);
     }
 
-    .da:has([data-period][value="30"]:checked) [data-p="30"],
-    .da:has([data-period][value="90"]:checked) [data-p="90"] {
+    .da__v,
+    .da__band {
+      display: none;
+    }
+
+    .da:has([data-period][value="30"]:checked) :is([data-p="30"], [data-band="30"]),
+    .da:has([data-period][value="90"]:checked) :is([data-p="90"], [data-band="90"]) {
       display: grid;
     }
 
-    .da:has([data-filter][value="paid"]:checked) tr[data-type="organic"],
-    .da:has([data-filter][value="organic"]:checked) tr[data-type="paid"] {
+    .da:has([data-period][value="30"]:checked) .da__v[data-v="30"],
+    .da:has([data-period][value="90"]:checked) .da__v[data-v="90"] {
+      display: inline;
+    }
+
+    .da:has([data-filter][value="paid"]:checked) :is(tr, .da__fig)[data-type="organic"],
+    .da:has([data-filter][value="organic"]:checked) :is(tr, .da__fig)[data-type="paid"] {
       display: none;
     }
 
@@ -257,7 +495,12 @@ const periods = PERIODS.map((p) => {
       display: grid;
       gap: var(--sp-2);
       align-content: start;
-      padding: var(--sp-4);
+      padding: var(--sp-3);
+
+      @media (min-width: 640px) {
+        padding: var(--sp-4);
+      }
+
       border: var(--border-w) solid var(--line);
       border-radius: var(--radius-md);
       background: var(--grad-tile);
@@ -280,9 +523,13 @@ const periods = PERIODS.map((p) => {
 
     .da__kpi-value {
       font-family: var(--font-display);
-      font-size: var(--fs-2xl);
+      font-size: var(--fs-xl);
+      font-weight: var(--fw-semibold);
       line-height: var(--lh-tight);
-      font-variant-numeric: tabular-nums;
+
+      @media (min-width: 640px) {
+        font-size: var(--fs-2xl);
+      }
     }
 
     .da__grid {
@@ -295,28 +542,27 @@ const periods = PERIODS.map((p) => {
     }
 
     .da__panel {
-      padding: var(--sp-2);
-
-      @media (min-width: 640px) {
-        padding: var(--sp-4);
-      }
-
+      margin: 0;
+      padding: var(--sp-3);
       border: var(--border-w) solid var(--line);
       border-radius: var(--radius-lg);
       min-inline-size: 0;
       overflow-x: auto;
+
+      @media (min-width: 640px) {
+        padding: var(--sp-4);
+      }
     }
 
     .da__table {
       inline-size: 100%;
       border-collapse: collapse;
       font-size: var(--fs-xs);
+      font-variant-numeric: tabular-nums;
 
       @media (min-width: 640px) {
         font-size: var(--fs-sm);
       }
-
-      font-variant-numeric: tabular-nums;
 
       & caption {
         margin-block-end: var(--sp-3);
@@ -327,14 +573,13 @@ const periods = PERIODS.map((p) => {
       & th,
       & td {
         padding: var(--sp-2) var(--sp-1);
+        border-block-end: var(--border-w) solid var(--line);
+        text-align: start;
+        vertical-align: middle;
 
         @media (min-width: 640px) {
           padding: var(--sp-2);
         }
-
-        border-block-end: var(--border-w) solid var(--line);
-        text-align: start;
-        vertical-align: middle;
       }
 
       & thead th {
@@ -415,6 +660,359 @@ const periods = PERIODS.map((p) => {
       & .icon {
         color: var(--jade-600);
       }
+    }
+
+    /* Graphiques : grille qui se resserre quand le filtre masque un panneau */
+    .da__charts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--sp-32) * 3)), 1fr));
+      gap: var(--sp-4);
+    }
+
+    .da__fig {
+      display: grid;
+      gap: var(--sp-3);
+      align-content: start;
+      font-size: var(--fs-sm);
+
+      & figcaption {
+        display: grid;
+        gap: var(--sp-1);
+      }
+    }
+
+    .da__fig-title {
+      font-family: var(--font-display);
+      font-weight: var(--fw-semibold);
+    }
+
+    .da__fig-note {
+      font-size: var(--fs-xs);
+      color: var(--color-text-2);
+    }
+
+    .da__legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-1) var(--sp-2);
+      align-items: center;
+    }
+
+    .da__swatch {
+      inline-size: var(--sp-4);
+      block-size: var(--sp-3);
+      border: var(--border-w) solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+    }
+
+    /* Clés de série : trait pour une ligne, carré pour des barres (jamais la couleur seule) */
+    .da__key {
+      display: inline-block;
+      flex: none;
+      inline-size: var(--sp-3);
+      block-size: var(--sp-3);
+      border-radius: var(--focus-w);
+      background: var(--jade-600);
+    }
+
+    .da__key--line {
+      block-size: var(--focus-w);
+      background: var(--slate-700);
+    }
+
+    .da__key--2 {
+      background: var(--slate-700);
+    }
+
+    .da__trend {
+      position: relative;
+      display: grid;
+      gap: var(--sp-1);
+    }
+
+    .da__band {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(var(--l) * 1%);
+      inline-size: calc(var(--w) * 1%);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+    }
+
+    .da__mini-head {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-1) var(--sp-2);
+      align-items: center;
+      font-size: var(--fs-xs);
+      color: var(--color-text-2);
+
+      & strong {
+        color: var(--color-text);
+        font-weight: var(--fw-medium);
+      }
+    }
+
+    .da__total {
+      margin-inline-start: auto;
+    }
+
+    .da__mplot {
+      position: relative;
+      block-size: calc(var(--sp-16) + var(--sp-6));
+      margin-block-end: var(--sp-2);
+      border-block: var(--border-w) solid var(--line);
+      border-block-end-color: var(--line-strong);
+
+      & svg {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        overflow: visible;
+      }
+
+      & polyline {
+        fill: none;
+        stroke: var(--slate-700);
+        stroke-width: 2;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+        vector-effect: non-scaling-stroke;
+      }
+    }
+
+    .da__scale {
+      position: absolute;
+      inset-block-start: var(--sp-1);
+      inset-inline-start: 0;
+      padding-inline-end: var(--sp-1);
+      background: var(--bg);
+      font-size: var(--fs-2xs);
+      color: var(--color-text-2);
+      line-height: var(--lh-tight);
+    }
+
+    .da__pt {
+      position: absolute;
+      inset-inline-start: calc(var(--x) * 1%);
+      inset-block-start: calc(var(--y) * 1%);
+      inline-size: var(--sp-2);
+      block-size: var(--sp-2);
+      translate: -50% -50%;
+      border-radius: var(--radius-round);
+      background: var(--slate-700);
+      box-shadow: 0 0 0 var(--focus-w) var(--bg);
+    }
+
+    .da__cols {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      align-items: end;
+      justify-items: center;
+    }
+
+    .da__col {
+      inline-size: min(60%, var(--sp-6));
+      block-size: calc(var(--v) * 100%);
+      border-radius: var(--sp-1) var(--sp-1) 0 0;
+      background: var(--jade-600);
+    }
+
+    .da__months {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      font-size: var(--fs-xs);
+      color: var(--color-text-2);
+      text-align: center;
+    }
+
+    .da:has([data-period][value="30"]:checked) .da__months [data-in~="30"],
+    .da:has([data-period][value="90"]:checked) .da__months [data-in~="90"] {
+      color: var(--color-text);
+      font-weight: var(--fw-medium);
+    }
+
+    .da__details {
+      & summary {
+        cursor: pointer;
+        color: var(--color-link);
+        font-weight: var(--fw-medium);
+        min-block-size: var(--target-min);
+      }
+
+      & table {
+        margin-block-start: var(--sp-2);
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+
+      & th,
+      & td {
+        padding: var(--sp-1) var(--sp-3);
+        border-block-end: var(--border-w) solid var(--line);
+        text-align: start;
+      }
+
+      & td {
+        text-align: end;
+      }
+    }
+
+    /* Listes à barres : nom | barre | valeur (barre sous le nom sur téléphone).
+       La barre est le ::before de la ligne, placé dans sa grille; la moyenne, son ::after. */
+    .da__hbars,
+    .da__nl ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: var(--sp-2);
+    }
+
+    .da__hbars li {
+      --w: var(--m);
+      --a: var(--am);
+
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--sp-1) var(--sp-3);
+      align-items: center;
+
+      &::before,
+      &::after {
+        grid-row: 2;
+        grid-column: 1 / -1;
+      }
+
+      @media (min-width: 480px) {
+        grid-template-columns: minmax(0, 9fr) minmax(0, 8fr) minmax(var(--sp-16), auto);
+
+        &::before,
+        &::after {
+          grid-row: 1;
+          grid-column: 2;
+        }
+      }
+    }
+
+    .da:has([data-period][value="90"]:checked) .da__hbars li {
+      --w: var(--q);
+      --a: var(--aq);
+    }
+
+    .da__name {
+      grid-row: 1;
+      grid-column: 1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--sp-2);
+      align-items: baseline;
+    }
+
+    .da__val {
+      grid-row: 1;
+      grid-column: 2;
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+
+      @media (min-width: 480px) {
+        grid-column: 3;
+      }
+    }
+
+    .da__plat {
+      font-size: var(--fs-xs);
+      color: var(--color-text-2);
+    }
+
+    .da__hbars li::before,
+    .da__meter::before {
+      content: "";
+      inline-size: calc(var(--w) * 100%);
+      min-inline-size: var(--sp-1);
+      block-size: var(--sp-3);
+      border-radius: 0 var(--sp-1) var(--sp-1) 0;
+      background: var(--jade-600);
+    }
+
+    /* Moyenne des campagnes : ligne de référence en tirets, en couleur de texte secondaire */
+    .da__hbars--ref li::after,
+    .da__ref {
+      border-inline-start: var(--focus-w) dashed var(--color-text-2);
+    }
+
+    .da__hbars--ref li::after {
+      content: "";
+      align-self: stretch;
+      margin-block: calc(-1 * var(--sp-1));
+      margin-inline-start: calc(var(--a) * 100%);
+    }
+
+    .da__ref {
+      block-size: var(--sp-3);
+    }
+
+    .da__group {
+      display: grid;
+      gap: var(--sp-2);
+    }
+
+    .da__group-head {
+      display: flex;
+      justify-content: space-between;
+      padding-block-end: var(--sp-1);
+      border-block-end: var(--border-w) solid var(--line);
+      font-weight: var(--fw-medium);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Infolettres : envoi | ouverture | clics, même échelle */
+    .da__nl {
+      display: grid;
+      gap: var(--sp-2);
+    }
+
+    .da__nl-row {
+      display: grid;
+      padding: var(--sp-1) var(--sp-2);
+      margin-inline: calc(-1 * var(--sp-2));
+      border-radius: var(--radius-sm);
+      grid-template-columns: var(--sp-16) minmax(0, 1fr) minmax(0, 1fr);
+      white-space: nowrap;
+      gap: var(--sp-3);
+      align-items: center;
+    }
+
+    .da__nl-head {
+      font-size: var(--fs-xs);
+      color: var(--color-text-2);
+
+      & span {
+        display: flex;
+        gap: var(--sp-2);
+        align-items: center;
+      }
+    }
+
+    .da:has([data-period][value="30"]:checked) .da__nl [data-in~="30"],
+    .da:has([data-period][value="90"]:checked) .da__nl [data-in~="90"] {
+      background: var(--surface-2);
+    }
+
+    .da__meter {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--sp-2);
+      align-items: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .da__meter--2::before {
+      background: var(--slate-700);
     }
   }
 </style>

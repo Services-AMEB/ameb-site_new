@@ -1,204 +1,288 @@
 {
-  "periods": {
-    "7": {
-      "unit": "day",
-      "bars": [
-        6,
-        8,
-        7,
-        9,
-        6,
-        3,
-        7
-      ],
-      "labels": {
-        "fr": [
-          "lun",
-          "mar",
-          "mer",
-          "jeu",
-          "ven",
-          "sam",
-          "dim"
-        ],
-        "en": [
-          "Mon",
-          "Tue",
-          "Wed",
-          "Thu",
-          "Fri",
-          "Sat",
-          "Sun"
-        ]
-      },
-      "kpis": {
-        "quotes": 12,
-        "overdue": 3,
-        "open": 5
-      }
+  "ui": {
+    "fr": {
+      "title": "Ventes et facturation, édition 2027",
+      "compare": "Comparer à",
+      "kpiBilled": "Facturé à ce jour",
+      "kpiBilledNote": "Semaine {w} sur {n}",
+      "kpiGap": "Écart à la même semaine",
+      "kpiGapNote": "par rapport à {e}",
+      "kpiFiles": "Dossiers exposants",
+      "kpiFilesNote": "toutes étapes confondues",
+      "kpiRequests": "Demandes à qualifier",
+      "kpiRequestsNote": "triées par IA à l’arrivée",
+      "cumTitle": "Facturé cumulé par saison",
+      "cumNote": "En milliers de dollars, par semaine depuis l’ouverture des ventes. Lignes grises : éditions précédentes.",
+      "current": "2027, en cours",
+      "today": "Aujourd’hui",
+      "week": "Semaine",
+      "wk": "S",
+      "cumCaption": "Facturé cumulé par semaine, en milliers de dollars",
+      "funnelTitle": "Dossiers par étape de vente",
+      "funnelNote": "Part des dossiers de l’édition 2027, dans l’ordre du processus.",
+      "colStage": "Étape",
+      "colFiles": "Dossiers",
+      "colShare": "Part",
+      "announce": "Nouvelle demande ajoutée : {n} demandes à qualifier."
     },
-    "30": {
-      "unit": "day",
-      "bars": [
-        5,
-        7,
-        6,
-        8,
-        6,
-        2,
-        3,
-        7,
-        9,
-        8,
-        7,
-        6,
-        3,
-        2,
-        6,
-        8,
-        10,
-        9,
-        7,
-        2,
-        3,
-        7,
-        8,
-        9,
-        11,
-        8,
-        3,
-        2,
-        8,
-        9
-      ],
-      "labels": {
-        "fr": [
-          "J1",
-          "J2",
-          "J3",
-          "J4",
-          "J5",
-          "J6",
-          "J7",
-          "J8",
-          "J9",
-          "J10",
-          "J11",
-          "J12",
-          "J13",
-          "J14",
-          "J15",
-          "J16",
-          "J17",
-          "J18",
-          "J19",
-          "J20",
-          "J21",
-          "J22",
-          "J23",
-          "J24",
-          "J25",
-          "J26",
-          "J27",
-          "J28",
-          "J29",
-          "J30"
-        ],
-        "en": [
-          "D1",
-          "D2",
-          "D3",
-          "D4",
-          "D5",
-          "D6",
-          "D7",
-          "D8",
-          "D9",
-          "D10",
-          "D11",
-          "D12",
-          "D13",
-          "D14",
-          "D15",
-          "D16",
-          "D17",
-          "D18",
-          "D19",
-          "D20",
-          "D21",
-          "D22",
-          "D23",
-          "D24",
-          "D25",
-          "D26",
-          "D27",
-          "D28",
-          "D29",
-          "D30"
-        ]
-      },
-      "kpis": {
-        "quotes": 51,
-        "overdue": 4,
-        "open": 7
-      }
-    },
-    "90": {
-      "unit": "week",
-      "bars": [
-        38,
-        42,
-        45,
-        40,
-        47,
-        51,
-        44,
-        49,
-        53,
-        48,
-        55,
-        52,
-        57
-      ],
-      "labels": {
-        "fr": [
-          "S1",
-          "S2",
-          "S3",
-          "S4",
-          "S5",
-          "S6",
-          "S7",
-          "S8",
-          "S9",
-          "S10",
-          "S11",
-          "S12",
-          "S13"
-        ],
-        "en": [
-          "W1",
-          "W2",
-          "W3",
-          "W4",
-          "W5",
-          "W6",
-          "W7",
-          "W8",
-          "W9",
-          "W10",
-          "W11",
-          "W12",
-          "W13"
-        ]
-      },
-      "kpis": {
-        "quotes": 148,
-        "overdue": 6,
-        "open": 9
-      }
+    "en": {
+      "title": "Sales and billing, 2027 edition",
+      "compare": "Compare with",
+      "kpiBilled": "Billed to date",
+      "kpiBilledNote": "Week {w} of {n}",
+      "kpiGap": "Gap at the same week",
+      "kpiGapNote": "compared with {e}",
+      "kpiFiles": "Exhibitor files",
+      "kpiFilesNote": "all stages combined",
+      "kpiRequests": "Requests to qualify",
+      "kpiRequestsNote": "triaged by AI on arrival",
+      "cumTitle": "Cumulative billing by season",
+      "cumNote": "In thousands of dollars, per week since sales opened. Grey lines: previous editions.",
+      "current": "2027, in progress",
+      "today": "Today",
+      "week": "Week",
+      "wk": "W",
+      "cumCaption": "Cumulative billing per week, in thousands of dollars",
+      "funnelTitle": "Files by sales stage",
+      "funnelNote": "Share of the 2027 edition’s files, in process order.",
+      "colStage": "Stage",
+      "colFiles": "Files",
+      "colShare": "Share",
+      "announce": "New request added: {n} requests to qualify."
     }
   },
+  "weeks": 41,
+  "current": "2027",
+  "editions": [
+    {
+      "key": "2024",
+      "billed": [
+        0,
+        1,
+        4,
+        7,
+        13,
+        18,
+        28,
+        36,
+        44,
+        54,
+        70,
+        84,
+        95,
+        110,
+        126,
+        134,
+        154,
+        172,
+        192,
+        203,
+        215,
+        228,
+        248,
+        266,
+        285,
+        299,
+        311,
+        329,
+        338,
+        355,
+        369,
+        383,
+        393,
+        406,
+        413,
+        424,
+        433,
+        439,
+        449,
+        455,
+        468,
+        480
+      ]
+    },
+    {
+      "key": "2025",
+      "billed": [
+        0,
+        2,
+        5,
+        10,
+        18,
+        28,
+        36,
+        53,
+        69,
+        84,
+        97,
+        119,
+        140,
+        152,
+        172,
+        187,
+        210,
+        224,
+        246,
+        266,
+        280,
+        292,
+        320,
+        348,
+        361,
+        378,
+        404,
+        417,
+        433,
+        450,
+        468,
+        481,
+        491,
+        511,
+        523,
+        533,
+        545,
+        555,
+        562,
+        574,
+        582,
+        590
+      ]
+    },
+    {
+      "key": "2026",
+      "billed": [
+        0,
+        4,
+        10,
+        17,
+        27,
+        45,
+        57,
+        73,
+        98,
+        116,
+        141,
+        170,
+        203,
+        227,
+        247,
+        270,
+        293,
+        319,
+        338,
+        368,
+        383,
+        411,
+        424,
+        442,
+        461,
+        482,
+        502,
+        523,
+        544,
+        559,
+        580,
+        589,
+        597,
+        609,
+        626,
+        634,
+        648,
+        659,
+        672,
+        680,
+        690,
+        700
+      ]
+    },
+    {
+      "key": "2027",
+      "billed": [
+        0,
+        8,
+        19,
+        38,
+        57,
+        76,
+        89,
+        105,
+        142,
+        167,
+        184,
+        218,
+        246,
+        283,
+        300,
+        331,
+        365,
+        390,
+        409,
+        430,
+        448,
+        475,
+        506,
+        533,
+        553
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "n": 18,
+      "fr": "Demande d’information",
+      "en": "Information request"
+    },
+    {
+      "n": 12,
+      "fr": "Salon des exposants",
+      "en": "Exhibitors’ fair"
+    },
+    {
+      "n": 46,
+      "fr": "À solliciter",
+      "en": "To contact"
+    },
+    {
+      "n": 21,
+      "fr": "En attente de rencontre",
+      "en": "Awaiting meeting"
+    },
+    {
+      "n": 27,
+      "fr": "En négociation",
+      "en": "In negotiation"
+    },
+    {
+      "n": 15,
+      "fr": "Contrat",
+      "en": "Contract"
+    },
+    {
+      "n": 11,
+      "fr": "Signature + processus fournisseur",
+      "en": "Signature + supplier process"
+    },
+    {
+      "n": 9,
+      "fr": "Attente de retour",
+      "en": "Awaiting reply"
+    },
+    {
+      "n": 14,
+      "fr": "À facturer",
+      "en": "To invoice"
+    },
+    {
+      "n": 22,
+      "fr": "Attente de paiement",
+      "en": "Awaiting payment"
+    },
+    {
+      "n": 45,
+      "fr": "Payé",
+      "en": "Paid"
+    }
+  ],
   "sources": [
     {
       "icon": "file-text",
@@ -229,18 +313,18 @@
   "activity": [
     {
       "time": "09:42",
-      "fr": "Devis D-1042 accepté : projet créé automatiquement",
-      "en": "Quote D-1042 accepted: project created automatically"
+      "fr": "Contrat signé : dossier E-2041 passé à « Signature + processus fournisseur »",
+      "en": "Contract signed: file E-2041 moved to “Signature + supplier process”"
     },
     {
       "time": "09:31",
-      "fr": "Paiement reçu, facture F-2117 marquée payée",
-      "en": "Payment received, invoice F-2117 marked paid"
+      "fr": "Paiement reçu : facture F-2117 marquée payée, facturé cumulé mis à jour",
+      "en": "Payment received: invoice F-2117 marked paid, cumulative billing updated"
     },
     {
       "time": "09:14",
-      "fr": "Demande web triée par IA : soutien, priorité urgente",
-      "en": "Web request triaged by AI: support, urgent priority"
+      "fr": "Demande d’information triée par IA : kiosque, priorité haute",
+      "en": "Information request triaged by AI: booth, high priority"
     },
     {
       "time": "08:57",
@@ -250,20 +334,20 @@
   ],
   "incoming": [
     {
-      "fr": "Nouvelle demande web triée par IA : devis",
-      "en": "New web request triaged by AI: quote"
+      "fr": "Nouvelle demande d’information triée par IA : kiosque",
+      "en": "New information request triaged by AI: booth"
     },
     {
-      "fr": "Nouveau courriel trié par IA : rendez-vous",
-      "en": "New email triaged by AI: appointment"
+      "fr": "Nouveau courriel trié par IA : commandite",
+      "en": "New email triaged by AI: sponsorship"
     },
     {
-      "fr": "Nouvelle inscription : fiche participant créée",
-      "en": "New registration: attendee record created"
+      "fr": "Nouvelle demande web triée par IA : exposant",
+      "en": "New web request triaged by AI: exhibitor"
     },
     {
-      "fr": "Nouvelle demande web triée par IA : facturation",
-      "en": "New web request triaged by AI: billing"
+      "fr": "Nouvelle demande d’information triée par IA : facturation",
+      "en": "New information request triaged by AI: billing"
     }
   ]
 }
