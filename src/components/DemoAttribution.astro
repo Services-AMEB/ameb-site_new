@@ -40,6 +40,12 @@ const FILTERS = [
   { key: 'paid', label: ui.paid },
   { key: 'organic', label: ui.organic },
 ] as const;
+// Trois sélecteurs en CSS seulement (:has), dans cet ordre : vue (d'ensemble ou campagnes), période, médias
+const SWITCHES = [
+  { key: 'view', legend: ui.view, opts: [{ key: 'sum', label: ui.vSum }, { key: 'charts', label: ui.vCharts }] },
+  { key: 'period', legend: ui.period, opts: PERIODS },
+  { key: 'filter', legend: ui.filter, opts: FILTERS },
+] as const;
 
 const periods = PERIODS.map((p) => {
   const d = data.periods[p.key];
@@ -127,124 +133,115 @@ const sends = data.newsletters.map((s) => ({
         <span class="badge">{t(lang, 'demo.badge.fictive')}</span>
       </p>
       <div class="da__controls">
-        <fieldset class="da__fieldset">
-          <legend class="visually-hidden">{ui.period}</legend>
-          <div class="demo-segmented">
-            {
-              PERIODS.map((p, i) => (
-                <label>
-                  <input type="radio" name={`${id}-period`} value={p.key} checked={i === 0} data-period />
-                  {p.label}
-                </label>
-              ))
-            }
-          </div>
-        </fieldset>
-        <fieldset class="da__fieldset">
-          <legend class="visually-hidden">{ui.filter}</legend>
-          <div class="demo-segmented">
-            {
-              FILTERS.map((f, i) => (
-                <label>
-                  <input type="radio" name={`${id}-filter`} value={f.key} checked={i === 0} data-filter />
-                  {f.label}
-                </label>
-              ))
-            }
-          </div>
-        </fieldset>
+        {
+          SWITCHES.map((g) => (
+            <fieldset class="da__fieldset">
+              <legend class="visually-hidden">{g.legend}</legend>
+              <div class="demo-segmented">
+                {g.opts.map((o, i) => (
+                  <label>
+                    <input type="radio" name={`${id}-${g.key}`} value={o.key} checked={i === 0} {...{ [`data-${g.key}`]: '' }} />
+                    {o.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))
+        }
       </div>
     </div>
 
-    {
-      periods.map((p) => (
-        <div class="da__period" data-p={p.key}>
-          <ul class="da__kpis" role="list">
-            {p.kpis.map((k) => (
-              <li class="da__kpi">
-                <span class="da__kpi-label">
-                  <Icon name={k.icon} />
-                  {k.label}
-                </span>
-                <strong class="da__kpi-value">{k.value}</strong>
-              </li>
-            ))}
-          </ul>
+    <div class="da__overview">
+      {
+        periods.map((p) => (
+          <div class="da__period" data-p={p.key}>
+            <ul class="da__kpis" role="list">
+              {p.kpis.map((k) => (
+                <li class="da__kpi">
+                  <span class="da__kpi-label">
+                    <Icon name={k.icon} />
+                    {k.label}
+                  </span>
+                  <strong class="da__kpi-value">{k.value}</strong>
+                </li>
+              ))}
+            </ul>
 
-          <div class="da__grid">
-            <div class="da__panel">
-              <table class="da__table">
-                <caption>{ui.caption}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{ui.colMedia}</th>
-                    <th scope="col" class="da__num">{ui.colSpend}</th>
-                    <th scope="col" class="da__num">{ui.colSales}</th>
-                    <th scope="col" class="da__num">{ui.colCpa}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {p.rows.map((r) => (
-                    <tr data-type={r.type}>
-                      <th scope="row">
-                        <span class="da__media">
-                          {r.name}
-                          <span class="da__type" data-type={r.type}>
-                            {r.type === 'paid' ? ui.typePaid : ui.typeOrganic}
-                          </span>
-                        </span>
-                      </th>
-                      <td class="da__num">
-                        {r.spend > 0 ? (
-                          money(r.spend)
-                        ) : (
-                          <>
-                            <span aria-hidden="true">—</span>
-                            <span class="visually-hidden">{ui.na}</span>
-                          </>
-                        )}
-                      </td>
-                      <td class="da__num">
-                        <span class="da__sales">
-                          <span class="da__bar" style={`--v: ${r.v.toFixed(3)}`} aria-hidden="true" />
-                          {nf.format(r.sales)}
-                        </span>
-                      </td>
-                      <td class="da__num">
-                        {r.cpa !== null ? (
-                          money(r.cpa)
-                        ) : (
-                          <>
-                            <span aria-hidden="true">—</span>
-                            <span class="visually-hidden">{ui.na}</span>
-                          </>
-                        )}
-                      </td>
+            <div class="da__grid">
+              <div class="da__panel">
+                <table class="da__table">
+                  <caption>{ui.caption}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{ui.colMedia}</th>
+                      <th scope="col" class="da__num">{ui.colSpend}</th>
+                      <th scope="col" class="da__num">{ui.colSales}</th>
+                      <th scope="col" class="da__num">{ui.colCpa}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {p.rows.map((r) => (
+                      <tr data-type={r.type}>
+                        <th scope="row">
+                          <span class="da__media">
+                            {r.name}
+                            <span class="da__type" data-type={r.type}>
+                              {r.type === 'paid' ? ui.typePaid : ui.typeOrganic}
+                            </span>
+                          </span>
+                        </th>
+                        <td class="da__num">
+                          {r.spend > 0 ? (
+                            money(r.spend)
+                          ) : (
+                            <>
+                              <span aria-hidden="true">—</span>
+                              <span class="visually-hidden">{ui.na}</span>
+                            </>
+                          )}
+                        </td>
+                        <td class="da__num">
+                          <span class="da__sales">
+                            <span class="da__bar" style={`--v: ${r.v.toFixed(3)}`} aria-hidden="true" />
+                            {nf.format(r.sales)}
+                          </span>
+                        </td>
+                        <td class="da__num">
+                          {r.cpa !== null ? (
+                            money(r.cpa)
+                          ) : (
+                            <>
+                              <span aria-hidden="true">—</span>
+                              <span class="visually-hidden">{ui.na}</span>
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
-            <div class="da__panel da__forecast">
-              <p class="demo-label">
-                <Icon name="route" />
-                {ui.forecast}
-                <span class="badge">{t(lang, 'demo.badge.sim')}</span>
-              </p>
-              <ul class="checklist" role="list">
-                {p.forecast.map((f) => (
-                  <li>
-                    <Icon name="arrow-right" />
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
+              <div class="da__panel da__forecast">
+                <p class="demo-label">
+                  <Icon name="route" />
+                  {ui.forecast}
+                  <span class="badge">{t(lang, 'demo.badge.sim')}</span>
+                </p>
+                <ul class="checklist" role="list">
+                  {p.forecast.map((f) => (
+                    <li>
+                      <Icon name="arrow-right" />
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </div>
-        </div>
-      ))
-    }
+        ))
+      }
+    </div>
 
     <div class="da__charts">
       <figure class="da__panel da__fig" data-type="paid" data-chart="trend">
@@ -275,7 +272,7 @@ const sends = data.newsletters.map((s) => ({
             {data.monthly.spend.map((v, i) => <span class="da__pt" style={`--x: ${xc(i)}; --y: ${r1(100 - (v / spendMax) * 100)}`} />)}
           </div>
           <p class="da__mini-head">
-            <span class="da__key" aria-hidden="true"></span>
+            <span class="da__key da__key--2" aria-hidden="true"></span>
             {ui.clicks}
             <span class="da__total">
               {KEYS.map((k) => (
@@ -478,6 +475,12 @@ const sends = data.newsletters.map((s) => ({
       display: none;
     }
 
+    /* Vue : d'ensemble (indicateurs, médias, prévision) ou campagnes (quatre graphiques), une seule à la fois */
+    .da:has([data-view][value="sum"]:checked) .da__charts,
+    .da:has([data-view][value="charts"]:checked) .da__overview {
+      display: none;
+    }
+
     .da__kpis {
       list-style: none;
       padding: 0;
@@ -582,6 +585,15 @@ const sends = data.newsletters.map((s) => ({
         }
       }
 
+      /* Cellules des bords : sans marge latérale, le tableau tient dans son panneau à 360 px */
+      & :is(th, td):first-child {
+        padding-inline-start: 0;
+      }
+
+      & :is(th, td):last-child {
+        padding-inline-end: 0;
+      }
+
       & thead th {
         color: var(--color-text-2);
         font-weight: var(--fw-semibold);
@@ -662,11 +674,21 @@ const sends = data.newsletters.map((s) => ({
       }
     }
 
-    /* Graphiques : grille qui se resserre quand le filtre masque un panneau */
+    /* Graphiques : deux colonnes dès 900 px; un panneau resté seul sur sa rangée prend toute la largeur */
     .da__charts {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--sp-32) * 3)), 1fr));
       gap: var(--sp-4);
+    }
+
+    @media (min-width: 900px) {
+      .da__charts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .da:has([data-filter][value="paid"]:checked) [data-chart="trend"],
+      .da:has([data-filter][value="organic"]:checked) [data-chart="newsletters"] {
+        grid-column: 1 / -1;
+      }
     }
 
     .da__fig {
@@ -716,9 +738,9 @@ const sends = data.newsletters.map((s) => ({
       background: var(--jade-600);
     }
 
+    /* Une couleur par mesure dans toute la démo : dépense = jade, clics = ardoise */
     .da__key--line {
       block-size: var(--focus-w);
-      background: var(--slate-700);
     }
 
     .da__key--2 {
@@ -776,7 +798,7 @@ const sends = data.newsletters.map((s) => ({
 
       & polyline {
         fill: none;
-        stroke: var(--slate-700);
+        stroke: var(--jade-600);
         stroke-width: 2;
         stroke-linejoin: round;
         stroke-linecap: round;
@@ -803,13 +825,19 @@ const sends = data.newsletters.map((s) => ({
       block-size: var(--sp-2);
       translate: -50% -50%;
       border-radius: var(--radius-round);
-      background: var(--slate-700);
+      background: var(--jade-600);
       box-shadow: 0 0 0 var(--focus-w) var(--bg);
+    }
+
+    /* Une colonne par mois, quel que soit le nombre de mois des données */
+    .da__cols,
+    .da__months {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
     }
 
     .da__cols {
       display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
       align-items: end;
       justify-items: center;
     }
@@ -818,13 +846,12 @@ const sends = data.newsletters.map((s) => ({
       inline-size: min(60%, var(--sp-6));
       block-size: calc(var(--v) * 100%);
       border-radius: var(--sp-1) var(--sp-1) 0 0;
-      background: var(--jade-600);
+      background: var(--slate-700);
     }
 
     .da__months {
       position: relative;
       display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
       font-size: var(--fs-xs);
       color: var(--color-text-2);
       text-align: center;
@@ -970,7 +997,7 @@ const sends = data.newsletters.map((s) => ({
       font-variant-numeric: tabular-nums;
     }
 
-    /* Infolettres : envoi | ouverture | clics, même échelle */
+    /* Infolettres : envoi | ouverture | clics, même échelle (téléphone : les deux barres l'une sous l'autre) */
     .da__nl {
       display: grid;
       gap: var(--sp-2);
@@ -978,18 +1005,37 @@ const sends = data.newsletters.map((s) => ({
 
     .da__nl-row {
       display: grid;
+      grid-template-columns: var(--sp-16) minmax(0, 1fr);
+      gap: var(--sp-1) var(--sp-3);
+      align-items: center;
       padding: var(--sp-1) var(--sp-2);
       margin-inline: calc(-1 * var(--sp-2));
       border-radius: var(--radius-sm);
-      grid-template-columns: var(--sp-16) minmax(0, 1fr) minmax(0, 1fr);
       white-space: nowrap;
-      gap: var(--sp-3);
-      align-items: center;
+
+      & .da__name {
+        grid-row: 1 / span 2;
+      }
+
+      /* Pistes plafonnées : quand le panneau occupe toute la largeur, les clics suivent l'ouverture */
+      @media (min-width: 480px) {
+        grid-template-columns: var(--sp-16) repeat(2, minmax(0, calc(var(--sp-32) * 2)));
+
+        & .da__name {
+          grid-row: 1;
+        }
+      }
     }
 
     .da__nl-head {
+      grid-template-columns: var(--sp-16) auto auto;
+      justify-content: start;
       font-size: var(--fs-xs);
       color: var(--color-text-2);
+
+      @media (min-width: 480px) {
+        grid-template-columns: var(--sp-16) repeat(2, minmax(0, calc(var(--sp-32) * 2)));
+      }
 
       & span {
         display: flex;
@@ -1003,12 +1049,17 @@ const sends = data.newsletters.map((s) => ({
       background: var(--surface-2);
     }
 
+    /* Valeur juste après sa barre (la barre se mesure sur la piste moins la place de la valeur) */
     .da__meter {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
+      display: flex;
       gap: var(--sp-2);
       align-items: center;
       font-variant-numeric: tabular-nums;
+
+      &::before {
+        flex: none;
+        inline-size: calc(var(--w) * (100% - var(--sp-16)));
+      }
     }
 
     .da__meter--2::before {

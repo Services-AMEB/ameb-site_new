@@ -45,10 +45,14 @@ const previous = data.editions.filter((e) => e.key !== cur.key).reverse();
 const editions = [...data.editions].map((e) => e.key);
 const ticks = [200, 400, 600, 800];
 const xTicks = [0, 10, 20, 30, WEEKS];
-const comparisons = previous.map((e) => {
+// Éditions comparées repérées par leur position (0 = la plus récente), jamais par l'année : le CSS ne dépend pas des données
+const comparisons = previous.map((e, i) => {
   const then = e.billed[week] ?? 0;
-  return { key: e.key, then, gap: then > 0 ? gapf.format(billed / then - 1) : '—', end: e.billed[e.billed.length - 1] ?? 0 };
+  return { key: e.key, i: String(i), then, gap: then > 0 ? gapf.format(billed / then - 1) : '—', end: e.billed[e.billed.length - 1] ?? 0 };
 });
+// « 2027, en cours » : deux morceaux insécables, le libellé passe sur deux lignes dans un tracé étroit
+const cut = ui.current.indexOf(', ');
+const [curA, curB] = cut > 0 ? [ui.current.slice(0, cut + 1), ui.current.slice(cut + 2)] : [ui.current, ''];
 
 // Entonnoir : part de chaque étape (barres à l'échelle de la plus grande part)
 const total = data.stages.reduce((a, s) => a + s.n, 0);
@@ -64,12 +68,15 @@ const KPIS = [
 ] as const satisfies readonly { icon: IconName; label: string; value?: string; note?: string; kpi?: string; n?: number; gap?: boolean }[];
 
 const incoming = data.incoming.map((e) => typo(e[lang], lang));
+// Numéros de dossier ou de facture (« E-2041 ») : jamais coupés au trait d'union
+const ids = (v: string) => v.split(/([A-Z]-\d+)/);
 // Vues tableau : chaînes HTML sans attributs de portée, pour alléger l'accueil (cellules stylées avec :global)
+const notYet = `<span aria-hidden="true">—</span><span class="visually-hidden">${ui.notYet}</span>`;
 const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const stageRows = stages.map((s) => `<tr data-stage-row><th scope="row">${esc(s.name)}</th><td>${nf.format(s.n)}</td><td>${s.share}</td></tr>`).join('');
 const weekRows = Array.from(
   { length: WEEKS + 1 },
-  (_, w) => `<tr><th scope="row">${wk(w)}</th>${data.editions.map((e) => `<td>${e.billed[w] === undefined ? '' : nf.format(e.billed[w])}</td>`).join('')}</tr>`,
+  (_, w) => `<tr><th scope="row">${wk(w)}</th>${data.editions.map((e) => `<td>${e.billed[w] === undefined ? notYet : nf.format(e.billed[w])}</td>`).join('')}</tr>`,
 ).join('');
 ---
 
@@ -87,7 +94,7 @@ const weekRows = Array.from(
           {
             comparisons.map((c, i) => (
               <label>
-                <input type="radio" name={`${id}-cmp`} value={c.key} checked={i === 0} data-cmp />
+                <input type="radio" name={`${id}-cmp`} value={c.i} checked={i === 0} data-cmp />
                 {c.key}
               </label>
             ))
@@ -106,7 +113,7 @@ const weekRows = Array.from(
             </span>
             {'gap' in k ? (
               comparisons.map((c) => (
-                <span class="dd__gap" data-ed={c.key}>
+                <span class="dd__gap" data-ed={c.i}>
                   <strong class="dd__kpi-value">{c.gap}</strong>
                   <span class="dd__kpi-note">{ui.kpiGapNote.replace('{e}', c.key)}</span>
                 </span>
@@ -136,16 +143,18 @@ const weekRows = Array.from(
           </div>
           <div class="dd__plot">
             <svg viewBox={`0 0 ${WEEKS} ${YMAX}`} preserveAspectRatio="none" focusable="false">
-              {previous.map((e) => <path class="dd__line" data-ed={e.key} d={path(e.billed)} />)}
+              {previous.map((e, i) => <path class="dd__line" data-ed={String(i)} d={path(e.billed)} />)}
               <path class="dd__line dd__line--cur" d={path(cur.billed)} />
             </svg>
             <span class="dd__today" style={`--x: ${X(week)}`}><span>{ui.today}</span></span>
-            {comparisons.map((c) => <span class="dd__dot dd__dot--cmp" data-ed={c.key} style={`--x: ${X(week)}; --y: ${Y(c.then)}`} />)}
+            {comparisons.map((c) => <span class="dd__dot dd__dot--cmp" data-ed={c.i} style={`--x: ${X(week)}; --y: ${Y(c.then)}`} />)}
             <span class="dd__dot" style={`--x: ${X(week)}; --y: ${Y(billed)}`} />
-            <span class="dd__cur-label" style={`--x: ${X(week)}; --y: ${Y(billed)}`}>{ui.current}</span>
+            <span class="dd__cur-label" style={`--x: ${X(week)}; --y: ${Y(billed)}`}>
+              <span>{curA}</span> <span>{curB}</span>
+            </span>
           </div>
           <div class="dd__ends">
-            {comparisons.map((c) => <span class="dd__end" data-ed={c.key} style={`--y: ${Y(c.end)}`}>{c.key}</span>)}
+            {comparisons.map((c) => <span class="dd__end" data-ed={c.i} style={`--y: ${Y(c.end)}`}>{c.key}</span>)}
           </div>
           <div class="dd__xaxis">
             {xTicks.map((w) => <span style={`--x: ${X(w)}`}>{wk(w)}</span>)}
@@ -188,6 +197,7 @@ const weekRows = Array.from(
         <details class="dd__table">
           <summary>{t(lang, 'dash.table')}</summary>
           <table>
+            <caption>{ui.funnelTitle}</caption>
             <thead>
               <tr>
                 <th scope="col">{ui.colStage}</th>
@@ -202,7 +212,7 @@ const weekRows = Array.from(
 
       <div class="dd__panel dd__live">
         <div class="dd__live-head">
-          <p class="demo-label"><span class="dd__pulse" aria-hidden="true"></span>{t(lang, 'dash.live')}</p>
+          <p class="dd__fig-title dd__live-title"><span class="dd__pulse" aria-hidden="true"></span>{t(lang, 'dash.live')}</p>
           <button type="button" class="btn btn--secondary btn--sm" data-simulate hidden><Icon name="inbox" />{t(lang, 'dash.simulate')}</button>
         </div>
         <ol class="dd__feed" data-feed>
@@ -210,7 +220,7 @@ const weekRows = Array.from(
             data.activity.map((a) => (
               <li>
                 <time>{a.time}</time>
-                <span>{typo(a[lang], lang)}</span>
+                <span>{ids(typo(a[lang], lang)).map((p, i) => (i % 2 ? <span class="dd__id">{p}</span> : p))}</span>
               </li>
             ))
           }
@@ -341,16 +351,10 @@ const weekRows = Array.from(
       color: var(--color-text-2);
     }
 
-    /* Écart : une valeur par édition comparée, une seule visible */
+    /* Écart : une valeur par édition comparée, une seule visible (voir « Édition comparée ») */
     .dd__gap {
       display: none;
       gap: var(--sp-1);
-    }
-
-    .dd:has([data-cmp][value="2026"]:checked) .dd__gap[data-ed="2026"],
-    .dd:has([data-cmp][value="2025"]:checked) .dd__gap[data-ed="2025"],
-    .dd:has([data-cmp][value="2024"]:checked) .dd__gap[data-ed="2024"] {
-      display: grid;
     }
 
     .dd__grid {
@@ -444,11 +448,11 @@ const weekRows = Array.from(
       }
     }
 
+    /* Éditions non comparées : trait fin, couleur pleine (5:1 sur blanc); comparée : 2 px, ardoise foncée */
     .dd__line {
       fill: none;
       stroke: var(--color-idle);
-      stroke-opacity: .35;
-      stroke-width: 2;
+      stroke-width: 1;
       stroke-linejoin: round;
       stroke-linecap: round;
       vector-effect: non-scaling-stroke;
@@ -456,7 +460,7 @@ const weekRows = Array.from(
 
     .dd__line--cur {
       stroke: var(--jade-600);
-      stroke-opacity: 1;
+      stroke-width: 2;
     }
 
     .dd__today {
@@ -492,15 +496,21 @@ const weekRows = Array.from(
       background: var(--slate-700);
     }
 
+    /* Libellé de l'édition en cours : à gauche du point, toujours dans le tracé (deux lignes s'il est étroit) */
     .dd__cur-label {
       position: absolute;
       inset-inline-end: calc(100% - var(--x) * 1% + var(--sp-2));
       inset-block-end: calc(100% - var(--y) * 1% + var(--sp-1));
+      max-inline-size: calc(var(--x) * 1% - var(--sp-2));
       padding-inline: var(--sp-1);
       background: var(--bg);
       color: var(--color-text);
       font-weight: var(--fw-medium);
-      white-space: nowrap;
+      text-align: end;
+
+      & span {
+        white-space: nowrap;
+      }
     }
 
     .dd__ends {
@@ -524,15 +534,28 @@ const weekRows = Array.from(
         inset-inline-start: calc(var(--x) * 1%);
         translate: calc(var(--x) * -1%) 0;
       }
+
+      /* Sous 360 px : une semaine repère sur deux, sinon les libellés se touchent */
+      & span:nth-child(even) {
+        display: none;
+
+        @media (min-width: 360px) {
+          display: block;
+        }
+      }
     }
 
     /* Édition comparée : ligne pleine, point à la même semaine, nom en texte principal */
-    .dd:has([data-cmp][value="2026"]:checked) [data-ed="2026"],
-    .dd:has([data-cmp][value="2025"]:checked) [data-ed="2025"],
-    .dd:has([data-cmp][value="2024"]:checked) [data-ed="2024"] {
+    .dd:has([data-cmp][value="0"]:checked) [data-ed="0"],
+    .dd:has([data-cmp][value="1"]:checked) [data-ed="1"],
+    .dd:has([data-cmp][value="2"]:checked) [data-ed="2"] {
+      &.dd__gap {
+        display: grid;
+      }
+
       &.dd__line {
         stroke: var(--slate-700);
-        stroke-opacity: 1;
+        stroke-width: 2;
       }
 
       &.dd__dot--cmp {
@@ -644,6 +667,13 @@ const weekRows = Array.from(
       justify-content: space-between;
     }
 
+    .dd__live-title {
+      display: flex;
+      gap: var(--sp-2);
+      align-items: center;
+      margin: 0;
+    }
+
     .dd__pulse {
       inline-size: var(--sp-2);
       block-size: var(--sp-2);
@@ -678,6 +708,10 @@ const weekRows = Array.from(
       & li.is-new span {
         font-weight: var(--fw-medium);
       }
+    }
+
+    .dd__id {
+      white-space: nowrap;
     }
 
     .dd__sources {
@@ -731,7 +765,7 @@ const weekRows = Array.from(
 
       /* Changement d'édition comparée : couleurs seulement (compatible Safari) */
       html:not([data-motion="paused"]) .dd__line {
-        transition: stroke-opacity var(--dur-base) var(--ease-out), stroke var(--dur-base) var(--ease-out);
+        transition: stroke var(--dur-base) var(--ease-out);
       }
     }
 

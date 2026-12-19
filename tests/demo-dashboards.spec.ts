@@ -28,12 +28,17 @@ test.describe('tableau de bord', () => {
     await expect(demo.locator('.dd__plot svg path')).toHaveCount(4);
     await expect(demo.locator('.dd__yaxis span')).toHaveText(['200 k$', '400 k$', '600 k$', '800 k$']);
     await expect(demo.locator('.dd__end:visible')).toHaveText(['2026', '2025', '2024']);
-    await expect(demo.locator('.dd__cur-label')).toBeVisible();
+    await expect(demo.locator('.dd__cur-label')).toHaveText('2027, en cours');
     await expect(demo.locator('[data-stage]')).toHaveCount(11);
     const tables = demo.locator('details table');
     await expect(tables).toHaveCount(2);
     await expect(tables.nth(0).locator('tbody tr')).toHaveCount(42);
     await expect(tables.nth(1).locator('tbody tr')).toHaveCount(11);
+    await expect(tables.locator('caption')).toHaveCount(2);
+    // Semaines à venir de l'édition en cours : tiret visible et texte pour les lecteurs d'écran, jamais une cellule vide
+    const future = tables.nth(0).locator('tbody tr').last().locator('td').last();
+    await expect(future).toHaveText('—à venir');
+    await expect(tables.nth(0).locator('td:empty')).toHaveCount(0);
     await demo.getByText('Voir les données en tableau').first().click();
     await expect(tables.nth(0).locator('tbody tr').first()).toBeVisible();
   });
@@ -51,7 +56,8 @@ test.describe('tableau de bord', () => {
     expect((await texts(stageRows.locator('td:nth-of-type(2)'))).map(num)).toEqual(shares);
     // Facturé à ce jour = dernière valeur de l'édition en cours; écart = même semaine de l'édition comparée
     const rows = demo.locator('details table').first().locator('tbody tr');
-    const cur = (await texts(rows.locator('td:nth-of-type(4)'))).filter(Boolean).map(num);
+    // Semaines à venir : « — » (sans chiffre), écartées
+    const cur = (await texts(rows.locator('td:nth-of-type(4)'))).filter((v) => /\d/.test(v)).map(num);
     const billed = cur[cur.length - 1] ?? 0;
     expect(num(await demo.locator('.dd__kpi-value').first().textContent())).toBe(billed);
     const prev = num(await rows.nth(cur.length - 1).locator('td:nth-of-type(3)').textContent());
@@ -66,14 +72,19 @@ test.describe('tableau de bord', () => {
     const demo = page.locator('[data-dashboard]');
     await expect(demo.locator('.dd__gap:visible')).toHaveCount(1);
     await expect(demo.locator('.dd__gap:visible')).toContainText('2026');
-    await expect(demo.locator('.dd__dot--cmp:visible')).toHaveAttribute('data-ed', '2026');
+    // Éditions repérées par leur position (0 = la plus récente), pas par l'année
+    await expect(demo.locator('.dd__dot--cmp:visible')).toHaveAttribute('data-ed', '0');
+    await expect(demo.locator('.dd__end[data-ed="0"]')).toHaveText('2026');
     const gap2026 = await demo.locator('.dd__gap:visible .dd__kpi-value').textContent();
     await demo.locator('.dd__cmp').getByText('2024', { exact: true }).click();
     await expect(demo.locator('.dd__gap:visible')).toContainText('2024');
-    await expect(demo.locator('.dd__dot--cmp:visible')).toHaveAttribute('data-ed', '2024');
+    await expect(demo.locator('.dd__dot--cmp:visible')).toHaveAttribute('data-ed', '2');
+    await expect(demo.locator('.dd__end[data-ed="2"]')).toHaveText('2024');
     expect(num(await demo.locator('.dd__gap:visible .dd__kpi-value').textContent())).toBeGreaterThan(num(gap2026));
-    await expect(demo.locator('.dd__line[data-ed="2024"]')).toHaveCSS('stroke-opacity', '1');
-    await expect(demo.locator('.dd__line[data-ed="2026"]')).not.toHaveCSS('stroke-opacity', '1');
+    // Édition comparée : 2 px; les autres : trait fin de couleur pleine (lisible, jamais estompé)
+    await expect(demo.locator('.dd__line[data-ed="2"]')).toHaveCSS('stroke-width', '2px');
+    await expect(demo.locator('.dd__line[data-ed="0"]')).toHaveCSS('stroke-width', '1px');
+    await expect(demo.locator('.dd__line[data-ed="0"]')).toHaveCSS('stroke-opacity', '1');
     await expect(demo.locator('[data-simulate]')).toBeHidden();
     await context.close();
   });
@@ -102,6 +113,7 @@ test.describe('publicité et ventes', () => {
     await page.goto(ATTR_FR);
     const demo = page.locator('[data-attribution]');
     await expect(demo.locator('svg text')).toHaveCount(0);
+    await demo.locator('.da__controls').getByText('Campagnes', { exact: true }).click();
     await expect(demo.locator('[data-chart]')).toHaveCount(4);
     for (const chart of ['trend', 'newsletters', 'campaigns', 'cpc']) await expect(demo.locator(`[data-chart="${chart}"]`)).toBeVisible();
     await expect(demo.locator('.da__months span')).toHaveCount(6);
@@ -114,14 +126,17 @@ test.describe('publicité et ventes', () => {
     const { context, page } = await noJs(browser);
     await page.goto(ATTR_FR);
     const demo = page.locator('[data-attribution]');
+    const controls = demo.locator('.da__controls');
     for (const period of ['Mois', 'Trimestre']) {
-      await demo.locator('.da__controls').getByText(period, { exact: true }).click();
+      await controls.getByText(period, { exact: true }).click();
+      await controls.getByText('Vue d’ensemble', { exact: true }).click();
       const kpis = (await texts(demo.locator('.da__kpi-value:visible'))).map(num);
       const rows = demo.locator('.da__table tbody tr:visible');
       const spend = (await texts(rows.locator('td:nth-of-type(1)'))).map((s) => num(s) || 0);
       const sales = (await texts(rows.locator('td:nth-of-type(2)'))).map(num);
       expect(kpis[0], period).toBe(sum(sales));
       expect(kpis[1], period).toBe(sum(spend));
+      await controls.getByText('Campagnes', { exact: true }).click();
       // Dépense de la période (graphique par mois) = dépenses publicitaires
       const trendSpend = num(await demo.locator('[data-chart="trend"] .da__mini-head').first().locator('.da__v:visible').textContent());
       expect(trendSpend, period).toBe(kpis[1]);
@@ -138,49 +153,90 @@ test.describe('publicité et ventes', () => {
     await context.close();
   });
 
-  test('période et filtre des médias pilotent aussi les graphiques, sans JS', async ({ browser }) => {
+  test('vue, période et filtre des médias pilotent aussi les graphiques, sans JS', async ({ browser }) => {
     const { context, page } = await noJs(browser);
     await page.goto(ATTR_FR);
     const demo = page.locator('[data-attribution]');
+    // Une vue à la fois : vue d'ensemble par défaut, graphiques dans « Campagnes »
+    await expect(demo.locator('.da__overview')).toBeVisible();
+    await expect(demo.locator('.da__charts')).toBeHidden();
+    await demo.getByText('Campagnes', { exact: true }).click();
+    await expect(demo.locator('.da__charts')).toBeVisible();
+    await expect(demo.locator('.da__overview')).toBeHidden();
     await expect(demo.locator('[data-band="30"]')).toBeVisible();
     await expect(demo.locator('[data-band="90"]')).toBeHidden();
     await demo.getByText('Trimestre', { exact: true }).click();
     await expect(demo.locator('[data-band="90"]')).toBeVisible();
     await expect(demo.locator('[data-band="30"]')).toBeHidden();
+    const width = (sel: string) => demo.locator(sel).evaluate((e) => Math.round(e.getBoundingClientRect().width));
+    const full = await width('.da__charts');
     await demo.getByText('Payants', { exact: true }).click();
     await expect(demo.locator('[data-chart="newsletters"]')).toBeHidden();
     await expect(demo.locator('[data-chart="trend"]')).toBeVisible();
+    // Trois panneaux sur deux colonnes : la tendance prend toute la largeur (aucune demi-rangée vide)
+    expect(await width('[data-chart="trend"]')).toBe(full);
+    expect(await width('[data-chart="cpc"]')).toBeLessThan(full);
     await demo.getByText('Organiques', { exact: true }).click();
     await expect(demo.locator('[data-chart="newsletters"]')).toBeVisible();
+    expect(await width('[data-chart="newsletters"]')).toBe(full);
     for (const chart of ['trend', 'campaigns', 'cpc']) await expect(demo.locator(`[data-chart="${chart}"]`)).toBeHidden();
+    // Infolettres seules : chaque valeur suit sa barre, les clics suivent l'ouverture (pistes plafonnées)
+    const meters = demo.locator('[data-chart="newsletters"] li .da__meter');
+    const gaps = await meters.evaluateAll((els) =>
+      els.map((e) => {
+        const bar = e.getBoundingClientRect().left + parseFloat(getComputedStyle(e, '::before').width);
+        const range = document.createRange();
+        range.selectNodeContents(e.lastChild as Node);
+        return range.getBoundingClientRect().left - bar;
+      }),
+    );
+    for (const g of gaps) expect(g).toBeLessThan(24);
+    const [open, click] = await meters.evaluateAll((els) => els.slice(0, 2).map((e) => e.getBoundingClientRect().left));
+    expect((click ?? 0) - (open ?? 0)).toBeLessThan(full / 2);
     await context.close();
   });
 });
 
-async function overlaps(page: Page, selector: string) {
-  return page.locator(selector).evaluateAll((els) => {
-    const boxes = els.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => e.getBoundingClientRect());
+/** Paires de libellés qui se touchent (à `pad` px près : deux libellés collés se lisent comme un seul). */
+async function overlaps(page: Page, selector: string, pad = 2) {
+  return page.locator(selector).evaluateAll((els, p) => {
+    const boxes = els.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => ({ el: e.textContent?.trim(), r: e.getBoundingClientRect() }));
     const hits: string[] = [];
-    boxes.forEach((a, i) =>
-      boxes.slice(i + 1).forEach((b, j) => {
-        if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) hits.push(`${i}×${i + j + 1}`);
+    boxes.forEach(({ el: x, r: a }, i) =>
+      boxes.slice(i + 1).forEach(({ el: y, r: b }) => {
+        if (a.left < b.right + p && b.left < a.right + p && a.top < b.bottom + p && b.top < a.bottom + p) hits.push(`${x} × ${y}`);
       }),
     );
     return hits;
-  });
+  }, pad);
 }
 
-for (const width of [390, 1280]) {
+for (const width of [360, 390, 1280]) {
   test(`${width} px : aucun débordement, libellés du facturé cumulé sans chevauchement`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     for (const path of [DASH_FR, ATTR_FR, DASH_EN]) {
       await page.goto(path);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBeLessThanOrEqual(0);
     }
-    await page.goto(DASH_FR);
-    expect(await overlaps(page, '[data-dashboard] :is(.dd__end, .dd__cur-label, .dd__today span)')).toEqual([]);
-    expect(await overlaps(page, '[data-dashboard] .dd__yaxis span')).toEqual([]);
-    expect(await overlaps(page, '[data-dashboard] .dd__xaxis span')).toEqual([]);
+    // Panneaux de la démo publicité : aucun défilement latéral, dans les deux vues
+    await page.goto(ATTR_FR);
+    for (const view of ['Vue d’ensemble', 'Campagnes']) {
+      await page.locator('[data-attribution] .da__controls').getByText(view, { exact: true }).click();
+      const scroll = await page.locator('[data-attribution] .da__panel:visible').evaluateAll((els) => els.map((e) => e.scrollWidth - e.clientWidth));
+      expect(Math.max(...scroll), view).toBeLessThanOrEqual(0);
+    }
+    for (const path of [DASH_FR, DASH_EN]) {
+      await page.goto(path);
+      // Le libellé de l'édition en cours reste dans le tracé : jamais sur l'axe des montants
+      expect(await overlaps(page, '[data-dashboard] :is(.dd__end, .dd__cur-label, .dd__today span, .dd__yaxis span)'), path).toEqual([]);
+      expect(await overlaps(page, '[data-dashboard] .dd__xaxis span'), path).toEqual([]);
+      const inside = await page.locator('[data-dashboard]').evaluate((d) => {
+        const plot = d.querySelector('.dd__plot')!.getBoundingClientRect();
+        const label = d.querySelector('.dd__cur-label')!.getBoundingClientRect();
+        return label.left >= plot.left && label.right <= plot.right;
+      });
+      expect(inside, path).toBe(true);
+    }
     // Accueil : les deux démos dans leurs onglets
     await page.goto('/');
     for (const tab of ['Publicité et ventes', 'Tableau de bord']) {
@@ -203,6 +259,8 @@ test('axe : aucune violation grave dans les deux démos, dans leurs états modif
   expect(await scan('[data-dashboard]')).toEqual([]);
   await page.goto(ATTR_FR);
   await page.locator('[data-attribution]').getByText('Trimestre', { exact: true }).click();
+  expect(await scan('[data-attribution]')).toEqual([]);
+  await page.locator('[data-attribution]').getByText('Campagnes', { exact: true }).click();
   await page.locator('[data-attribution] details summary').click();
   expect(await scan('[data-attribution]')).toEqual([]);
 });

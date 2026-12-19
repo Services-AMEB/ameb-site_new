@@ -96,6 +96,9 @@
   "ui": {
     "fr": {
       "title": "Publicité et ventes",
+      "view": "Vue",
+      "vSum": "Vue d’ensemble",
+      "vCharts": "Campagnes",
       "period": "Période",
       "p30": "Mois",
       "p90": "Trimestre",
@@ -135,6 +138,9 @@
     },
     "en": {
       "title": "Advertising and sales",
+      "view": "View",
+      "vSum": "Overview",
+      "vCharts": "Campaigns",
       "period": "Period",
       "p30": "Month",
       "p90": "Quarter",

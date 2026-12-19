@@ -23,7 +23,8 @@
       "colStage": "Étape",
       "colFiles": "Dossiers",
       "colShare": "Part",
-      "announce": "Nouvelle demande ajoutée : {n} demandes à qualifier."
+      "announce": "Nouvelle demande ajoutée : {n} demandes à qualifier.",
+      "notYet": "à venir"
     },
     "en": {
       "title": "Sales and billing, 2027 edition",
@@ -48,7 +49,8 @@
       "colStage": "Stage",
       "colFiles": "Files",
       "colShare": "Share",
-      "announce": "New request added: {n} requests to qualify."
+      "announce": "New request added: {n} requests to qualify.",
+      "notYet": "not yet"
     }
   },
   "weeks": 41,
