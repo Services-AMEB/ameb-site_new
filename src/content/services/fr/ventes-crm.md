@@ -4,7 +4,7 @@ description: "Réunissez vos contacts, vos occasions et vos devis dans un CRM re
 order: 1
 icon: "users"
 family: "ventes-marketing"
-demo: "dashboard"
+demo: "pipeline"
 name: "Ventes et CRM"
 summary: "Vos contacts, vos occasions et vos devis au même endroit, avec des relances planifiées plutôt qu’oubliées."
 h1: "Un seul endroit pour vos contacts, vos occasions et vos devis"

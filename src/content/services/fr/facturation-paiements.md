@@ -4,7 +4,7 @@ description: "Factures préparées à partir du travail réalisé, paiements en 
 order: 2
 icon: "receipt"
 family: "finances-donnees"
-demo: "dashboard"
+demo: "pipeline"
 name: "Facturation et paiements"
 summary: "Des factures préparées à partir du travail livré, des paiements en ligne et des relances qui partent sans que vous y pensiez."
 h1: "Facturez plus vite, relancez sans y penser"

@@ -1,0 +1,144 @@
+{
+  "channels": [
+    {
+      "key": "search-paid",
+      "type": "paid",
+      "fr": "Recherche payante",
+      "en": "Paid search"
+    },
+    {
+      "key": "social-paid",
+      "type": "paid",
+      "fr": "Réseaux sociaux payants",
+      "en": "Paid social"
+    },
+    {
+      "key": "video-paid",
+      "type": "paid",
+      "fr": "Vidéo payante",
+      "en": "Paid video"
+    },
+    {
+      "key": "search-organic",
+      "type": "organic",
+      "fr": "Recherche organique",
+      "en": "Organic search"
+    },
+    {
+      "key": "social-organic",
+      "type": "organic",
+      "fr": "Réseaux sociaux organiques",
+      "en": "Organic social"
+    },
+    {
+      "key": "newsletter",
+      "type": "organic",
+      "fr": "Infolettre",
+      "en": "Newsletter"
+    }
+  ],
+  "periods": {
+    "30": {
+      "spend": {
+        "search-paid": 4200,
+        "social-paid": 3100,
+        "video-paid": 1800
+      },
+      "sales": {
+        "search-paid": 56,
+        "social-paid": 31,
+        "video-paid": 12,
+        "search-organic": 64,
+        "social-organic": 27,
+        "newsletter": 22
+      },
+      "forecast": {
+        "fr": [
+          "Plus de la moitié des ventes du mois viennent de l’organique : le payant sert surtout à les compléter.",
+          "La vidéo payante coûte deux fois plus cher par achat que la recherche payante : budget à réduire.",
+          "Fenêtre favorable au payant : du jeudi au samedi, en soirée, auprès des 25 à 44 ans de la région de Montréal."
+        ],
+        "en": [
+          "More than half of this month’s sales come from organic media: paid media mostly tops them up.",
+          "Paid video costs twice as much per purchase as paid search: a budget to cut.",
+          "Best window for paid media: Thursday to Saturday, in the evening, for 25 to 44 year olds in the Montréal area."
+        ]
+      }
+    },
+    "90": {
+      "spend": {
+        "search-paid": 12600,
+        "social-paid": 9000,
+        "video-paid": 5400
+      },
+      "sales": {
+        "search-paid": 171,
+        "social-paid": 84,
+        "video-paid": 24,
+        "search-organic": 185,
+        "social-organic": 88,
+        "newsletter": 71
+      },
+      "forecast": {
+        "fr": [
+          "L’organique porte plus de la moitié des ventes du trimestre.",
+          "La recherche payante garde le meilleur coût par achat : c’est là que le budget rapporte le plus.",
+          "La vidéo payante coûte trois fois plus cher par achat que la recherche : à réserver aux lancements."
+        ],
+        "en": [
+          "Organic media carry more than half of the quarter’s sales.",
+          "Paid search keeps the best cost per purchase: that is where the budget pays off most.",
+          "Paid video costs three times more per purchase than search: keep it for launches."
+        ]
+      }
+    }
+  },
+  "ui": {
+    "fr": {
+      "title": "Publicité et ventes",
+      "period": "Période",
+      "p30": "30 jours",
+      "p90": "Trimestre",
+      "filter": "Médias affichés",
+      "all": "Tous",
+      "paid": "Payants",
+      "organic": "Organiques",
+      "kpiSales": "Ventes",
+      "kpiSpend": "Dépenses publicitaires",
+      "kpiCpa": "Coût par achat global",
+      "kpiOrganic": "Ventes venues de l’organique",
+      "caption": "Ventes et coût par achat, par média",
+      "colMedia": "Média",
+      "colSpend": "Dépenses",
+      "colSales": "Ventes",
+      "colCpa": "Coût par achat",
+      "typePaid": "Payant",
+      "typeOrganic": "Organique",
+      "na": "sans objet",
+      "forecast": "Prévision"
+    },
+    "en": {
+      "title": "Advertising and sales",
+      "period": "Period",
+      "p30": "30 days",
+      "p90": "Quarter",
+      "filter": "Media shown",
+      "all": "All",
+      "paid": "Paid",
+      "organic": "Organic",
+      "kpiSales": "Sales",
+      "kpiSpend": "Ad spend",
+      "kpiCpa": "Overall cost per purchase",
+      "kpiOrganic": "Sales from organic media",
+      "caption": "Sales and cost per purchase, by medium",
+      "colMedia": "Medium",
+      "colSpend": "Spend",
+      "colSales": "Sales",
+      "colCpa": "Cost per purchase",
+      "typePaid": "Paid",
+      "typeOrganic": "Organic",
+      "na": "not applicable",
+      "forecast": "Forecast"
+    }
+  }
+}

@@ -38,7 +38,7 @@ segments:
         - "On relie vos systèmes existants à une source de données unique, avec des accès encadrés."
         - "On automatise par étapes, on documente et on forme vos équipes pour que l’adoption suive."
 situations:
-  h2: "Situations types"
-  lead: "Trois exemples de ce qu’on met en place, de la situation de départ au résultat visé."
-  note: "Exemples illustratifs : ils décrivent des situations courantes, pas des mandats de clients."
+  h2: "Des systèmes qu’on a déjà mis en place"
+  lead: "Deux exemples de bout en bout, tirés de nos mandats."
+  note: "Nos mandats sont confidentiels : on décrit ce qui a été construit, sans nommer de client ni donner de chiffre."
 ---

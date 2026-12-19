@@ -9,3 +9,4 @@
 - Rien d'inachevé à l'écran : une information manquante se retire au lieu d'afficher `[À CONFIRMER]`; `verify:dist` échoue si une page publique en affiche un. Le registre `docs/a-confirmer.md` garde la trace de ce qui reste à fournir.
 - Mise en page : moins de cartes bordées (liste `.points` à filet fin), trois colonnes au plus, une démo sur chaque page de service. Accueil : une démo au lieu de trois, puis toutes en onglets (tâche 039), une seule visible à la fois.
 - Non retenu : garder les pages de secteur en les vidant (contenu mince, pénalisant); afficher les cas avec des résultats « à confirmer » (effet amateur, risque juridique sans approbation écrite).
+- Tâche 041 : les situations types fictives de la page Enjeux sont remplacées par deux systèmes réellement livrés (de l'appel d'offres au paiement; publicité et ventes), décrits sans nom de client ni chiffre, à la demande du propriétaire. Deux démos simulées en sont tirées.

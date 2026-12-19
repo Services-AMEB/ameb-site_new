@@ -4,7 +4,7 @@ import { defineConfig } from 'eslint/config';
 import astro from 'eslint-plugin-astro';
 
 export default defineConfig(
-  { ignores: ['dist/', '.astro/', 'node_modules/', 'test-results/', 'playwright-report/', '.lighthouseci/'] },
+  { ignores: ['dist/', '.astro/', 'node_modules/', 'test-results/', 'playwright-report/', '.lighthouseci/', '.wrangler/'] },
   ...tseslint.configs.recommended,
   ...astro.configs.recommended,
   {

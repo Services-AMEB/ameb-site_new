@@ -38,7 +38,7 @@ segments:
         - "We connect your existing systems to a single source of data, with controlled access."
         - "We automate in stages, document and train your teams so adoption follows."
 situations:
-  h2: "Typical situations"
-  lead: "Three examples of what we put in place, from the starting point to the intended outcome."
-  note: "Illustrative examples: they describe common situations, not client engagements."
+  h2: "Systems we have already built"
+  lead: "Two end-to-end examples from our engagements."
+  note: "Our engagements are confidential: we describe what was built, without naming clients or giving figures."
 ---

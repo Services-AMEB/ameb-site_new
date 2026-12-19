@@ -11,6 +11,8 @@ import Icon from './Icon.astro';
 import DemoTriage from './DemoTriage.astro';
 import DemoJourney from './DemoJourney.astro';
 import DemoDashboard from './DemoDashboard.astro';
+import DemoPipeline from './DemoPipeline.astro';
+import DemoAttribution from './DemoAttribution.astro';
 import type { IconName } from './icons/lucide';
 import type { Lang } from '../i18n/routes';
 import { t } from '../i18n/ui';
@@ -24,7 +26,9 @@ const { lang } = Astro.props;
 
 const DEMOS: Record<DemoKey, { Demo: typeof DemoTriage; icon: IconName }> = {
   triage: { Demo: DemoTriage, icon: 'bot' },
+  pipeline: { Demo: DemoPipeline, icon: 'workflow' },
   journey: { Demo: DemoJourney, icon: 'route' },
+  attribution: { Demo: DemoAttribution, icon: 'megaphone' },
   dashboard: { Demo: DemoDashboard, icon: 'chart-column' },
 };
 

@@ -40,6 +40,6 @@ help:
   link: "Découvrir notre approche"
 demo:
   h2: "Voyez-le en action"
-  lead: "Trois simulations à essayer : choisissez un onglet pour voir l’IA trier vos demandes, un parcours marketing rouler seul ou un tableau de bord se mettre à jour."
+  lead: "Cinq simulations à essayer, inspirées des systèmes qu’on met en place : l’IA qui trie vos demandes, un dossier qui va de l’appel d’offres au paiement, un parcours marketing, vos publicités reliées à vos ventes et un tableau de bord. Choisissez un onglet."
   link: "Voir tous les services"
 ---

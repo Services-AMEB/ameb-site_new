@@ -4,6 +4,8 @@ import FAQ from '../components/FAQ.astro';
 import DemoTriage from '../components/DemoTriage.astro';
 import DemoJourney from '../components/DemoJourney.astro';
 import DemoDashboard from '../components/DemoDashboard.astro';
+import DemoPipeline from '../components/DemoPipeline.astro';
+import DemoAttribution from '../components/DemoAttribution.astro';
 import Icon from '../components/Icon.astro';
 import { absolute, faqLd } from '../lib/seo';
 import { ROUTES, type Lang, type RouteKey } from '../i18n/routes';
@@ -85,6 +87,8 @@ const serviceLd = {
       {demo === 'triage' && <DemoTriage lang={lang} />}
       {demo === 'journey' && <DemoJourney lang={lang} />}
       {demo === 'dashboard' && <DemoDashboard lang={lang} />}
+      {demo === 'pipeline' && <DemoPipeline lang={lang} />}
+      {demo === 'attribution' && <DemoAttribution lang={lang} />}
     </div>
   </section>
 

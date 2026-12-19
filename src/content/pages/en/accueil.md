@@ -40,6 +40,6 @@ help:
   link: "Discover our approach"
 demo:
   h2: "See it in action"
-  lead: "Three simulations to try: pick a tab to watch AI sort your requests, a marketing journey run on its own or a dashboard update itself."
+  lead: "Five simulations to try, based on the systems we build: AI that sorts your requests, a file that goes from tender to payment, a marketing journey, your ads connected to your sales and a dashboard. Pick a tab."
   link: "See all services"
 ---

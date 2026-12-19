@@ -32,7 +32,7 @@ Tout `[À CONFIRMER]` affiché sur le site est inscrit ici, avec la page concern
 | 21 | Date du dernier test manuel clavier et lecteur d'écran; délai de réponse à un signalement | /accessibilite/ (date retirée, « dans les meilleurs délais », courriel info@ameb.ca) | Houssam | Phase 5 | Ouvert |
 | 22 | Volumes de recherche des mots-clés (titres et descriptions SEO à ajuster) | Toutes les pages | Houssam | Phase 0 | Ouvert |
 | 23 | Compte Cloudflare : création des Workers `ameb-site-dev` et `ameb-site`, sous-domaine workers.dev, secrets par environnement (README, « Déployer ») | Configuration | Houssam | Avant le premier déploiement dev | Ouvert |
-| 24 | Textes de la page Enjeux et des trois situations types (exemples illustratifs, sans client) | /enjeux/ | Houssam | Phase 1 | À valider |
+| 24 | Textes de la page Enjeux et des deux systèmes livrés décrits sans client ni chiffre (tâche 041, d'après la description du propriétaire du 2026-12-19) | /enjeux/ | Houssam | Phase 1 | À valider |
 | 25 | Mention « Zoho, notre plateforme de prédilection » (ADR-016) : à revoir si un statut de partenaire est obtenu | Accueil, /approche/, /enjeux/, /services/ventes-crm/ | Houssam | Phase 1 | À valider |
 | 26 | Années d'expérience et certifications : non affichées (aucune certification à ce jour; le mot « certifié » reste interdit, `docs/interdits.txt`) | — | Houssam | — | Fermé (décision du propriétaire, 2026-12-19) |
 
