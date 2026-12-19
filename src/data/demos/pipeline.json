@@ -218,11 +218,11 @@
       "out": [["task", { "fr": "Appeler l’approvisionnement", "en": "Call procurement" }], ["outcome", { "fr": "Devis révisé, version 2", "en": "Revised quote, version 2" }]]
     },
     { "n": "attente", "d": 4, "add": 3, "if": "a", "out": [["elapsed", { "fr": "3 jours", "en": "3 days" }]] },
-    { "n": "c1", "d": 4, "br": "yes", "out": [["quoteStatus", { "fr": "Accepté", "en": "Accepted" }]] },
-    { "n": "contrat", "d": 4, "stage": 4, "out": [["contract", "C-0587"], ["stage", 4]] },
+    { "n": "c1", "d": 4, "br": "yes", "stage": 4, "out": [["quoteStatus", { "fr": "Accepté", "en": "Accepted" }], ["stage", 4]] },
+    { "n": "contrat", "d": 4, "stage": 5, "out": [["contract", "C-0587"], ["stage", 5]] },
     {
-      "n": "signature", "d": 6, "stage": 5,
-      "out": [["status", { "fr": "Signé par les deux parties", "en": "Signed by both parties" }], ["stage", 5]]
+      "n": "signature", "d": 6, "stage": 6,
+      "out": [["status", { "fr": "Signé par les deux parties", "en": "Signed by both parties" }], ["stage", 6]]
     },
     {
       "n": "facture", "d": 6, "stage": 7,

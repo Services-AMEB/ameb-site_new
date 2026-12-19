@@ -1,5 +1,5 @@
 /**
- * Modèle des démos « flux » (WorkflowCanvas, façon n8n / Zoho Flow) : calculé à la compilation.
+ * Modèle des démos « flux » (WorkflowCanvas, façon outil d'automatisation, n8n par exemple) : calculé à la compilation.
  *
  * Entrée : nœuds placés sur une grille (colonne, rangée), liaisons et déroulé de l'exécution
  * (`run`, dans l'ordre, avec ses variantes). Sortie : textes localisés et typographiés, tracés SVG
@@ -9,7 +9,11 @@
  * Scénarios : des drapeaux binaires (« a », « b ») portés par des cases cochées du composant;
  * une étape `if: "a"` ne s'exécute que si le drapeau « a » est coché (« !a » : s'il ne l'est pas).
  * Variantes de texte (déclencheurs du parcours marketing) : un tableau de traductions, indexé
- * comme les boutons radio `data-vi` du composant.
+ * comme les boutons radio `data-vi` du composant; les variantes identiques sont regroupées
+ * (`data-v="0 2"`, lu avec `~=`) pour alléger le HTML.
+ *
+ * Géométrie en unités de grille (sans unité) : le composant les multiplie par `--wf-u`
+ * (1 px à la taille de police par défaut, proportionnel à la police choisie par la personne).
  */
 import type { IconName } from '../components/icons/lucide';
 import type { Lang } from '../i18n/routes';
@@ -61,28 +65,31 @@ export interface RawFlow {
   run: RawStep[];
 }
 
-/** Morceau de texte affiché; `v` : variante (déclencheur), `if` : condition de scénario. */
-export type Seg = { text: string; v?: number; if?: string };
+/** Morceau de texte affiché; `v` : variantes (déclencheurs, « 0 2 »), `if` : condition de scénario. */
+export type Seg = { text: string; v?: string; if?: string };
 export type Pair = [Seg[], Seg[]];
 export interface FlowNode {
   id: string;
   kind: Kind;
-  icons: { name: IconName; v?: number }[];
+  icons: { name: IconName; v?: string }[];
   app: Seg[];
   title: Seg[];
   params: Pair[];
   on?: string;
-  x: number;
-  y: number;
+  /** Colonne et rangée de la grille (la position vient du CSS : marge + indice × pas). */
+  c: number;
+  r: number;
   w: number;
   ind: boolean;
+  /** Liaison d'arrivée droite, depuis la colonne précédente, tracée en CSS par le nœud (pas de SVG). */
+  inS: boolean;
   /** Arrivée par une branche de condition : étiquette et position (relative au nœud). */
   br?: { kind: Branch; x: number; y: number };
   /** Liaison de retour (boucle) : titre du nœud visé. */
   loop?: Seg[];
 }
+/** Liaison tracée en SVG (courbe, branche « Non », boucle, retour à la ligne). */
 export interface FlowEdge {
-  id: string;
   d: string;
   on?: string;
 }
@@ -100,24 +107,30 @@ export interface Flow {
   nodes: FlowNode[];
   edges: FlowEdge[];
   steps: FlowStep[];
+  /** Pour chaque étape du CRM (`stages`) : scénarios où elle est atteinte (`data-on`). */
+  stageOn: (string | undefined)[];
   width: number;
   height: number;
-  /** Hauteur d'une carte (px) : les ports sont à mi-hauteur. */
-  cardH: number;
 }
 
-/** Géométrie (px) : marge, pas de colonne et de rangée, carte, voie des boucles. */
+/** Géométrie (unités de grille) : marge, pas de colonne et de rangée, carte, voie des boucles. */
 export const GRID = { pad: 24, col: 156, row: 100, w: 124, h: 76, lane: 14 } as const;
 
 type Combo = Record<string, boolean>;
 
 const isL = (x: unknown): x is L => typeof x === 'object' && x !== null && 'fr' in x;
 
+/** Variantes identiques regroupées, dans l'ordre : [valeur, « 0 2 »]; une seule valeur : pas de variante. */
+function group<T>(xs: T[]): [T, string | undefined][] {
+  const m = new Map<T, number[]>();
+  xs.forEach((x, i) => m.set(x, [...(m.get(x) ?? []), i]));
+  return m.size < 2 ? xs.slice(0, 1).map((x) => [x, undefined]) : [...m].map(([x, is]) => [x, is.join(' ')]);
+}
+
 export function segs(raw: RawText, lang: Lang): Seg[] {
   if (typeof raw === 'string') return [{ text: typo(raw, lang) }];
   if (isL(raw)) return [{ text: typo(raw[lang], lang) }];
-  const texts = raw.map((r) => typo(r[lang], lang));
-  return texts.every((x) => x === texts[0]) ? [{ text: texts[0] ?? '' }] : texts.map((text, v) => ({ text, v }));
+  return group(raw.map((r) => typo(r[lang], lang))).map(([text, v]) => ({ text, v }));
 }
 
 const passes = (cond: string | undefined, c: Combo) =>
@@ -156,17 +169,18 @@ export function buildFlow(raw: RawFlow, lang: Lang, dayTpl: string): Flow {
   let combos: Combo[] = [{}];
   for (const f of flags) combos = combos.flatMap((c) => [{ ...c, [f]: false }, { ...c, [f]: true }]);
 
-  const edgeIds = raw.edges.map((_, i) => String(i));
   const nodeUse = new Map<string, Combo[]>();
-  const edgeUse = new Map<string, Combo[]>();
-  const stepEdges = raw.run.map(() => new Set<string>());
+  const edgeUse = new Map<number, Combo[]>();
+  const stepEdges = raw.run.map(() => new Set<number>());
   const stepDays = raw.run.map(() => new Map<number, Combo[]>());
+  const stageUse = new Map<number, Combo[]>();
 
   for (const c of combos) {
     const plan = raw.run.map((s, i) => ({ s, i })).filter(({ s }) => passes(s.if, c));
     let shift = 0;
     plan.forEach(({ s, i }, k) => {
       if (!nodeUse.get(s.n)?.includes(c)) nodeUse.set(s.n, [...(nodeUse.get(s.n) ?? []), c]);
+      if (s.stage !== undefined && !stageUse.get(s.stage)?.includes(c)) stageUse.set(s.stage, [...(stageUse.get(s.stage) ?? []), c]);
       shift += s.add ?? 0;
       if (s.d !== undefined) {
         const day = s.d + shift;
@@ -176,9 +190,8 @@ export function buildFlow(raw: RawFlow, lang: Lang, dayTpl: string): Flow {
       if (!prev) return;
       const ei = raw.edges.findIndex(([from, to]) => from === prev.s.n && to === s.n);
       if (ei < 0) throw new Error(`flow-model : aucune liaison ${prev.s.n} → ${s.n}`);
-      const id = edgeIds[ei]!;
-      stepEdges[i]!.add(id);
-      if (!edgeUse.get(id)?.includes(c)) edgeUse.set(id, [...(edgeUse.get(id) ?? []), c]);
+      stepEdges[i]!.add(ei);
+      if (!edgeUse.get(ei)?.includes(c)) edgeUse.set(ei, [...(edgeUse.get(ei) ?? []), c]);
     });
   }
 
@@ -189,7 +202,7 @@ export function buildFlow(raw: RawFlow, lang: Lang, dayTpl: string): Flow {
 
   // Géométrie
   const box = new Map(
-    raw.nodes.map((n) => [n.id, { x: GRID.pad + n.at[0] * GRID.col, y: GRID.pad + n.at[1] * GRID.row, w: GRID.w * (n.w ?? 1) }]),
+    raw.nodes.map((n) => [n.id, { x: GRID.pad + n.at[0] * GRID.col, y: GRID.pad + n.at[1] * GRID.row, w: Math.round(GRID.w * (n.w ?? 1)) }]),
   );
   const B = (id: string) => {
     const b = box.get(id);
@@ -207,9 +220,19 @@ export function buildFlow(raw: RawFlow, lang: Lang, dayTpl: string): Flow {
     height = Math.max(height, b.y + h + GRID.pad);
   }
 
-  const edges: FlowEdge[] = raw.edges.map(([from, to, kind], i) => {
+  /** Mêmes scénarios (combinaisons identiques). */
+  const same = (x: Combo[] = [], y: Combo[] = []) => x.length === y.length && x.every((c) => y.includes(c));
+  /** Nœuds dont la liaison d'arrivée droite est tracée en CSS (allège le SVG et le HTML). */
+  const inS = new Set<string>();
+  /** Indice dans le SVG de chaque liaison tracée en SVG (indice de `raw.edges` → indice du chemin). */
+  const svgIndex = new Map<number, number>();
+
+  const edges: FlowEdge[] = [];
+  raw.edges.forEach(([from, to, kind], i) => {
     const a = B(from);
     const b = B(to);
+    const used = edgeUse.get(i);
+    if (!used) throw new Error(`flow-model : liaison ${from} → ${to} jamais parcourue`);
     const x2 = b.x;
     const y2 = b.y + h / 2;
     let x1 = a.x + a.w;
@@ -232,14 +255,18 @@ export function buildFlow(raw: RawFlow, lang: Lang, dayTpl: string): Flow {
       height = Math.max(height, ly + lane);
       if (kind === 'loop') loops.set(from, to);
     } else {
+      if (kind === 'yes') chips.set(to, { kind, x: r((x1 + x2) / 2 - b.x), y: r(y1 - 4 - b.y) });
+      // Droite vers la colonne suivante, parcourue exactement quand le nœud d'arrivée s'exécute : tracée en CSS.
+      if (y1 === y2 && x2 - x1 === GRID.col - GRID.w && !inS.has(to) && same(used, nodeUse.get(to))) {
+        inS.add(to);
+        return;
+      }
       const k = Math.max((x2 - x1) / 2, 28);
       d = y1 === y2 ? `M${x1} ${y1}H${x2}` : `M${x1} ${y1}C${r(x1 + k)} ${y1} ${r(x2 - k)} ${y2} ${x2} ${y2}`;
-      if (kind === 'yes') chips.set(to, { kind, x: r((x1 + x2) / 2 - b.x), y: r(y1 - 4 - b.y) });
     }
-    // Pointe de flèche : dessinée par le nœud d'arrivée (CSS), commune à toutes ses liaisons entrantes.
-    const used = edgeUse.get(edgeIds[i]!);
-    if (!used) throw new Error(`flow-model : liaison ${from} → ${to} jamais parcourue`);
-    return { id: edgeIds[i]!, d, on: conj(used, combos, flags, `la liaison ${from} → ${to}`) };
+    // Port d'entrée : pastille neutre dessinée par le nœud d'arrivée (CSS), commune à toutes ses liaisons entrantes.
+    svgIndex.set(i, edges.length);
+    edges.push({ d, on: conj(used, combos, flags, `la liaison ${from} → ${to}`) });
   });
 
   const titleOf = new Map(raw.nodes.map((n) => [n.id, segs(n.title, lang)]));
@@ -252,15 +279,16 @@ export function buildFlow(raw: RawFlow, lang: Lang, dayTpl: string): Flow {
     return {
       id: n.id,
       kind: n.kind,
-      icons: icons.every((x) => x === icons[0]) ? [{ name: icons[0]! }] : icons.map((name, v) => ({ name, v })),
+      icons: group(icons).map(([name, v]) => ({ name, v })),
       app: segs(n.app, lang),
       title: titleOf.get(n.id)!,
       params: pairs(n.params),
       on: conj(used, combos, flags, `le nœud ${n.id}`),
-      x: b.x,
-      y: b.y,
+      c: n.at[0],
+      r: n.at[1],
       w: b.w,
       ind: !!n.ind,
+      inS: inS.has(n.id),
       br: chips.get(n.id),
       loop: loopTo ? titleOf.get(loopTo) : undefined,
     };
@@ -288,10 +316,16 @@ export function buildFlow(raw: RawFlow, lang: Lang, dayTpl: string): Flow {
       br: s.br,
       out: pairs(s.out),
       if: s.if,
-      e: [...stepEdges[i]!].join(' '),
+      e: [...stepEdges[i]!].flatMap((ei) => (svgIndex.has(ei) ? [svgIndex.get(ei)!] : [])).join(' '),
       stage: s.stage,
     };
   });
 
-  return { nodes, edges, steps, width, height, cardH: h };
+  const stageOn = (raw.stages ?? []).map((_, i) => {
+    const used = stageUse.get(i);
+    if (!used) throw new Error(`flow-model : étape du CRM ${i} jamais atteinte`);
+    return conj(used, combos, flags, `l'étape du CRM ${i}`);
+  });
+
+  return { nodes, edges, steps, stageOn, width, height };
 }

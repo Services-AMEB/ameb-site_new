@@ -1,9 +1,10 @@
 ---
 /**
- * Démo « De l'appel d'offres au paiement » (tâche 041, ADR-012), en flux façon n8n / Zoho Flow :
+ * Démo « De l'appel d'offres au paiement » (tâche 041, ADR-012), en flux d'automatisation (façon n8n) :
  * formulaire → CRM → devis → courriel → délai → condition (boucle de négociation) → contrat →
  * signature → facture → délai → condition (boucle de rappel) → payé et tableau de bord.
- * L'étape de l'occasion suit l'entonnoir du CRM. Inspirée d'un système réellement livré, données fictives.
+ * L'étape de l'occasion suit l'entonnoir du CRM : seules les étapes réellement atteintes sont pleines
+ * (« En négociation » seulement après négociation). Inspirée d'un système réellement livré, données fictives.
  * Scénario (sans JS aussi) : réponse du client et paiement. Aucun appel réseau.
  */
 import WorkflowCanvas from './WorkflowCanvas.astro';
@@ -66,13 +67,7 @@ const CHOICES = [
       {ui.stage}{colon(lang)} <span class="dp__name" data-stage-name>{stages[last]}</span>
     </p>
     <ol class="dp__stages" data-stage-bar aria-label={ui.stages}>
-      {
-        stages.map((s, i) => (
-          <li aria-current={i === last ? 'step' : undefined}>
-            <span class="dp__label">{s}</span>
-          </li>
-        ))
-      }
+      {stages.map((s, i) => <li aria-current={i === last ? 'step' : undefined} data-on={flow.stageOn[i]}><span class="dp__label">{s}</span></li>)}
     </ol>
   </div>
 </WorkflowCanvas>
@@ -111,7 +106,8 @@ const CHOICES = [
       color: var(--color-text);
     }
 
-    /* Entonnoir du CRM : étapes franchies pleines, étape courante soulignée d'un texte (pas la couleur seule) */
+    /* Entonnoir du CRM : étapes atteintes pleines, à venir en creux, sautées en pointillé (pas la couleur seule);
+       étape courante en gras (aria-current) et nommée au-dessus. */
     .dp__stages {
       list-style: none;
       margin: 0;
@@ -121,6 +117,9 @@ const CHOICES = [
       gap: var(--sp-1);
 
       & li {
+        --st-tile: var(--bg);
+        --st-wire: var(--color-idle);
+
         display: grid;
         align-content: start;
         gap: var(--sp-1);
@@ -128,17 +127,14 @@ const CHOICES = [
         line-height: var(--lh-tight);
         color: var(--color-text-2);
 
+        /* Pleine : atteinte; creuse : à venir; creuse et pointillée : sautée par le scénario (data-on) */
         &::before {
           content: "";
-          block-size: var(--sp-1);
+          box-sizing: border-box;
+          block-size: calc(var(--sp-1) * 1.5);
+          border: var(--border-w) var(--st-es, solid) var(--st-wire);
           border-radius: var(--radius-round);
-          background: var(--line);
-        }
-
-        /* Étapes franchies : toutes à l'état final (rendu serveur), sinon celles que le script a atteintes */
-        .wf:not(.is-live) &::before,
-        &[data-on]::before {
-          background: var(--jade-600);
+          background: var(--st-tile);
         }
 
         &[aria-current] {
@@ -146,6 +142,13 @@ const CHOICES = [
           font-weight: var(--fw-medium);
         }
       }
+    }
+
+    /* Atteintes : à l'état final (rendu serveur, sauf celles que le scénario saute : data-on), sinon celles que le script a vues */
+    .wf:not(.is-live) .dp__stages li,
+    .dp__stages li[data-x] {
+      --st-tile: var(--jade-600);
+      --st-wire: var(--jade-600);
     }
 
     @media (max-width: 899.98px) {

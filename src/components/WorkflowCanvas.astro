@@ -1,13 +1,16 @@
 ---
 /**
- * Fenêtre « flux » des démos (ADR-012) : un outil d'automatisation simulé, façon n8n ou Zoho Flow.
+ * Fenêtre « flux » des démos (ADR-012) : un outil d'automatisation simulé (façon n8n, par exemple).
  * Nœuds en HTML (boutons : on inspecte un nœud), liaisons en SVG tracées à la compilation
  * (src/lib/flow-model.ts), panneau « Exécution » (sorties de chaque nœud) et nœud sélectionné.
  * Le fil jade de la marque n'est pas utilisé ici : liaisons grises, chemin exécuté en jade.
  *
- * Dès 900 px : canevas de gauche à droite (défilement horizontal dans son cadre au besoin).
- * En deçà : les mêmes nœuds en liste verticale, branches en retrait, liaisons en CSS.
- * Sans JS : état final du scénario coché (le CSS suit les cases `data-flag` et `data-vi`).
+ * Canevas de gauche à droite dès que la fenêtre (requête de conteneur) peut l'afficher en entier;
+ * en deçà, les mêmes nœuds en liste verticale, branches en retrait, liaisons en CSS.
+ * Géométrie en `--wf-u` (1 px à la police par défaut) : tout grandit avec la police choisie.
+ * Paramètres de chaque nœud : `<dl>` masquée visuellement après le bouton (lue à la suite; le script
+ * en fait la description du bouton et la recopie dans l'inspecteur). Sans JS : état final du scénario
+ * coché (le CSS suit les cases `data-flag` et `data-vi`), nœuds non interactifs (`disabled`).
  * Emplacements : `controls` (scénario), `aside` (au-dessus du canevas), `foot` (sous les panneaux).
  */
 import '../styles/demos.css';
@@ -16,7 +19,7 @@ import { ICONS, type IconName } from './icons/lucide';
 import type { Lang } from '../i18n/routes';
 import { t } from '../i18n/ui';
 import { typo } from '../lib/typo';
-import { GRID, type Flow, type Pair, type Seg } from '../lib/flow-model';
+import { GRID, type Flow, type FlowNode, type Pair, type Seg } from '../lib/flow-model';
 
 interface Props {
   lang: Lang;
@@ -41,7 +44,7 @@ const ui = Object.fromEntries(
 ) as (typeof strings)['fr'];
 
 const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-/** Texte à variantes : `<span data-v>` (déclencheur) ou `<span data-if>` (scénario), sinon texte simple. */
+/** Texte à variantes : `<span data-v>` (déclencheurs) ou `<span data-if>` (scénario), sinon texte simple. */
 const h = (ss: Seg[]) =>
   ss
     .map((x) =>
@@ -50,12 +53,35 @@ const h = (ss: Seg[]) =>
         : `<span${x.v !== undefined ? ` data-v="${x.v}"` : ''}${x.if ? ` data-if="${x.if}"` : ''}>${esc(x.text)}</span>`,
     )
     .join('');
-const kv = (pairs: Pair[]) => pairs.map(([k, v]) => `<div><dt>${h(k)}</dt> <dd>${h(v)}</dd></div>`).join('');
+const kv = (pairs: Pair[]) => pairs.map(([k, v]) => `<dt>${h(k)}</dt> <dd>${h(v)}</dd>`).join(' ');
 /** Icône Lucide allégée : taille et trait viennent du CSS (.icon), pas des attributs (budget HTML). */
 const ic = (name: IconName) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+const chip = (br: 'yes' | 'no', style = '') => `<span class="wf-chip" data-br="${br}"${style}>${br === 'yes' ? ui.yes : ui.no}</span>`;
 const first = flow.nodes[0];
 const firstOut = flow.steps.find((st) => st.n === first?.id);
 const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 0 ? esc(part) : h(ss) + esc(part))).join('');
+/**
+ * Nœud (chaîne compacte : le HTML de l'accueil a un budget). Bouton : outil, action, état (nom accessible);
+ * paramètres dans une `<dl>` masquée visuellement, qui suit le bouton (le script en fait sa description).
+ * Position : colonne et rangée (CSS). Dans la carte, sans classe (budget) : tuile d'icône, puis outil.
+ */
+const node = (n: FlowNode) => {
+  const attrs =
+    (n.kind === 'action' ? '' : ` class="wf-${n.kind}"`) +
+    ` data-node="${n.id}"` +
+    (n.on ? ` data-on="${n.on}"` : '') +
+    (n.ind ? ' data-ind' : '') +
+    (n.inS ? ' data-in' : '') +
+    ` style="--x:${n.c};--y:${n.r}${n.w === GRID.w ? '' : `;--w:${n.w}`}"`;
+  const tile = n.icons.map((x) => (x.v === undefined ? ic(x.name) : `<span data-v="${x.v}">${ic(x.name)}</span>`)).join('');
+  return (
+    `<li${attrs}>${n.br ? chip(n.br.kind, ` style="--cx:${n.br.x};--cy:${n.br.y}"`) : ''}` +
+    `<button type="button" class="wf-card" disabled><span>${tile}</span> <span>${h(n.app)}</span> <span class="wf-title">${h(n.title)}</span> <span class="wf-ok"><span>${esc(ui.done)}</span></span></button>` +
+    `<dl>${kv(n.params)}</dl>${n.loop ? `<p class="wf-loop">${ic('rotate-ccw')}${loopText(n.loop)}</p>` : ''}</li>`
+  );
+};
+const paths = flow.edges.map((e) => `<path${e.on ? ` data-on="${e.on}"` : ''} d="${e.d}"/>`).join('');
+const geo = `--cw:${flow.width};--ch:${flow.height};--wf-p:${GRID.pad};--wf-c:${GRID.col};--wf-r:${GRID.row};--wf-w:${GRID.w};--wf-h:${GRID.h}`;
 ---
 
 <div class:list={['demo-window theme-light wf', cls]} data-wf {...attrs}>
@@ -82,46 +108,17 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
     <slot name="aside" />
 
     <div class="wf__frame" data-frame>
-      <div class="wf__canvas" style={`--cw:${flow.width}px;--ch:${flow.height}px;--wf-h:${flow.cardH}px;--wf-w:${GRID.w};--wf-u:1px`}>
-        <svg class="wf__svg" viewBox={`0 0 ${flow.width} ${flow.height}`} width={flow.width} height={flow.height} aria-hidden="true" focusable="false">
-          {flow.edges.map((e) => <path class="wf-edge" data-on={e.on} d={e.d} />)}
-        </svg>
-        <ol class="wf__nodes" aria-label={ui.nodes}>
-          {
-            flow.nodes.map((n, i) => (
-              <li
-                class={n.kind === 'action' ? undefined : `wf-${n.kind}`}
-                data-node={n.id}
-                data-on={n.on}
-                data-ind={n.ind ? '' : undefined}
-                style={`--x:${n.x};--y:${n.y}${n.w === GRID.w ? '' : `;--w:${n.w}`}`}
-              >
-                {n.br && (
-                  <span class="wf-chip" data-br={n.br.kind} style={`--cx:${n.br.x};--cy:${n.br.y}`}>
-                    {n.br.kind === 'yes' ? ui.yes : ui.no}
-                  </span>
-                )}
-                <button type="button" class="wf-card" aria-pressed={n === first ? 'true' : undefined} aria-describedby={`${id}-d${i}`}>
-                  <span
-                    class="wf-tile"
-                    set:html={n.icons.map((x) => (x.v === undefined ? ic(x.name) : `<span data-v="${x.v}">${ic(x.name)}</span>`)).join('')}
-                  />
-                  <span class="wf-app" set:html={h(n.app)} />
-                  <span class="wf-title" set:html={h(n.title)} />
-                  <span class="wf-ok"><span class="visually-hidden">{ui.done}</span></span>
-                </button>
-                {n.loop && <p class="wf-loop" set:html={ic('rotate-ccw') + loopText(n.loop)} />}
-              </li>
-            ))
-          }
-        </ol>
+      <div class="wf__canvas" style={geo}>
+        <svg class="wf__svg" viewBox={`0 0 ${flow.width} ${flow.height}`} aria-hidden="true" set:html={paths} />
+        <ol class="wf__nodes" aria-label={ui.nodes} set:html={flow.nodes.map(node).join('')} />
       </div>
     </div>
 
     <div class="wf__panels">
       <div class="wf__panel">
         <p class="wf__ptitle" id={`${id}-log`}><Fragment set:html={ic('list-checks')} />{ui.log}</p>
-        <div class="wf__scroll" tabindex="0" role="region" aria-labelledby={`${id}-log`}>
+        {/* Zone qui défile : atteignable au clavier, nommée; « group » plutôt qu'une région (pas de repère en double sur l'accueil) */}
+        <div class="wf__scroll" tabindex="0" role="group" aria-labelledby={`${id}-log`}>
           <p class="wf__empty" data-log-empty hidden>{ui.logEmpty}</p>
           <ol class="wf-log" data-log>
             {
@@ -131,9 +128,7 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
                   data-e={st.e || undefined}
                   data-if={st.if}
                   data-stage={st.stage}
-                  set:html={`<span class="wf-time">${h(st.time)}</span> <span class="wf-ln">${h(st.title)}</span>${
-                    st.br ? ` <span class="wf-chip" data-br="${st.br}">${st.br === 'yes' ? ui.yes : ui.no}</span>` : ''
-                  }<dl>${kv(st.out)}</dl>`}
+                  set:html={`<span>${h(st.time)}</span> <span>${h(st.title)}${st.br ? ` ${chip(st.br)}` : ''}</span><dl>${kv(st.out)}</dl>`}
                 />
               ))
             }
@@ -152,7 +147,7 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
           )
         }
         <p class="wf-sub">{ui.params}</p>
-        {flow.nodes.map((n, i) => <dl class="wf-kv wf-kv--list" id={`${id}-d${i}`} data-detail={n.id} hidden={n !== first} set:html={kv(n.params)} />)}
+        <dl class="wf-kv" data-params set:html={first ? kv(first.params) : ''} />
         <p class="wf-sub">{ui.output}</p>
         <div class="wf-out" data-out>
           {firstOut && <dl set:html={kv(firstOut.out)} />}
@@ -177,6 +172,7 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
   /* Global (classes préfixées wf) : évite l'attribut de portée sur chaque nœud, le HTML de l'accueil reste dans son budget. */
   @layer components {
     .wf__body {
+      container: wf / inline-size;
       display: grid;
       gap: var(--sp-4);
       padding: var(--sp-4);
@@ -236,16 +232,23 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
       padding: var(--sp-4) var(--sp-3);
     }
 
+    /* Unité de la géométrie (flow-model.ts) : 1 px à la police par défaut, proportionnelle à la police choisie */
+    .wf__canvas {
+      --wf-u: calc(1rem / 16);
+    }
+
     .wf__svg {
       display: none;
     }
 
+    /* Liste verticale (fenêtre étroite) : une colonne lisible, centrée dans le cadre */
     .wf__nodes {
       list-style: none;
-      margin: 0;
+      margin: 0 auto;
       padding: 0;
       display: grid;
       gap: var(--sp-3);
+      max-inline-size: var(--measure);
     }
 
     .wf__nodes > li {
@@ -253,6 +256,7 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
       --st-tile: var(--surface);
       --st-ink: var(--slate-700);
       --st-wire: var(--color-idle);
+      --st-ew: calc(var(--border-w) * 1.5);
 
       position: relative;
       padding-inline-start: var(--sp-8);
@@ -268,6 +272,7 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
         --st-tile: var(--jade-100);
         --st-ink: var(--jade-900);
         --st-wire: var(--jade-600);
+        --st-ew: var(--focus-w);
       }
 
       /* Liste verticale : rail continu et branchement de chaque carte */
@@ -300,6 +305,18 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
 
       &[data-ind]::after {
         inset-inline-end: calc(100% - var(--sp-16));
+      }
+
+      /* Paramètres du nœud : description du bouton (aria-describedby), recopiés dans l'inspecteur.
+         Masqués visuellement mais rendus : les variantes masquées (display: none) restent hors de la description. */
+      & > dl {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        margin: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
     }
 
@@ -352,7 +369,12 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
       text-align: start;
       cursor: pointer;
 
-      &:hover {
+      /* Sans JS : rien à inspecter (le script active les nœuds) */
+      &:disabled {
+        cursor: default;
+      }
+
+      &:hover:enabled {
         border-color: var(--color-idle);
       }
 
@@ -386,7 +408,8 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
       background: var(--jade-050);
     }
 
-    .wf-tile {
+    /* Carte : tuile d'icône (1er enfant), outil (2e), action (.wf-title), état (.wf-ok) */
+    .wf-card > :first-child {
       grid-row: span 2;
       display: grid;
       place-items: center;
@@ -402,12 +425,12 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
       }
     }
 
-    /* Condition : losange */
-    .wf-condition .wf-tile {
+    /* Condition : losange, dans la même boîte que les autres tuiles (titres alignés) */
+    .wf-condition .wf-card > :first-child {
       rotate: 45deg;
       inline-size: calc(var(--sp-4) + var(--sp-1));
       block-size: calc(var(--sp-4) + var(--sp-1));
-      margin-inline: calc(var(--sp-1) / 2);
+      margin: calc(var(--sp-1) / 2);
 
       & .icon {
         rotate: -45deg;
@@ -416,7 +439,7 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
       }
     }
 
-    .wf-app {
+    .wf-card > :nth-child(2) {
       font-size: var(--fs-2xs);
       line-height: var(--lh-tight);
       color: var(--color-text-2);
@@ -440,26 +463,38 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
       border-radius: var(--radius-round);
     }
 
+    /* Pastille cochée; le mot « exécuté » (nom du bouton) y est masqué visuellement */
     .wf-ok {
       display: none;
-      place-items: center;
       border: var(--focus-w) solid var(--bg);
       background: var(--jade-600);
 
+      & > span {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
       &::after {
         content: "";
+        position: absolute;
+        inset: 0;
         inline-size: var(--sp-1);
         block-size: var(--sp-2);
-        margin-block-start: calc(-1 * var(--border-w) * 2);
+        margin: auto;
         border: solid var(--white);
         border-width: 0 var(--focus-w) var(--focus-w) 0;
+        translate: 0 calc(-1 * var(--border-w));
         rotate: 45deg;
       }
     }
 
     .wf:not(.is-live) .wf-ok,
     .wf__nodes > li[data-st="done"] .wf-ok {
-      display: grid;
+      display: block;
     }
 
     .wf__nodes > li[data-st="run"] .wf-card::after {
@@ -489,13 +524,15 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
       }
     }
 
-    /* Liaisons (SVG) : grises au repos, jade une fois parcourues, pointillées si le scénario ne les prend pas */
-    .wf-edge {
+    /* Liaisons (SVG) : grises au repos, jade une fois parcourues, pointillées si le scénario ne les prend pas.
+       Trait constant quelle que soit l'échelle du canevas. */
+    .wf__svg path {
       fill: none;
       stroke: var(--color-idle);
       stroke-width: calc(var(--border-w) * 1.5);
       stroke-linecap: round;
       stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
 
       .wf:not(.is-live) &,
       &.is-x {
@@ -504,14 +541,14 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
       }
     }
 
-    /* Scénario coché : ce qui ne s'exécute pas (sans JS comme avec JS). */
+    /* Scénario coché : ce qui ne s'exécute pas (sans JS comme avec JS). Variantes : data-v="0 2" (~=). */
     .wf:not(:has([data-flag="a"]:checked)) [data-if~="a"],
     .wf:has([data-flag="a"]:checked) [data-if~="!a"],
     .wf:not(:has([data-flag="b"]:checked)) [data-if~="b"],
     .wf:has([data-flag="b"]:checked) [data-if~="!b"],
-    .wf:has([data-vi="0"]:checked) [data-v]:not([data-v="0"]),
-    .wf:has([data-vi="1"]:checked) [data-v]:not([data-v="1"]),
-    .wf:has([data-vi="2"]:checked) [data-v]:not([data-v="2"]) {
+    .wf:has([data-vi="0"]:checked) [data-v]:not([data-v~="0"]),
+    .wf:has([data-vi="1"]:checked) [data-v]:not([data-v~="1"]),
+    .wf:has([data-vi="2"]:checked) [data-v]:not([data-v~="2"]) {
       display: none;
     }
 
@@ -523,8 +560,10 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
       --st-tile: var(--surface);
       --st-ink: var(--slate-700);
       --st-wire: var(--color-idle);
+      --st-ew: calc(var(--border-w) * 1.5);
+      --st-es: dashed;
 
-      &.wf-edge {
+      &:is(path) {
         stroke: var(--color-idle);
         stroke-width: calc(var(--border-w) * 1.5);
         stroke-dasharray: var(--sp-1) var(--sp-1);
@@ -587,17 +626,29 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
       color: var(--color-text-2);
     }
 
+    /* Journal : colonne des horodatages commune à toutes les entrées (sous-grille), titres alignés */
     .wf-log {
       list-style: none;
       margin: 0;
       padding: 0;
       display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
 
       & > li {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        grid-template-columns: subgrid;
+        gap: 0 var(--sp-3);
         padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
         border-block-end: var(--border-w) solid var(--line);
         border-inline-start: var(--focus-w) solid var(--jade-600);
         font-size: var(--fs-xs);
+
+        /* Horodatage (1er enfant) à gauche; nœud (2e) et sortie à droite */
+        & > :not(:first-child) {
+          grid-column: 2;
+        }
       }
 
       & dl {
@@ -605,24 +656,18 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
       }
     }
 
-    .wf-time {
-      display: inline-block;
-      min-inline-size: var(--sp-12);
-      margin-inline-end: var(--sp-2);
+    .wf-log > li > :first-child {
       color: var(--color-text-2);
       font-variant-numeric: tabular-nums;
     }
 
-    .wf-ln {
+    .wf-log > li > :nth-child(2) {
       font-weight: var(--fw-medium);
     }
 
     .wf-kv,
     .wf-log dl,
     .wf-out dl {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0 var(--sp-3);
       margin: 0;
       color: var(--color-text-2);
 
@@ -637,11 +682,17 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
       }
     }
 
-    /* Inspecteur : une paire par ligne (y compris la sortie recopiée du journal) */
-    .wf-kv--list,
+    /* Journal : paires à la suite */
+    .wf-log dd {
+      margin-inline-end: var(--sp-3);
+    }
+
+    /* Inspecteur : une paire par ligne, clés et valeurs en colonnes (paramètres et sortie recopiés) */
+    .wf-kv,
     .wf-out dl {
       display: grid;
-      gap: var(--sp-1);
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: var(--sp-1) var(--sp-2);
       font-size: var(--fs-sm);
     }
 
@@ -665,8 +716,16 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
       color: var(--color-text-2);
     }
 
-    /* ---------- Dès 900 px : canevas de gauche à droite ---------- */
-    @media (min-width: 900px) {
+    @container wf (min-inline-size: 48rem) {
+      .wf__panels {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      }
+    }
+
+    /* ---------- Canevas de gauche à droite : seulement s'il tient en entier dans la fenêtre ----------
+       71rem (1 136 unités) ≥ le flux le plus large, cadre compris (1 135) : rien n'est coupé ni à faire défiler.
+       Test « canevas entier ou liste » (tests/demo-flows.spec.ts) : à revoir si un flux s'élargit. */
+    @container wf (min-inline-size: 71rem) {
       .wf__frame {
         overflow-x: auto;
         overscroll-behavior-x: contain;
@@ -675,8 +734,8 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
 
       .wf__canvas {
         position: relative;
-        inline-size: var(--cw);
-        block-size: var(--ch);
+        inline-size: calc(var(--cw) * var(--wf-u));
+        block-size: calc(var(--ch) * var(--wf-u));
         margin-inline: auto;
       }
 
@@ -684,18 +743,22 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
         display: block;
         position: absolute;
         inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
         pointer-events: none;
       }
 
       .wf__nodes {
         display: block;
+        max-inline-size: none;
+        margin: 0;
       }
 
       .wf__nodes > li,
       .wf__nodes > li[data-ind] {
         position: absolute;
-        inset-inline-start: calc(var(--x) * var(--wf-u));
-        inset-block-start: calc(var(--y) * var(--wf-u));
+        inset-inline-start: calc((var(--wf-p) + var(--x) * var(--wf-c)) * var(--wf-u));
+        inset-block-start: calc((var(--wf-p) + var(--y) * var(--wf-r)) * var(--wf-u));
         inline-size: calc(var(--w, var(--wf-w)) * var(--wf-u));
         padding: 0;
 
@@ -703,6 +766,17 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
         &::after {
           content: none;
         }
+      }
+
+      /* Liaison droite depuis la colonne précédente (data-in) : même état que le nœud qu'elle atteint */
+      .wf__nodes > li[data-in]::before {
+        content: "";
+        inset-block: calc(var(--wf-h) * var(--wf-u) / 2 - var(--st-ew) / 2) auto;
+        inset-inline-start: calc((var(--wf-w) - var(--wf-c)) * var(--wf-u));
+        inline-size: calc((var(--wf-c) - var(--wf-w)) * var(--wf-u));
+        block-size: 0;
+        border-inline-start: 0;
+        border-block-start: var(--st-ew) var(--st-es, solid) var(--st-wire);
       }
 
       .wf__nodes > li > .wf-chip,
@@ -719,24 +793,28 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
       .wf-card {
         grid-template-rows: auto 1fr;
         align-items: start;
-        min-block-size: var(--wf-h);
+        min-block-size: calc(var(--wf-h) * var(--wf-u));
       }
 
-      /* Port d'entrée : pointe de flèche de toutes les liaisons qui arrivent au nœud */
+      /* Port d'entrée (pastille neutre, comme dans un outil d'automatisation) : toutes les liaisons entrantes y aboutissent */
       .wf__nodes > li:not(.wf-trigger) .wf-card::before {
         content: "";
         position: absolute;
-        inset-block-start: calc(var(--wf-h) / 2 - var(--sp-1));
-        inset-inline-start: calc(var(--sp-1) * -1.5 - var(--border-w));
-        border-block: var(--sp-1) solid transparent;
-        border-inline-start: calc(var(--sp-1) * 1.5) solid var(--st-wire);
+        inset-block-start: calc(var(--wf-h) * var(--wf-u) / 2 - var(--sp-1) - var(--border-w));
+        inset-inline-start: calc(-1 * var(--sp-1) - var(--border-w));
+        inline-size: var(--sp-2);
+        block-size: var(--sp-2);
+        box-sizing: border-box;
+        border: var(--focus-w) solid var(--color-idle);
+        border-radius: var(--radius-round);
+        background: var(--bg);
       }
 
-      .wf-tile {
+      .wf-card > :first-child {
         grid-row: auto;
       }
 
-      .wf-app {
+      .wf-card > :nth-child(2) {
         align-self: center;
       }
 
@@ -752,17 +830,17 @@ const loopText = (ss: Seg[]) => ui.loop.split('{node}').map((part, i) => (i === 
         clip-path: inset(50%);
         white-space: nowrap;
       }
-
-      .wf__panels {
-        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-      }
     }
   }
 
   @layer motion {
     @media (prefers-reduced-motion: no-preference) {
-      html:not([data-motion="paused"]) .wf-edge {
+      html:not([data-motion="paused"]) .wf__svg path {
         transition: stroke var(--dur-base) var(--ease-out);
+      }
+
+      html:not([data-motion="paused"]) .wf__nodes > li[data-in]::before {
+        transition: border-color var(--dur-base) var(--ease-out);
       }
 
       html:not([data-motion="paused"]) .wf-card {

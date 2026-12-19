@@ -1,168 +1,294 @@
 {
-  "title": { "fr": "Parcours marketing automatisé", "en": "Automated marketing journey" },
+  "title": {"fr": "Parcours marketing automatisé", "en": "Automated marketing journey"},
   "journeys": [
     {
       "id": "bienvenue",
-      "trigger": { "fr": "Nouvel abonné à l’infolettre", "en": "New newsletter subscriber" },
-      "branchLabel": { "fr": "Alex ouvre le courriel de bienvenue", "en": "Alex opens the welcome email" }
+      "trigger": {"fr": "Nouvel abonné à l’infolettre", "en": "New newsletter subscriber"},
+      "branchLabel": {"fr": "Alex ouvre le courriel de bienvenue", "en": "Alex opens the welcome email"}
     },
     {
       "id": "evenement",
-      "trigger": { "fr": "Inscription à un événement", "en": "Event registration" },
-      "branchLabel": { "fr": "Alex ouvre le rappel", "en": "Alex opens the reminder" }
+      "trigger": {"fr": "Inscription à un événement", "en": "Event registration"},
+      "branchLabel": {"fr": "Alex ouvre le rappel", "en": "Alex opens the reminder"}
     },
     {
       "id": "reactivation",
-      "trigger": { "fr": "Client inactif depuis plusieurs mois", "en": "Customer inactive for several months" },
-      "branchLabel": { "fr": "Alex clique dans le courriel", "en": "Alex clicks in the email" }
+      "trigger": {"fr": "Client inactif depuis plusieurs mois", "en": "Customer inactive for several months"},
+      "branchLabel": {"fr": "Alex clique dans le courriel", "en": "Alex clicks in the email"}
     }
   ],
   "keys": {
-    "rule": { "fr": "Règle", "en": "Rule" },
-    "contact": { "fr": "Contact", "en": "Contact" },
-    "interest": { "fr": "Intérêt", "en": "Interest" },
-    "workshops": { "fr": "Ateliers", "en": "Workshops" },
-    "lastPurchase": { "fr": "Dernier achat", "en": "Last purchase" },
-    "confirmation": { "fr": "Confirmation et billet", "en": "Confirmation and ticket" },
-    "consent": { "fr": "Consentement", "en": "Consent" },
-    "channels": { "fr": "Canaux acceptés", "en": "Channels allowed" },
-    "status": { "fr": "Statut", "en": "Status" },
-    "opens": { "fr": "Ouvertures", "en": "Opens" },
-    "clicks": { "fr": "Clics", "en": "Clicks" },
-    "tag": { "fr": "Étiquette", "en": "Tag" },
-    "assignee": { "fr": "Assignée à", "en": "Assigned to" },
-    "meeting": { "fr": "Rendez-vous", "en": "Meeting" },
-    "frequency": { "fr": "Fréquence d’envoi", "en": "Sending frequency" },
-    "options": { "fr": "Choix offerts", "en": "Options offered" },
-    "update": { "fr": "Mise à jour", "en": "Update" }
+    "contact": {"fr": "Contact", "en": "Contact"},
+    "interest": {"fr": "Intérêt", "en": "Interest"},
+    "workshops": {"fr": "Ateliers", "en": "Workshops"},
+    "lastPurchase": {"fr": "Dernier achat", "en": "Last purchase"},
+    "consent": {"fr": "Consentement", "en": "Consent"},
+    "channels": {"fr": "Canaux acceptés", "en": "Channels allowed"},
+    "status": {"fr": "Statut", "en": "Status"},
+    "opens": {"fr": "Ouvertures", "en": "Opens"},
+    "clicks": {"fr": "Clics", "en": "Clicks"},
+    "source": {"fr": "Source", "en": "Source"},
+    "fields": {"fr": "Champs", "en": "Fields"},
+    "segment": {"fr": "Segment", "en": "Segment"},
+    "schedule": {"fr": "Recalcul", "en": "Refresh"},
+    "check": {"fr": "Vérifie", "en": "Checks"},
+    "otherwise": {"fr": "Sinon", "en": "Otherwise"},
+    "template": {"fr": "Modèle", "en": "Template"},
+    "content": {"fr": "Contenu", "en": "Content"},
+    "delay": {"fr": "Délai", "en": "Delay"},
+    "criterion": {"fr": "Critère", "en": "Criterion"},
+    "tag": {"fr": "Étiquette", "en": "Tag"},
+    "assignee": {"fr": "Assignée à", "en": "Assigned to"},
+    "due": {"fr": "Échéance", "en": "Due"},
+    "attached": {"fr": "Joint", "en": "Attached"},
+    "meeting": {"fr": "Rendez-vous", "en": "Meeting"},
+    "link": {"fr": "Lien", "en": "Link"},
+    "channel": {"fr": "Canal", "en": "Channel"},
+    "options": {"fr": "Choix offerts", "en": "Options offered"},
+    "frequency": {"fr": "Fréquence d’envoi", "en": "Sending frequency"},
+    "answers": {"fr": "Réponses", "en": "Answers"},
+    "field": {"fr": "Champ mis à jour", "en": "Field updated"},
+    "metrics": {"fr": "Indicateurs", "en": "Metrics"},
+    "refresh": {"fr": "Actualisation", "en": "Refresh"}
   },
   "nodes": [
     {
-      "id": "declencheur", "kind": "trigger", "at": [0, 0],
+      "id": "declencheur",
+      "kind": "trigger",
+      "at": [0, 0],
       "icon": ["clipboard-list", "ticket", "database"],
-      "app": [{ "fr": "Formulaire", "en": "Form" }, { "fr": "Formulaire", "en": "Form" }, { "fr": "CRM", "en": "CRM" }],
+      "app": [{"fr": "Formulaire", "en": "Form"}, {"fr": "Formulaire", "en": "Form"}, {"fr": "CRM", "en": "CRM"}],
       "title": [
-        { "fr": "Nouvel abonné", "en": "New subscriber" },
-        { "fr": "Inscription à l’événement", "en": "Event registration" },
-        { "fr": "Client inactif", "en": "Inactive customer" }
+        {"fr": "Nouvel abonné", "en": "New subscriber"},
+        {"fr": "Inscription à l’événement", "en": "Event registration"},
+        {"fr": "Client inactif", "en": "Inactive customer"}
       ],
-      "params": [["rule", [
-        { "fr": "Inscription à l’infolettre, intérêt choisi", "en": "Newsletter sign-up, interest chosen" },
-        { "fr": "Formulaire d’inscription : ateliers et canaux", "en": "Registration form: workshops and channels" },
-        { "fr": "Segment recalculé chaque nuit", "en": "Segment recomputed nightly" }
-      ]]]
+      "params": [
+        [
+          ["source", "source", "segment"],
+          [
+            {"fr": "Formulaire d’infolettre", "en": "Newsletter form"},
+            {"fr": "Formulaire d’inscription", "en": "Registration form"},
+            {"fr": "Aucun achat depuis 6 mois", "en": "No purchase in 6 months"}
+          ]
+        ],
+        [
+          ["fields", "fields", "schedule"],
+          [
+            {"fr": "Courriel, prénom, intérêt", "en": "Email, first name, interest"},
+            {"fr": "Ateliers, canaux acceptés", "en": "Workshops, channels allowed"},
+            {"fr": "Chaque nuit", "en": "Nightly"}
+          ]
+        ]
+      ]
     },
     {
-      "id": "consentement", "kind": "action", "icon": "shield-check", "at": [1, 0],
+      "id": "consentement",
+      "kind": "action",
+      "icon": "shield-check",
+      "at": [1, 0],
       "app": "CRM",
       "title": [
-        { "fr": "Vérifier le consentement", "en": "Check consent" },
-        { "fr": "Consentement et préférences", "en": "Consent and preferences" },
-        { "fr": "Vérifier le consentement", "en": "Check consent" }
+        {"fr": "Vérifier le consentement", "en": "Check consent"},
+        {"fr": "Consentement et préférences", "en": "Consent and preferences"},
+        {"fr": "Vérifier le consentement", "en": "Check consent"}
       ],
-      "params": [["rule", { "fr": "Contacts sans consentement valide exclus", "en": "Contacts without valid consent excluded" }]]
+      "params": [
+        ["check", {"fr": "Consentement exprès ou tacite valide", "en": "Valid express or implied consent"}],
+        ["otherwise", {"fr": "Contact retiré du parcours", "en": "Contact removed from the journey"}]
+      ]
     },
     {
-      "id": "envoi", "kind": "action", "icon": "mail", "at": [2, 0],
-      "app": { "fr": "Courriel", "en": "Email" },
+      "id": "envoi",
+      "kind": "action",
+      "icon": "mail",
+      "at": [2, 0],
+      "app": {"fr": "Courriel", "en": "Email"},
       "title": [
-        { "fr": "Courriel de bienvenue", "en": "Welcome email" },
-        { "fr": "Rappel et programme", "en": "Reminder and program" },
-        { "fr": "Courriel : nouveautés", "en": "Email: what’s new" }
+        {"fr": "Courriel de bienvenue", "en": "Welcome email"},
+        {"fr": "Rappel et programme", "en": "Reminder and program"},
+        {"fr": "Envoyer les nouveautés", "en": "Send what’s new"}
       ],
-      "params": [["rule", [
-        { "fr": "Selon l’intérêt choisi", "en": "Based on the chosen interest" },
-        { "fr": "Selon les ateliers choisis", "en": "Based on the chosen workshops" },
-        { "fr": "Selon les achats passés", "en": "Based on past purchases" }
-      ]]]
+      "params": [
+        [
+          "template",
+          [
+            {"fr": "Bienvenue", "en": "Welcome"},
+            {"fr": "Rappel d’événement", "en": "Event reminder"},
+            {"fr": "Nouveautés", "en": "What’s new"}
+          ]
+        ],
+        [
+          "content",
+          [
+            {"fr": "Selon l’intérêt choisi", "en": "Based on the chosen interest"},
+            {"fr": "Programme des ateliers choisis", "en": "Program of the chosen workshops"},
+            {"fr": "Selon les achats passés", "en": "Based on past purchases"}
+          ]
+        ]
+      ]
     },
     {
-      "id": "condition", "kind": "condition", "icon": "git-merge", "at": [3, 0],
+      "id": "condition",
+      "kind": "condition",
+      "icon": "git-merge",
+      "at": [3, 0],
       "app": "Condition",
       "title": [
-        { "fr": "A ouvert le courriel ?", "en": "Opened the email?" },
-        { "fr": "A ouvert le rappel ?", "en": "Opened the reminder?" },
-        { "fr": "A cliqué ?", "en": "Clicked?" }
+        {"fr": "A ouvert le courriel ?", "en": "Opened the email?"},
+        {"fr": "A ouvert le rappel ?", "en": "Opened the reminder?"},
+        {"fr": "A cliqué ?", "en": "Clicked?"}
       ],
-      "params": [["rule", [
-        { "fr": "Vérifié après 2 jours", "en": "Checked after 2 days" },
-        { "fr": "Vérifié trois jours avant", "en": "Checked three days before" },
-        { "fr": "Vérifié après 5 jours", "en": "Checked after 5 days" }
-      ]]]
+      "params": [
+        [
+          "delay",
+          [
+            {"fr": "2 jours après l’envoi", "en": "2 days after sending"},
+            {"fr": "3 jours avant l’événement", "en": "3 days before the event"},
+            {"fr": "5 jours après l’envoi", "en": "5 days after sending"}
+          ]
+        ],
+        [
+          "criterion",
+          [
+            {"fr": "Au moins une ouverture", "en": "At least one open"},
+            {"fr": "Au moins une ouverture", "en": "At least one open"},
+            {"fr": "Au moins un clic", "en": "At least one click"}
+          ]
+        ]
+      ]
     },
     {
-      "id": "oui1", "kind": "action", "at": [4, 0], "ind": 1,
+      "id": "oui1",
+      "kind": "action",
+      "at": [4, 0],
+      "ind": 1,
       "icon": ["mail", "mail", "users"],
-      "app": [{ "fr": "Courriel", "en": "Email" }, { "fr": "Courriel", "en": "Email" }, { "fr": "CRM", "en": "CRM" }],
+      "app": [{"fr": "Courriel", "en": "Email"}, {"fr": "Courriel", "en": "Email"}, {"fr": "CRM", "en": "CRM"}],
       "title": [
-        { "fr": "Courriel : étude de cas", "en": "Email: case study" },
-        { "fr": "Infos pratiques par courriel", "en": "Practical details by email" },
-        { "fr": "Alerte au responsable", "en": "Alert to the account owner" }
+        {"fr": "Envoyer l’étude de cas", "en": "Send the case study"},
+        {"fr": "Infos pratiques par courriel", "en": "Practical details by email"},
+        {"fr": "Alerte au responsable", "en": "Alert to the account owner"}
       ],
-      "params": [["rule", [
-        { "fr": "Contenu selon le secteur déclaré", "en": "Content based on the declared sector" },
-        { "fr": "Plan d’accès, horaire, code d’accueil", "en": "Directions, schedule, check-in code" },
-        { "fr": "Pages consultées et historique joints", "en": "Pages viewed and history attached" }
-      ]]]
+      "params": [
+        [
+          ["template", "template", "assignee"],
+          [
+            {"fr": "Étude de cas selon le secteur", "en": "Case study for their sector"},
+            {"fr": "Infos pratiques", "en": "Practical details"},
+            {"fr": "Responsable du compte", "en": "Account owner"}
+          ]
+        ],
+        [
+          ["tag", "content", "attached"],
+          [
+            {"fr": "Intéressé", "en": "Interested"},
+            {"fr": "Plan d’accès, horaire, code d’accueil", "en": "Directions, schedule, check-in code"},
+            {"fr": "Pages consultées, historique d’achats", "en": "Pages viewed, purchase history"}
+          ]
+        ]
+      ]
     },
     {
-      "id": "oui2", "kind": "action", "at": [5, 0], "ind": 1,
-      "icon": ["users", "clipboard-list", "calendar-check"],
-      "app": [{ "fr": "CRM", "en": "CRM" }, { "fr": "Courriel", "en": "Email" }, { "fr": "Agenda", "en": "Calendar" }],
+      "id": "oui2",
+      "kind": "action",
+      "at": [5, 0],
+      "ind": 1,
+      "icon": ["users", "mail", "calendar-check"],
+      "app": [{"fr": "CRM", "en": "CRM"}, {"fr": "Courriel", "en": "Email"}, {"fr": "Agenda", "en": "Calendar"}],
       "title": [
-        { "fr": "Tâche pour les ventes", "en": "Task for sales" },
-        { "fr": "Sondage par courriel", "en": "Survey by email" },
-        { "fr": "Proposer un rendez-vous", "en": "Offer a meeting" }
+        {"fr": "Tâche pour les ventes", "en": "Task for sales"},
+        {"fr": "Sondage par courriel", "en": "Survey by email"},
+        {"fr": "Proposer un rendez-vous", "en": "Offer a meeting"}
       ],
-      "params": [["rule", [
-        { "fr": "Historique des ouvertures et des clics joint", "en": "Open and click history attached" },
-        { "fr": "Réponses reliées à la fiche", "en": "Answers linked to the record" },
-        { "fr": "Lien de rendez-vous personnalisé", "en": "Personalized booking link" }
-      ]]]
+      "params": [
+        [
+          ["assignee", "template", "meeting"],
+          [
+            {"fr": "Équipe des ventes", "en": "Sales team"},
+            {"fr": "Sondage de satisfaction", "en": "Satisfaction survey"},
+            {"fr": "30 minutes, en visioconférence", "en": "30 minutes, by video call"}
+          ]
+        ],
+        [
+          ["due", "answers", "link"],
+          [
+            {"fr": "2 jours ouvrables", "en": "2 business days"},
+            {"fr": "Reliées à la fiche du contact", "en": "Linked to the contact record"},
+            {"fr": "Réservation personnalisée", "en": "Personalized booking"}
+          ]
+        ]
+      ]
     },
     {
-      "id": "non1", "kind": "action", "at": [4, 1], "ind": 1,
+      "id": "non1",
+      "kind": "action",
+      "at": [4, 1],
+      "ind": 1,
       "icon": ["mail", "phone", "mail"],
-      "app": [{ "fr": "Courriel", "en": "Email" }, { "fr": "Texto", "en": "Text" }, { "fr": "Courriel", "en": "Email" }],
+      "app": [{"fr": "Courriel", "en": "Email"}, {"fr": "Texto", "en": "Text"}, {"fr": "Courriel", "en": "Email"}],
       "title": [
-        { "fr": "Relance avec un autre objet", "en": "Follow-up with a new subject" },
-        { "fr": "Infos pratiques par texto", "en": "Practical details by text" },
-        { "fr": "Préférences de communication", "en": "Communication preferences" }
+        {"fr": "Relance avec un autre objet", "en": "Follow-up with a new subject"},
+        {"fr": "Infos pratiques par texto", "en": "Practical details by text"},
+        {"fr": "Préférences de communication", "en": "Communication preferences"}
       ],
-      "params": [["rule", [
-        { "fr": "Même contenu, nouvel angle", "en": "Same content, new angle" },
-        { "fr": "Seulement si le participant l’a accepté", "en": "Only if the attendee agreed" },
-        { "fr": "Moins de courriels, ou désabonnement", "en": "Fewer emails, or unsubscribe" }
-      ]]]
+      "params": [
+        [
+          ["template", "channel", "options"],
+          [
+            {"fr": "Même contenu, nouvel objet", "en": "Same content, new subject"},
+            {"fr": "Texto, si le participant l’a accepté", "en": "Text, if the attendee agreed"},
+            {"fr": "Moins de courriels, pause ou désabonnement", "en": "Fewer emails, pause or unsubscribe"}
+          ]
+        ]
+      ]
     },
     {
-      "id": "non2", "kind": "action", "at": [5, 1], "ind": 1,
+      "id": "non2",
+      "kind": "action",
+      "at": [5, 1],
+      "ind": 1,
       "icon": ["list-checks", "phone", "list-checks"],
-      "app": [{ "fr": "CRM", "en": "CRM" }, { "fr": "Texto", "en": "Text" }, { "fr": "CRM", "en": "CRM" }],
+      "app": [{"fr": "CRM", "en": "CRM"}, {"fr": "Texto", "en": "Text"}, {"fr": "CRM", "en": "CRM"}],
       "title": [
-        { "fr": "Segment « à réengager »", "en": "“Re-engage” segment" },
-        { "fr": "Sondage par texto", "en": "Survey by text" },
-        { "fr": "Préférences enregistrées", "en": "Preferences saved" }
+        {"fr": "Segment « à réengager »", "en": "“Re-engage” segment"},
+        {"fr": "Sondage par texto", "en": "Survey by text"},
+        {"fr": "Préférences enregistrées", "en": "Preferences saved"}
       ],
-      "params": [["rule", [
-        { "fr": "Pour ne pas lasser le contact", "en": "To avoid contact fatigue" },
-        { "fr": "Réponses reliées à la fiche", "en": "Answers linked to the record" },
-        { "fr": "Selon la réponse du client", "en": "As the customer answered" }
-      ]]]
+      "params": [
+        [
+          ["frequency", "answers", "field"],
+          [
+            {"fr": "Un courriel par mois", "en": "One email a month"},
+            {"fr": "Reliées à la fiche du contact", "en": "Linked to the contact record"},
+            {"fr": "Préférences de communication", "en": "Communication preferences"}
+          ]
+        ]
+      ]
     },
     {
-      "id": "bilan", "kind": "end", "icon": "chart-column", "at": [6, 0],
-      "app": { "fr": "Tableau de bord", "en": "Dashboard" },
+      "id": "bilan",
+      "kind": "end",
+      "icon": "chart-column",
+      "at": [6, 0],
+      "w": 1.2,
+      "app": {"fr": "Tableau de bord", "en": "Dashboard"},
       "title": [
-        { "fr": "Tableau de bord mis à jour", "en": "Dashboard updated" },
-        { "fr": "Bilan de l’événement", "en": "Event wrap-up" },
-        { "fr": "Résultats de la campagne", "en": "Campaign results" }
+        {"fr": "Tableau de bord mis à jour", "en": "Dashboard updated"},
+        {"fr": "Bilan de l’événement", "en": "Event wrap-up"},
+        {"fr": "Résultats de la campagne", "en": "Campaign results"}
       ],
-      "params": [["rule", [
-        { "fr": "Ouvertures, clics et conversions, sans rapport manuel", "en": "Opens, clicks and conversions, no manual report" },
-        { "fr": "Inscriptions, présences et satisfaction", "en": "Registrations, attendance and satisfaction" },
-        { "fr": "Réactivations et désabonnements", "en": "Reactivations and unsubscribes" }
-      ]]]
+      "params": [
+        [
+          "metrics",
+          [
+            {"fr": "Ouvertures, clics, conversions", "en": "Opens, clicks, conversions"},
+            {"fr": "Inscriptions, présences, satisfaction", "en": "Registrations, attendance, satisfaction"},
+            {"fr": "Réactivations, désabonnements", "en": "Reactivations, unsubscribes"}
+          ]
+        ],
+        ["refresh", {"fr": "Automatique, sans rapport manuel", "en": "Automatic, no manual report"}]
+      ]
     }
   ],
   "edges": [
@@ -179,65 +305,146 @@
   "run": [
     {
       "n": "declencheur",
-      "t": [{ "fr": "Jour 0", "en": "Day 0" }, { "fr": "Inscription", "en": "Registration" }, { "fr": "Automatique", "en": "Automatic" }],
+      "t": [
+        {"fr": "Jour 0", "en": "Day 0"},
+        {"fr": "Inscription", "en": "Registration"},
+        {"fr": "Automatique", "en": "Automatic"}
+      ],
       "out": [
-        ["contact", { "fr": "Alex (fictif)", "en": "Alex (fictional)" }],
-        [["interest", "workshops", "lastPurchase"], [{ "fr": "Automatisation", "en": "Automation" }, { "fr": "2 sur 5", "en": "2 of 5" }, { "fr": "Il y a 8 mois", "en": "8 months ago" }]]
+        ["contact", {"fr": "Alex (fictif)", "en": "Alex (fictional)"}],
+        [
+          ["interest", "workshops", "lastPurchase"],
+          [
+            {"fr": "Automatisation", "en": "Automation"},
+            {"fr": "2 sur 5", "en": "2 of 5"},
+            {"fr": "Il y a 8 mois", "en": "8 months ago"}
+          ]
+        ]
       ]
     },
     {
       "n": "consentement",
-      "t": [{ "fr": "Jour 0", "en": "Day 0" }, { "fr": "Inscription", "en": "Registration" }, { "fr": "Jour 0", "en": "Day 0" }],
-      "out": [[["consent", "channels", "consent"], [{ "fr": "Exprès, daté, source notée", "en": "Express, dated, source noted" }, { "fr": "Courriel et texto", "en": "Email and text" }, { "fr": "Valide", "en": "Valid" }]]]
+      "t": [
+        {"fr": "Jour 0", "en": "Day 0"},
+        {"fr": "Inscription", "en": "Registration"},
+        {"fr": "Jour 0", "en": "Day 0"}
+      ],
+      "out": [
+        [
+          ["consent", "channels", "consent"],
+          [
+            {"fr": "Exprès, daté, source notée", "en": "Express, dated, source noted"},
+            {"fr": "Courriel et texto", "en": "Email and text"},
+            {"fr": "Valide", "en": "Valid"}
+          ]
+        ]
+      ]
     },
     {
       "n": "envoi",
-      "t": [{ "fr": "Jour 0", "en": "Day 0" }, { "fr": "Une semaine avant", "en": "One week before" }, { "fr": "Jour 0", "en": "Day 0" }],
-      "out": [["status", { "fr": "Envoyé", "en": "Sent" }]]
+      "t": [
+        {"fr": "Jour 0", "en": "Day 0"},
+        {"fr": "Une semaine avant", "en": "One week before"},
+        {"fr": "Jour 0", "en": "Day 0"}
+      ],
+      "out": [["status", {"fr": "Envoyé", "en": "Sent"}]]
     },
     {
-      "n": "condition", "if": "a", "br": "yes",
-      "t": [{ "fr": "Jour 2", "en": "Day 2" }, { "fr": "Trois jours avant", "en": "Three days before" }, { "fr": "Jour 5", "en": "Day 5" }],
+      "n": "condition",
+      "if": "a",
+      "br": "yes",
+      "t": [
+        {"fr": "Jour 2", "en": "Day 2"},
+        {"fr": "Trois jours avant", "en": "Three days before"},
+        {"fr": "Jour 5", "en": "Day 5"}
+      ],
       "out": [[["opens", "opens", "clicks"], "1"]]
     },
     {
-      "n": "oui1", "if": "a",
-      "t": [{ "fr": "Jour 4", "en": "Day 4" }, { "fr": "La veille", "en": "The day before" }, { "fr": "Jour 6", "en": "Day 6" }],
-      "out": [[
-        "status",
-        [{ "fr": "Envoyé, étiquette « intéressé »", "en": "Sent, “interested” tag" }, { "fr": "Envoyé", "en": "Sent" }, { "fr": "Responsable avisé", "en": "Owner notified" }]
-      ]]
+      "n": "oui1",
+      "if": "a",
+      "t": [
+        {"fr": "Jour 4", "en": "Day 4"},
+        {"fr": "La veille", "en": "The day before"},
+        {"fr": "Jour 6", "en": "Day 6"}
+      ],
+      "out": [
+        [
+          "status",
+          [
+            {"fr": "Envoyé, étiquette « intéressé »", "en": "Sent, “interested” tag"},
+            {"fr": "Envoyé", "en": "Sent"},
+            {"fr": "Responsable avisé", "en": "Owner notified"}
+          ]
+        ]
+      ]
     },
     {
-      "n": "oui2", "if": "a",
-      "t": [{ "fr": "Jour 5", "en": "Day 5" }, { "fr": "Le lendemain", "en": "The day after" }, { "fr": "Jour 7", "en": "Day 7" }],
-      "out": [[
-        "status",
-        [{ "fr": "Tâche assignée aux ventes", "en": "Task assigned to sales" }, { "fr": "Envoyé", "en": "Sent" }, { "fr": "Rendez-vous proposé", "en": "Meeting offered" }]
-      ]]
+      "n": "oui2",
+      "if": "a",
+      "t": [
+        {"fr": "Jour 5", "en": "Day 5"},
+        {"fr": "Le lendemain", "en": "The day after"},
+        {"fr": "Jour 7", "en": "Day 7"}
+      ],
+      "out": [
+        [
+          "status",
+          [
+            {"fr": "Tâche assignée aux ventes", "en": "Task assigned to sales"},
+            {"fr": "Envoyé", "en": "Sent"},
+            {"fr": "Rendez-vous proposé", "en": "Meeting offered"}
+          ]
+        ]
+      ]
     },
     {
-      "n": "condition", "if": "!a", "br": "no",
-      "t": [{ "fr": "Jour 2", "en": "Day 2" }, { "fr": "Trois jours avant", "en": "Three days before" }, { "fr": "Jour 5", "en": "Day 5" }],
+      "n": "condition",
+      "if": "!a",
+      "br": "no",
+      "t": [
+        {"fr": "Jour 2", "en": "Day 2"},
+        {"fr": "Trois jours avant", "en": "Three days before"},
+        {"fr": "Jour 5", "en": "Day 5"}
+      ],
       "out": [[["opens", "opens", "clicks"], "0"]]
     },
     {
-      "n": "non1", "if": "!a",
-      "t": [{ "fr": "Jour 4", "en": "Day 4" }, { "fr": "La veille", "en": "The day before" }, { "fr": "Jour 15", "en": "Day 15" }],
-      "out": [["status", { "fr": "Envoyé", "en": "Sent" }]]
+      "n": "non1",
+      "if": "!a",
+      "t": [
+        {"fr": "Jour 4", "en": "Day 4"},
+        {"fr": "La veille", "en": "The day before"},
+        {"fr": "Jour 15", "en": "Day 15"}
+      ],
+      "out": [["status", {"fr": "Envoyé", "en": "Sent"}]]
     },
     {
-      "n": "non2", "if": "!a",
-      "t": [{ "fr": "Jour 7", "en": "Day 7" }, { "fr": "Le lendemain", "en": "The day after" }, { "fr": "Jour 20", "en": "Day 20" }],
-      "out": [[
-        "status",
-        [{ "fr": "Fréquence d’envoi réduite", "en": "Sending frequency lowered" }, { "fr": "Envoyé", "en": "Sent" }, { "fr": "Selon la réponse du client", "en": "As the customer answered" }]
-      ]]
+      "n": "non2",
+      "if": "!a",
+      "t": [
+        {"fr": "Jour 7", "en": "Day 7"},
+        {"fr": "Le lendemain", "en": "The day after"},
+        {"fr": "Jour 20", "en": "Day 20"}
+      ],
+      "out": [
+        [
+          "status",
+          [
+            {"fr": "Fréquence d’envoi réduite", "en": "Sending frequency lowered"},
+            {"fr": "Envoyé", "en": "Sent"},
+            {"fr": "Enregistrées", "en": "Saved"}
+          ]
+        ]
+      ]
     },
     {
       "n": "bilan",
-      "t": { "fr": "En continu", "en": "Ongoing" },
-      "out": [["update", { "fr": "Sans rapport manuel", "en": "No manual report" }]]
+      "t": {"fr": "En continu", "en": "Ongoing"},
+      "out": [
+        ["contact", {"fr": "Alex (fictif)", "en": "Alex (fictional)"}],
+        ["status", {"fr": "Ajouté au tableau de bord", "en": "Added to the dashboard"}]
+      ]
     }
   ]
 }

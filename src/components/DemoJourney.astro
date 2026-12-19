@@ -1,9 +1,10 @@
 ---
 /**
- * Démo « Parcours marketing automatisé » (simulation, ADR-012), en flux façon n8n / Zoho Flow :
+ * Démo « Parcours marketing automatisé » (simulation, ADR-012), en flux d'automatisation (façon n8n) :
  * déclencheur → consentement → envoi → condition « a-t-il réagi ? » (oui / non) → tableau de bord.
- * Les trois déclencheurs partagent un seul canevas : seuls les libellés et les sorties changent
- * (variantes `data-v`, choisies en CSS, sans JS aussi). La réaction d'Alex (contact fictif) choisit la branche.
+ * Les trois déclencheurs partagent un seul canevas : seuls les libellés, les paramètres (modèle, étiquette,
+ * assignation, délai et critère de la condition…) et les sorties changent (variantes `data-v`, choisies
+ * en CSS, sans JS aussi). La réaction d'Alex (contact fictif) choisit la branche.
  */
 import WorkflowCanvas from './WorkflowCanvas.astro';
 import data from '../data/demos/parcours.json';

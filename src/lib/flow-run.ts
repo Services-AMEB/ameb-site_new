@@ -3,16 +3,18 @@
  *
  * Le serveur rend l'état final (tous les nœuds exécutés, journal complet); le CSS masque ce que le
  * scénario coché n'exécute pas (`data-if` / `data-on`). Ce script ajoute « Exécuter le flux »
- * (nœud par nœud, environ 450 ms chacun; instantané si le mouvement est réduit ou coupé),
- * « Pas à pas », « Réinitialiser » et l'inspection d'un nœud (paramètres, dernière sortie).
- * Le journal réutilise les entrées rendues par le serveur : rien n'est recalculé ici.
+ * (nœud par nœud, environ 450 ms chacun; instantané si le mouvement est réduit ou coupé, même en
+ * cours d'exécution), « Pas à pas », « Réinitialiser » et l'inspection d'un nœud (paramètres,
+ * dernière sortie). Le journal réutilise les entrées rendues par le serveur : rien n'est recalculé ici.
  */
 const STEP_MS = 450;
+const SAY_MS = 60;
 
-const instant = () =>
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'paused';
+const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)');
+const instant = () => reduce().matches || document.documentElement.dataset.motion === 'paused';
 
-function setup(root: HTMLElement): void {
+/** Prépare la démo n° `k`; renvoie ce qu'il faut faire quand la préférence de mouvement change. */
+function setup(root: HTMLElement, k: number): (() => void) | undefined {
   const q = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s);
   const qa = <T extends Element = HTMLElement>(s: string) => [...root.querySelectorAll<T>(s)];
   const log = q('[data-log]');
@@ -20,15 +22,15 @@ function setup(root: HTMLElement): void {
   const runBtn = q<HTMLButtonElement>('[data-run]');
   const stepBtn = q<HTMLButtonElement>('[data-step]');
   const resetBtn = q<HTMLButtonElement>('[data-reset]');
-  if (!log || !tools || !runBtn || !stepBtn || !resetBtn) return;
+  if (!log || !tools || !runBtn || !stepBtn || !resetBtn) return undefined;
 
   const entries = [...log.children] as HTMLElement[];
   const nodes = qa('[data-node]');
   /** Liaisons dans l'ordre du rendu : `data-e` d'une entrée du journal donne leurs indices. */
-  const edges = qa<SVGElement>('.wf-edge');
-  const details = qa('[data-detail]');
+  const edges = qa<SVGElement>('.wf__svg path');
   const scroller = log.parentElement;
   const empty = q('[data-log-empty]');
+  const params = q('[data-params]');
   const out = q('[data-out]');
   const outEmpty = q('[data-out-empty]');
   const frame = q('[data-frame]');
@@ -46,25 +48,41 @@ function setup(root: HTMLElement): void {
     (el.getAttribute('data-if') ?? el.getAttribute('data-on') ?? '')
       .split(' ')
       .every((t) => !t || (t.startsWith('!') ? !flag(t.slice(1)) : flag(t)));
+
+  /** Annonce : la zone est vidée puis remplie un peu plus tard, pour qu'un même texte soit relu. */
+  let sayTimer = 0;
   const say = (text = '') => {
-    if (live) live.textContent = text;
+    if (!live) return;
+    window.clearTimeout(sayTimer);
+    live.textContent = '';
+    sayTimer = window.setTimeout(() => {
+      live.textContent = text;
+    }, SAY_MS);
   };
 
   let plan: HTMLElement[] = [];
   let done = 0;
   let pending = -1;
   let timer = 0;
+  /** Exécution animée en cours (minuterie active). */
+  let auto = false;
   let selected = nodes[0]?.dataset.node ?? '';
 
-  const stop = () => window.clearTimeout(timer);
+  const stop = () => {
+    window.clearTimeout(timer);
+    auto = false;
+  };
 
-  const setStage = (i: number) => {
+  /** Étapes du CRM : seules celles que l'occasion a réellement atteintes sont pleines; la dernière est l'étape courante. */
+  const setStages = (list: HTMLElement[]) => {
+    const got = list.map((e) => Number(e.dataset.stage)).filter((n) => Number.isFinite(n));
+    const cur = got.length ? got[got.length - 1]! : -1;
     stages.forEach((li, j) => {
-      li.toggleAttribute('data-on', j <= i);
-      if (j === i) li.setAttribute('aria-current', 'step');
+      li.toggleAttribute('data-x', got.includes(j));
+      if (j === cur) li.setAttribute('aria-current', 'step');
       else li.removeAttribute('aria-current');
     });
-    if (stageName) stageName.textContent = stages[i]?.textContent?.trim() || s.stageNone || '';
+    if (stageName) stageName.textContent = stages[cur]?.textContent?.trim() || s.stageNone || '';
   };
 
   const executed = () => (root.classList.contains('is-live') ? ([...log.children] as HTMLElement[]) : entries.filter(ok));
@@ -72,11 +90,13 @@ function setup(root: HTMLElement): void {
   const select = (id: string) => {
     selected = id;
     for (const n of nodes) n.querySelector('button')?.setAttribute('aria-pressed', String(n.dataset.node === id));
-    // En-tête de l'inspecteur : titre et outil du nœud (contenu rendu par le serveur, variantes comprises).
+    // Inspecteur : titre, outil et paramètres du nœud (contenu rendu par le serveur, variantes comprises).
     const n = node(id);
-    if (n && dTitle) dTitle.innerHTML = n.querySelector('.wf-title')?.innerHTML ?? '';
-    if (n && dApp) dApp.innerHTML = n.querySelector('.wf-app')?.innerHTML ?? '';
-    for (const d of details) d.hidden = d.dataset.detail !== id;
+    if (n) {
+      if (dTitle) dTitle.innerHTML = n.querySelector('.wf-title')?.innerHTML ?? '';
+      if (dApp) dApp.innerHTML = n.querySelector('.wf-card > :nth-child(2)')?.innerHTML ?? '';
+      if (params) params.innerHTML = n.querySelector(':scope > dl')?.innerHTML ?? '';
+    }
     const last = executed()
       .filter((e) => e.dataset.n === id)
       .pop();
@@ -99,7 +119,7 @@ function setup(root: HTMLElement): void {
     wipe();
     log.replaceChildren(...entries);
     if (empty) empty.hidden = true;
-    setStage(stages.length - 1);
+    setStages(entries.filter(ok));
     select(selected);
   };
 
@@ -113,11 +133,11 @@ function setup(root: HTMLElement): void {
     wipe();
     log.replaceChildren();
     if (empty) empty.hidden = false;
-    setStage(-1);
+    setStages([]);
     select(selected);
   };
 
-  /** Défile le canevas (pas la page) pour garder le nœud en vue. */
+  /** Défile le canevas (pas la page) pour garder le nœud en vue, s'il déborde de son cadre. */
   const follow = (n: HTMLElement | undefined) => {
     if (!n || !frame || frame.scrollWidth <= frame.clientWidth) return;
     const a = n.getBoundingClientRect();
@@ -147,11 +167,20 @@ function setup(root: HTMLElement): void {
     log.append(e);
     if (empty) empty.hidden = true;
     if (scroller) scroller.scrollTop = scroller.scrollHeight;
-    const st = Number(e.dataset.stage);
-    if (e.dataset.stage && Number.isFinite(st)) setStage(st);
+    setStages([...log.children] as HTMLElement[]);
     select(e.dataset.n ?? '');
     done = k + 1;
     pending = -1;
+  };
+
+  /** Termine d'un coup ce qui reste à exécuter. */
+  const finishAll = () => {
+    stop();
+    if (pending >= 0) finish(pending);
+    while (done < plan.length) {
+      start(done);
+      finish(done);
+    }
   };
 
   /** Horodatage et nœud d'une entrée du journal, tels qu'affichés (variantes masquées exclues). */
@@ -169,16 +198,14 @@ function setup(root: HTMLElement): void {
       return;
     }
     start(done);
+    auto = true;
     timer = window.setTimeout(tick, STEP_MS);
   };
 
   runBtn.addEventListener('click', () => {
     clear();
     if (instant()) {
-      while (done < plan.length) {
-        start(done);
-        finish(done);
-      }
+      finishAll();
       say(s.done);
       return;
     }
@@ -206,15 +233,43 @@ function setup(root: HTMLElement): void {
     say(s.cleared);
   });
 
-  for (const n of nodes) n.querySelector('button')?.addEventListener('click', () => select(n.dataset.node ?? ''));
+  // Les nœuds ne sont interactifs qu'avec le script (sans JS : `disabled`, rien à inspecter).
+  // Description de chaque bouton : ses paramètres (la `<dl>` qui le suit; identifiants posés ici, budget HTML).
+  nodes.forEach((n, i) => {
+    const b = n.querySelector('button');
+    const d = n.querySelector(':scope > dl');
+    if (!b) return;
+    if (d) {
+      d.id = `wf${k}-d${i}`;
+      b.setAttribute('aria-describedby', d.id);
+    }
+    b.disabled = false;
+    b.addEventListener('click', () => select(n.dataset.node ?? ''));
+  });
 
   // Changer de scénario ou de déclencheur : on montre l'état final correspondant.
   root.addEventListener('change', showFinal);
 
   select(selected);
   tools.hidden = false;
+
+  // Mouvement réduit ou coupé pendant une exécution animée : on la termine aussitôt.
+  return () => {
+    if (!auto || !instant()) return;
+    finishAll();
+    say(s.done);
+  };
 }
 
 export function initFlows(): void {
-  for (const root of document.querySelectorAll<HTMLElement>('[data-wf]')) setup(root);
+  const hooks = [...document.querySelectorAll<HTMLElement>('[data-wf]')].map((root, k) => setup(root, k)).filter((f): f is () => void => !!f);
+  if (!hooks.length) return;
+  const update = () => {
+    for (const f of hooks) f();
+  };
+  document.addEventListener('ameb:motion', update);
+  const mq = reduce();
+  // Safari antérieur à 14 : MediaQueryList n'a que addListener.
+  if (typeof mq.addEventListener === 'function') mq.addEventListener('change', update);
+  else (mq as unknown as { addListener(cb: typeof update): void }).addListener(update);
 }
