@@ -167,12 +167,12 @@
     --dur-light: 200ms;
     --dur-flow: 4s;
     --dur-flow-step: 1s;
-    --dur-loop: 2.4s;
+    --dur-loop: 1.85s; /* scène silo : un jeton parcourt un lien */
     --float-shift: 6px;
-    --dur-stage: 4.2s; /* scène silo : durée d'une étape en lecture automatique */
-    --dur-stage-last: 8s; /* dernière étape : tenue avant de reboucler */
-    --dur-scene: 1200ms; /* scène silo : passage d'une étape à l'autre, sans rebond (ADR-018) */
-    --dur-drift: 9s;
+    --dur-stage: 3.2s; /* scène silo : durée d'une étape en lecture automatique (30 % plus rapide, demande du propriétaire) */
+    --dur-stage-last: 6.2s; /* dernière étape : tenue avant de reboucler */
+    --dur-scene: 920ms; /* scène silo : passage d'une étape à l'autre, sans rebond (ADR-018) */
+    --dur-drift: 6.9s; /* scène silo : flottement des silos */
     --ease-in-out: cubic-bezier(.65, 0, .35, 1); /* scène silo : départ et arrivée en douceur */
     --depth-step: 12px; /* scène silo : glissement d'une couche par unité de profondeur, au défilement */
     --ease-out: cubic-bezier(.2, 0, 0, 1);

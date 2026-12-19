@@ -8,10 +8,13 @@ Installation (Ubuntu, une fois) :
   apt-get install -y --no-install-recommends gir1.2-webkit2-4.1 python3-gi python3-gi-cairo gir1.2-gtk-3.0 xvfb xauth
 Utilisation (serveur d'aperçu lancé : npm run preview -- 4324) :
   xvfb-run -a -s "-screen 0 1600x1000x24" python3.12 scripts/webkit-probe.py http://localhost:4324/
-  … --scroll "[data-silo-stage]" --wait 14500        (scène silo, jusqu'à l'étape 4)
+  … --scroll "[data-silo-stage]" --wait 11000        (scène silo, jusqu'à l'étape 4, dès 1024 px)
+  … --width 390 --height 844 --scroll "[data-silo-stage]"   (téléphone : l'étape suit le défilement)
   … --reduce                                          (préférence « Réduire les animations »)
 Sortie : erreurs JavaScript, état du hero et de la scène silo, nombre de pixels qui changent entre deux
-images prises à 600 ms d'intervalle (0 = rien ne bouge à l'écran).
+images prises à 600 ms d'intervalle (0 = rien ne bouge à l'écran). Mesuré : l'instantané de WebKitGTK ne
+capte pas les animations CSS composées (flottement des silos, `transform` en @keyframes) : 0 pixel alors
+que les briques bougent. Pour celles-là, comparer getBoundingClientRect() à deux instants.
 """
 import argparse
 import json

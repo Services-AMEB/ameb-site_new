@@ -120,6 +120,48 @@ test('silo : parallaxe au défilement, couches à des profondeurs différentes, 
   expect((await read()).bricks).toBeLessThan(0);
 });
 
+test.describe('silo sur téléphone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('silo : le défilement fait avancer les étapes, aucune minuterie, retour en arrière en remontant', async ({ page }) => {
+    // Demande du propriétaire : sous 1024 px, la scène avance au défilement plutôt qu'à la minuterie.
+    await page.goto('/');
+    const silo = page.locator('[data-silo]');
+    await expect(silo).not.toHaveClass(/is-auto/);
+    // Scène qui entre par le bas : étape 1, et elle n'avance pas toute seule.
+    await scrollStageTo(page, 600);
+    await expect(silo).toHaveClass(/is-scrolled/);
+    await expect(silo).toHaveAttribute('data-step', '1');
+    await page.waitForTimeout(4000);
+    await expect(silo).toHaveAttribute('data-step', '1');
+    await expect(silo).not.toHaveClass(/is-playing/);
+    // Plus bas dans la page : étapes 2, 3 puis 4.
+    await scrollStageTo(page, 250);
+    await expect(silo).toHaveAttribute('data-step', '2');
+    await scrollStageTo(page, 120);
+    await expect(silo).toHaveAttribute('data-step', '3');
+    await scrollStageTo(page, -150);
+    await expect(silo).toHaveAttribute('data-step', '4');
+    await expect(page.locator(current)).toContainText('Le pilote automatique');
+    // La barre de l'étape en cours suit la position de la page.
+    await expect
+      .poll(() => page.locator(current).evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--step-progress'))))
+      .toBe(1);
+    // En remontant, la scène revient à l'étape 1.
+    await scrollStageTo(page, 600);
+    await expect(silo).toHaveAttribute('data-step', '1');
+  });
+
+  test('silo : en mouvement réduit, état final et aucun défilement d’étapes', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const silo = page.locator('[data-silo]');
+    await scrollStageTo(page, 600);
+    await expect(silo).toHaveAttribute('data-step', '4');
+    await expect(silo).not.toHaveClass(/is-scrolled/);
+  });
+});
+
 test.describe('silo sans JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
