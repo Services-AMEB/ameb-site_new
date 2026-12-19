@@ -1,8 +1,8 @@
 ---
 /**
  * Page « Enjeux » (tâche 038, remplace Secteurs et Réalisations) : les problèmes des PME,
- * ceux des grandes entreprises, comment ameb intervient, puis trois situations types
- * présentées comme des exemples (aucun client, aucun résultat chiffré).
+ * ceux des grandes entreprises, comment ameb intervient, puis des systèmes déjà livrés
+ * (tâche 041) : décrits sans nommer de client ni donner de chiffre.
  */
 import Page from '../layouts/Page.astro';
 import Icon from '../components/Icon.astro';
@@ -17,6 +17,11 @@ interface Props {
 const { lang } = Astro.props;
 const { data } = await getPage('enjeux', lang);
 const situations = await listEntries('situations', lang);
+const COLS = [
+  { key: 'scope', label: 'situation.scope', icon: 'route' },
+  { key: 'automated', label: 'situation.automated', icon: 'workflow' },
+  { key: 'visible', label: 'situation.visible', icon: 'chart-column' },
+] as const;
 ---
 
 <Page lang={lang} routeKey="enjeux" title={data.title} description={data.description} h1={data.h1} lead={data.lead} crumbs={[{ label: t(lang, 'nav.enjeux') }]}>
@@ -74,39 +79,19 @@ const situations = await listEntries('situations', lang);
                 <p>{s.data.context}</p>
               </div>
               <div class="situation__cols">
-                <div>
-                  <h4>{t(lang, 'situation.before')}</h4>
-                  <ul class="checklist situation__before">
-                    {s.data.before.map((b) => (
-                      <li>
-                        <Icon name="circle-alert" />
-                        <span>{b}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <h4>{t(lang, 'situation.system')}</h4>
-                  <ul class="checklist">
-                    {s.data.system.map((x) => (
-                      <li>
-                        <Icon name="workflow" />
-                        <span>{x}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <h4>{t(lang, 'situation.after')}</h4>
-                  <ul class="checklist">
-                    {s.data.after.map((a) => (
-                      <li>
-                        <Icon name="circle-check" />
-                        <span>{a}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                {COLS.map((c) => (
+                  <div>
+                    <h4>{t(lang, c.label)}</h4>
+                    <ul class="checklist">
+                      {s.data[c.key].map((x) => (
+                        <li>
+                          <Icon name={c.icon} />
+                          <span>{x}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
               </div>
             </article>
           ))
@@ -197,10 +182,6 @@ const situations = await listEntries('situations', lang);
         font-size: var(--fs-md);
         margin-block-end: var(--sp-4);
       }
-    }
-
-    .situation__before svg {
-      color: var(--color-text-2);
     }
   }
 </style>

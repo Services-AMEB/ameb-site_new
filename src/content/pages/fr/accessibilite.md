@@ -4,7 +4,7 @@ title: "Déclaration d’accessibilité"
 description: "Notre engagement envers l’accessibilité du site ameb : cible WCAG 2.2 niveau AA, mesures en place, tests, limites connues et façon de signaler un obstacle."
 h1: "Déclaration d’accessibilité"
 lead: "Nous voulons que chaque personne puisse consulter ce site, comprendre nos services et nous joindre, peu importe sa façon de naviguer."
-updated: "2026-11-04"
+updated: "2026-12-18"
 ---
 
 ## Notre engagement

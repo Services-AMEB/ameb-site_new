@@ -26,14 +26,19 @@
     "html_handling": "auto-trailing-slash",
     // Page introuvable : sert le 404.html le plus proche (/en/404.html pour /en/…).
     "not_found_handling": "404-page",
-    // Le script ne s'exécute que pour l'API; tout le reste est servi en statique.
-    "run_worker_first": ["/api/*"]
+    // Le script ne s'exécute que pour l'API et le guide de style (404 en production, tâche 040);
+    // tout le reste est servi en statique.
+    "run_worker_first": ["/api/*", "/styleguide", "/styleguide/*", "/en/styleguide", "/en/styleguide/*"]
   },
   "vars": {
     "SITE_ENV": "production"
   },
-  // Aperçus des branches (Workers Builds : « npx wrangler preview ») : valeurs de préproduction,
-  // jamais celles de la production. Sans ce bloc, wrangler preview refuse de publier l'aperçu.
+  // Aperçus des branches (Workers Builds : « npx wrangler preview ») : une adresse par branche,
+  // https://<branche>-ameb-site-new.<sous-domaine>.workers.dev (sans cela, l'aperçu n'a aucune URL).
+  // Le build d'une branche autre que main est en préproduction (noindex, astro.config.ts).
+  "preview_urls": true,
+  // Valeurs de préproduction, jamais celles de la production. Sans ce bloc, wrangler preview refuse
+  // de publier l'aperçu.
   "previews": {
     "vars": {
       "SITE_ENV": "dev"

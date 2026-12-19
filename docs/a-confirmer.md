@@ -9,15 +9,15 @@ Tout `[À CONFIRMER]` affiché sur le site est inscrit ici, avec la page concern
 
 | # | Élément | Où | Responsable | Avant | Statut |
 |---|---|---|---|---|---|
-| 1 | Prix du diagnostic et conditions d'un éventuel crédit | Retiré du site (tâche 038) : la FAQ dit « prix fixe convenu d'avance » sans montant | Houssam | Phase 1 | Ouvert |
-| 2 | Durée du diagnostic; délais de mise en place | Retirés du site (tâche 038) : les FAQ renvoient au plan issu du diagnostic | Houssam | Phase 1 | Ouvert |
-| 3 | Vrais cas clients (résultats chiffrés, taille, délai) + **approbation écrite des clients** avant toute page « Réalisations » | Retirées (tâche 038); /enjeux/ montre trois situations types présentées comme des exemples | Houssam | Phase 2 | Ouvert |
-| 4 | Courriel de contact (info@ameb.ca) et courriel du RPRP (houssam.bouacha@ameb.ca) : fournis le 2026-12-18. Adresse d'affaires, téléphone et heures : non affichés | Pied de page, /contact/, /confiance/, pages légales | Houssam | Phase 1 | Fermé (adresse : à ajouter si souhaité) |
+| 1 | Prix du diagnostic et conditions d'un éventuel crédit | Retiré du site (tâche 038) : la FAQ dit « prix fixe convenu d'avance » sans montant | Houssam | Phase 1 | Fermé : aucun prix sur le site (décision du propriétaire, 2026-12-19) |
+| 2 | Durée du diagnostic; délais de mise en place | Retirés du site (tâche 038) : les FAQ renvoient au plan issu du diagnostic | Houssam | Phase 1 | Fermé : ni durée ni format sur le site (décision du propriétaire, 2026-12-19) |
+| 3 | Vrais cas clients (résultats chiffrés, taille, délai) + **approbation écrite des clients** avant toute page « Réalisations » | Retirées (tâche 038); /enjeux/ montre trois situations types présentées comme des exemples | Houssam | Phase 2 | Fermé : aucun témoignage ni cas client publié (décision du propriétaire, 2026-12-19) |
+| 4 | Courriel de contact (info@ameb.ca) et courriel du RPRP (houssam.bouacha@ameb.ca) : fournis le 2026-12-18. Adresse d'affaires, téléphone, LinkedIn et heures : non affichés | Pied de page, /contact/, /confiance/, pages légales | Houssam | Phase 1 | Fermé : ni téléphone ni LinkedIn pour l'instant (décision du propriétaire, 2026-12-19) |
 | 5 | Portrait, nom et parcours du fondateur | Sans objet : le site ne présente personne (tâche 038, À propos fusionné dans Approche) | Houssam | — | Fermé |
 | 6 | Domaine définitif (`SITE_URL`, défaut `https://ameb.ca`) et `robots.txt` (ligne Sitemap) | Configuration | Houssam | Phase 3 | Ouvert |
 | 7 | Outil et lien de prise de rendez-vous (`PUBLIC_BOOKING_URL`) : la carte « Prendre rendez-vous » n'apparaît que si la variable est définie | /contact/ | Houssam | Phase 3 | Ouvert |
 | 8 | Outil d'analytics sans témoins (Umami auto-hébergé ou Plausible) : `PUBLIC_ANALYTICS_SRC`, `PUBLIC_ANALYTICS_ID` | Toutes les pages | Houssam | Phase 3 | Ouvert |
-| 9 | Clés Cloudflare Turnstile (`PUBLIC_TURNSTILE_SITEKEY`, `TURNSTILE_SECRET`) et webhook n8n (`N8N_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET`) en préproduction puis en production | Formulaires | Houssam | Phase 5 | Ouvert |
+| 9 | Formulaires : aujourd'hui sans clés (Turnstile, n8n), ils répondent « temporairement indisponible ». Ils seront reliés au CRM par Zoho Forms une fois le site terminé (décision du propriétaire, 2026-12-19) | Formulaires (/diagnostic/, /contact/, calculateur) | Houssam | Fin du site | Ouvert |
 | 10 | Admissibilité ESSOR 1B; modalités; formulation | Retiré de /diagnostic/ (tâche 038) : à réintroduire une fois validé | Houssam + IQ | Phase 1 | Ouvert |
 | 11 | Encadrement des mandats touchant des renseignements sensibles (santé : Loi 5) | /confiance/ (« Renseignements sensibles », formulation générale depuis la tâche 038) | Juriste | Phase 5 | Ouvert |
 | 12 | Position « sans bannière » avec analytics sans témoins (voir ADR-007) | /confidentialite/ | Juriste | Phase 5 | Ouvert |
@@ -32,8 +32,9 @@ Tout `[À CONFIRMER]` affiché sur le site est inscrit ici, avec la page concern
 | 21 | Date du dernier test manuel clavier et lecteur d'écran; délai de réponse à un signalement | /accessibilite/ (date retirée, « dans les meilleurs délais », courriel info@ameb.ca) | Houssam | Phase 5 | Ouvert |
 | 22 | Volumes de recherche des mots-clés (titres et descriptions SEO à ajuster) | Toutes les pages | Houssam | Phase 0 | Ouvert |
 | 23 | Compte Cloudflare : création des Workers `ameb-site-dev` et `ameb-site`, sous-domaine workers.dev, secrets par environnement (README, « Déployer ») | Configuration | Houssam | Avant le premier déploiement dev | Ouvert |
-| 24 | Textes de la page Enjeux et des trois situations types (exemples illustratifs, sans client) | /enjeux/ | Houssam | Phase 1 | À valider |
+| 24 | Textes de la page Enjeux et des deux systèmes livrés décrits sans client ni chiffre (tâche 041, d'après la description du propriétaire du 2026-12-19) | /enjeux/ | Houssam | Phase 1 | À valider |
 | 25 | Mention « Zoho, notre plateforme de prédilection » (ADR-016) : à revoir si un statut de partenaire est obtenu | Accueil, /approche/, /enjeux/, /services/ventes-crm/ | Houssam | Phase 1 | À valider |
+| 26 | Années d'expérience et certifications : non affichées (aucune certification à ce jour; le mot « certifié » reste interdit, `docs/interdits.txt`) | — | Houssam | — | Fermé (décision du propriétaire, 2026-12-19) |
 
 ## 2. Marqueurs dans le contenu
 

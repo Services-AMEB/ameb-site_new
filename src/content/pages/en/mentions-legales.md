@@ -4,7 +4,7 @@ title: "Legal notice"
 description: "Publisher of the ameb website, hosting, intellectual property, trademarks, credits, external links, limitation of liability and governing law."
 h1: "Legal notice"
 lead: "The essential information about the publisher of this website and the conditions under which you may use it."
-updated: "2026-11-04"
+updated: "2026-12-18"
 ---
 
 ## Website publisher

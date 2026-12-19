@@ -4,7 +4,7 @@ description: "Dashboards, business intelligence, data pipelines, cleanup and mig
 order: 7
 icon: "chart-column"
 family: "finances-donnees"
-demo: "dashboard"
+demo: "attribution"
 name: "Dashboards and data"
 summary: "Dashboards fed automatically by your applications, so you decide from up-to-date numbers instead of reports built by hand."
 h1: "Your numbers up to date, without building a single report by hand"

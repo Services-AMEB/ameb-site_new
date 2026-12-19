@@ -4,7 +4,7 @@ description: "Bring your contacts, opportunities and quotes together in a CRM co
 order: 1
 icon: "users"
 family: "ventes-marketing"
-demo: "dashboard"
+demo: "pipeline"
 name: "Sales and CRM"
 summary: "Your contacts, opportunities and quotes in one place, with follow-ups that are scheduled instead of forgotten."
 h1: "One place for your contacts, your opportunities and your quotes"

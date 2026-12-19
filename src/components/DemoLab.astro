@@ -1,0 +1,187 @@
+---
+/**
+ * Démos de l'accueil en onglets (tâche 039, ADR-012) : le visiteur choisit le service qu'il veut essayer.
+ * Choix du propriétaire : toutes les démos restent sur l'accueil, une à la fois, au choix (test « onglets »).
+ *
+ * Ajouter une démo : sa clé dans DEMO_KEYS (src/lib/services.ts), son composant Demo* (données dans
+ * src/data/demos/), une entrée dans DEMOS ci-dessous et son libellé `demo.tab.<clé>` dans src/i18n/ui.ts.
+ * Sans JS : toutes les démos s'affichent l'une sous l'autre, chacune sous son titre.
+ */
+import Icon from './Icon.astro';
+import DemoTriage from './DemoTriage.astro';
+import DemoJourney from './DemoJourney.astro';
+import DemoDashboard from './DemoDashboard.astro';
+import DemoPipeline from './DemoPipeline.astro';
+import DemoAttribution from './DemoAttribution.astro';
+import type { IconName } from './icons/lucide';
+import type { Lang } from '../i18n/routes';
+import { t } from '../i18n/ui';
+import { DEMO_KEYS, type DemoKey } from '../lib/services';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+
+const DEMOS: Record<DemoKey, { Demo: typeof DemoTriage; icon: IconName }> = {
+  triage: { Demo: DemoTriage, icon: 'bot' },
+  pipeline: { Demo: DemoPipeline, icon: 'workflow' },
+  journey: { Demo: DemoJourney, icon: 'route' },
+  attribution: { Demo: DemoAttribution, icon: 'megaphone' },
+  dashboard: { Demo: DemoDashboard, icon: 'chart-column' },
+};
+
+const tabs = DEMO_KEYS.map((key) => ({ key, label: t(lang, `demo.tab.${key}`), ...DEMOS[key] }));
+---
+
+<div class="dl" data-demo-lab>
+  <div class="dl__tabs" role="tablist" aria-label={t(lang, 'demo.tabsLabel')} hidden data-demo-tabs>
+    {
+      tabs.map((tab, i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`demo-tab-${tab.key}`}
+          aria-controls={`demo-panel-${tab.key}`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1}
+        >
+          <Icon name={tab.icon} />
+          {tab.label}
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="dl__panels">
+    {
+      tabs.map(({ key, label, Demo }) => (
+        <div class="dl__panel" id={`demo-panel-${key}`} data-demo-panel>
+          <h3 class="dl__panel-title">{label}</h3>
+          <Demo lang={lang} id={`home-${key}`} />
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  @layer components {
+    .dl__tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-1);
+      inline-size: fit-content;
+      max-inline-size: 100%;
+      margin-block-end: var(--sp-6);
+      padding: var(--sp-1);
+      border: var(--border-w) solid var(--line);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+
+      &[hidden] {
+        display: none;
+      }
+
+      & [role="tab"] {
+        display: inline-flex;
+        flex: 1 1 auto;
+        gap: var(--sp-2);
+        align-items: center;
+        justify-content: center;
+        min-block-size: var(--control-h);
+        padding-inline: var(--sp-4);
+        border: 0;
+        border-radius: var(--radius-md);
+        background: transparent;
+        color: var(--color-text-2);
+        font-family: var(--font-display);
+        font-size: var(--fs-sm);
+        font-weight: var(--fw-semibold);
+        line-height: var(--lh-tight);
+        text-align: center;
+        cursor: pointer;
+
+        & .icon {
+          flex: none;
+          inline-size: var(--icon-sm);
+          block-size: var(--icon-sm);
+        }
+
+        &:hover {
+          background: var(--surface-2);
+          color: var(--color-text);
+        }
+
+        &[aria-selected="true"] {
+          background: var(--color-action);
+          color: var(--color-on-strong);
+          box-shadow: var(--glow-soft);
+        }
+
+        &:focus-visible {
+          outline: var(--focus-w) solid var(--color-accent);
+          outline-offset: var(--focus-offset);
+        }
+      }
+    }
+
+    .dl__panels {
+      display: grid;
+      gap: var(--sp-12);
+    }
+
+    .dl__panel-title {
+      margin-block-end: var(--sp-4);
+    }
+
+    /* Avec onglets, le titre du panneau est porté par l'onglet (il reste lu par les lecteurs d'écran). */
+    .dl.is-tabbed .dl__panel-title {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+</style>
+
+<script>
+  for (const lab of document.querySelectorAll<HTMLElement>('[data-demo-lab]')) {
+    const list = lab.querySelector<HTMLElement>('[data-demo-tabs]');
+    if (!list) continue;
+    const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const select = (tab: HTMLButtonElement, focus: boolean) => {
+      for (const other of tabs) {
+        const on = other === tab;
+        other.setAttribute('aria-selected', String(on));
+        other.tabIndex = on ? 0 : -1;
+        const panel = document.getElementById(other.getAttribute('aria-controls') ?? '');
+        if (panel) panel.hidden = !on;
+      }
+      if (focus) tab.focus();
+    };
+    for (const panel of lab.querySelectorAll<HTMLElement>('[data-demo-panel]')) {
+      const tab = tabs.find((x) => x.getAttribute('aria-controls') === panel.id);
+      panel.setAttribute('role', 'tabpanel');
+      if (tab) panel.setAttribute('aria-labelledby', tab.id);
+    }
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(tab, false));
+      tab.addEventListener('keydown', (e) => {
+        const n = tabs.length;
+        const next = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+        if (next === undefined) return;
+        e.preventDefault();
+        const target = tabs[next];
+        if (target) select(target, true);
+      });
+    });
+    list.hidden = false;
+    lab.classList.add('is-tabbed');
+    const first = tabs[0];
+    if (first) select(first, false);
+  }
+</script>

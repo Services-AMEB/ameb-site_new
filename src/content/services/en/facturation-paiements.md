@@ -4,7 +4,7 @@ description: "Invoices prepared from the work done, online payments, subscriptio
 order: 2
 icon: "receipt"
 family: "finances-donnees"
-demo: "dashboard"
+demo: "pipeline"
 name: "Billing and payments"
 summary: "Invoices prepared from the work delivered, online payments and reminders that go out without you having to think about them."
 h1: "Invoice faster, follow up without thinking about it"

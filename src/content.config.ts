@@ -55,9 +55,10 @@ const situations = defineCollection({
     order: z.number().int(),
     name: str(),
     context: str().max(160),
-    before: z.array(str()).length(3),
-    system: z.array(str()).length(3),
-    after: z.array(str()).length(3),
+    /** Systèmes réellement livrés (tâche 041), décrits sans client ni chiffre. */
+    scope: z.array(str()).length(3),
+    automated: z.array(str()).length(3),
+    visible: z.array(str()).length(3),
   }),
 });
 
@@ -166,7 +167,6 @@ const confiance = z.object({
   commitments: z.object({ h2: str(), items: z.array(z.object({ text: str(), icon })).length(4) }),
   sensitive: z.object({ h2: str(), paragraphs: z.array(str()).min(1).max(3) }),
   rprp: z.object({ h2: str(), text: str(), email: z.email() }),
-  beforeAfter: z.object({ h2: str(), lead: str() }),
 });
 
 const contact = z.object({

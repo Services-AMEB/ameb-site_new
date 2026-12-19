@@ -4,7 +4,7 @@ description: "Tableaux de bord, intelligence d’affaires, pipelines de données
 order: 7
 icon: "chart-column"
 family: "finances-donnees"
-demo: "dashboard"
+demo: "attribution"
 name: "Tableaux de bord et données"
 summary: "Des tableaux de bord alimentés automatiquement par vos applications, pour décider à partir de chiffres à jour plutôt que de rapports faits à la main."
 h1: "Vos chiffres à jour, sans monter un seul rapport à la main"

@@ -4,7 +4,7 @@ title: "Accessibility statement"
 description: "Our accessibility commitment for the ameb website: WCAG 2.2 level AA target, measures in place, testing, known limitations and how to report a barrier."
 h1: "Accessibility statement"
 lead: "We want everyone to be able to browse this website, understand our services and reach us, however they navigate."
-updated: "2026-11-04"
+updated: "2026-12-18"
 ---
 
 ## Our commitment

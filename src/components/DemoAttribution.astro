@@ -1,0 +1,420 @@
+---
+/**
+ * Démo « Publicité et ventes » (tâche 041, ADR-012) : médias organiques et payants reliés aux ventes,
+ * coût par achat par média et global, part de l'organique, prévision. Inspirée d'un système
+ * réellement livré, données fictives. Période et filtre fonctionnent en CSS (:has), sans JS;
+ * les chiffres sont calculés au build. Aucun appel réseau.
+ */
+import Icon from './Icon.astro';
+import '../styles/demos.css';
+import data from '../data/demos/attribution.json';
+import type { Lang } from '../i18n/routes';
+import { t } from '../i18n/ui';
+import { typo } from '../lib/typo';
+import { formatMoney } from '../lib/calc';
+
+interface Props {
+  lang: Lang;
+  id?: string;
+}
+
+const { lang, id = 'da' } = Astro.props;
+const ui = Object.fromEntries(Object.entries(data.ui[lang]).map(([k, v]) => [k, typo(v, lang)])) as Record<keyof (typeof data.ui)['fr'], string>;
+const loc = lang === 'fr' ? 'fr-CA' : 'en-CA';
+const nf = new Intl.NumberFormat(loc);
+const pf = new Intl.NumberFormat(loc, { style: 'percent', maximumFractionDigits: 0 });
+
+const PERIODS = [
+  { key: '30', label: ui.p30 },
+  { key: '90', label: ui.p90 },
+] as const;
+const FILTERS = [
+  { key: 'all', label: ui.all },
+  { key: 'paid', label: ui.paid },
+  { key: 'organic', label: ui.organic },
+] as const;
+
+const periods = PERIODS.map((p) => {
+  const d = data.periods[p.key];
+  const spendOf = (k: string) => (d.spend as Record<string, number>)[k] ?? 0;
+  const salesOf = (k: string) => (d.sales as Record<string, number>)[k] ?? 0;
+  const rows = data.channels.map((c) => {
+    const spend = spendOf(c.key);
+    const sales = salesOf(c.key);
+    return { key: c.key, type: c.type, name: typo(c[lang], lang), spend, sales, cpa: spend > 0 && sales > 0 ? spend / sales : null };
+  });
+  const totalSales = rows.reduce((a, r) => a + r.sales, 0);
+  const totalSpend = rows.reduce((a, r) => a + r.spend, 0);
+  const organicSales = rows.filter((r) => r.type === 'organic').reduce((a, r) => a + r.sales, 0);
+  const maxSales = Math.max(...rows.map((r) => r.sales));
+  return {
+    ...p,
+    rows: rows.map((r) => ({ ...r, v: r.sales / maxSales })),
+    kpis: [
+      { label: ui.kpiSales, icon: 'receipt', value: nf.format(totalSales) },
+      { label: ui.kpiSpend, icon: 'megaphone', value: formatMoney(totalSpend, lang) },
+      { label: ui.kpiCpa, icon: 'chart-column', value: formatMoney(totalSpend / totalSales, lang) },
+      { label: ui.kpiOrganic, icon: 'search', value: pf.format(organicSales / totalSales) },
+    ] as const,
+    forecast: d.forecast[lang].map((f) => typo(f, lang)),
+  };
+});
+---
+
+<div class="demo-window theme-light da" data-attribution>
+  <div class="demo-window__bar" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="da__body">
+    <div class="da__head">
+      <p class="demo-label">
+        <Icon name="megaphone" />{ui.title}
+        <span class="badge">{t(lang, 'demo.badge.fictive')}</span>
+      </p>
+      <div class="da__controls">
+        <fieldset class="da__fieldset">
+          <legend class="visually-hidden">{ui.period}</legend>
+          <div class="demo-segmented">
+            {
+              PERIODS.map((p, i) => (
+                <label>
+                  <input type="radio" name={`${id}-period`} value={p.key} checked={i === 0} data-period />
+                  {p.label}
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+        <fieldset class="da__fieldset">
+          <legend class="visually-hidden">{ui.filter}</legend>
+          <div class="demo-segmented">
+            {
+              FILTERS.map((f, i) => (
+                <label>
+                  <input type="radio" name={`${id}-filter`} value={f.key} checked={i === 0} data-filter />
+                  {f.label}
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+      </div>
+    </div>
+
+    {
+      periods.map((p) => (
+        <div class="da__period" data-p={p.key}>
+          <ul class="da__kpis" role="list">
+            {p.kpis.map((k) => (
+              <li class="da__kpi">
+                <span class="da__kpi-label">
+                  <Icon name={k.icon} />
+                  {k.label}
+                </span>
+                <strong class="da__kpi-value">{k.value}</strong>
+              </li>
+            ))}
+          </ul>
+
+          <div class="da__grid">
+            <div class="da__panel">
+              <table class="da__table">
+                <caption>{ui.caption}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{ui.colMedia}</th>
+                    <th scope="col" class="da__num">{ui.colSpend}</th>
+                    <th scope="col" class="da__num">{ui.colSales}</th>
+                    <th scope="col" class="da__num">{ui.colCpa}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {p.rows.map((r) => (
+                    <tr data-type={r.type}>
+                      <th scope="row">
+                        <span class="da__media">
+                          {r.name}
+                          <span class="da__type" data-type={r.type}>
+                            {r.type === 'paid' ? ui.typePaid : ui.typeOrganic}
+                          </span>
+                        </span>
+                      </th>
+                      <td class="da__num">
+                        {r.spend > 0 ? (
+                          formatMoney(r.spend, lang)
+                        ) : (
+                          <>
+                            <span aria-hidden="true">—</span>
+                            <span class="visually-hidden">{ui.na}</span>
+                          </>
+                        )}
+                      </td>
+                      <td class="da__num">
+                        <span class="da__sales">
+                          <span class="da__bar" style={`--v: ${r.v.toFixed(3)}`} aria-hidden="true" />
+                          {nf.format(r.sales)}
+                        </span>
+                      </td>
+                      <td class="da__num">
+                        {r.cpa !== null ? (
+                          formatMoney(r.cpa, lang)
+                        ) : (
+                          <>
+                            <span aria-hidden="true">—</span>
+                            <span class="visually-hidden">{ui.na}</span>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="da__panel da__forecast">
+              <p class="demo-label">
+                <Icon name="route" />
+                {ui.forecast}
+                <span class="badge">{t(lang, 'demo.badge.sim')}</span>
+              </p>
+              <ul class="checklist" role="list">
+                {p.forecast.map((f) => (
+                  <li>
+                    <Icon name="arrow-right" />
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  @layer components {
+    .da__body {
+      display: grid;
+      gap: var(--sp-6);
+      padding: var(--sp-4);
+
+      @media (min-width: 640px) {
+        padding: var(--sp-6);
+      }
+    }
+
+    .da__head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-4);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .da__controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-2);
+    }
+
+    .da__fieldset {
+      border: 0;
+      padding: 0;
+      margin: 0;
+      min-inline-size: 0;
+    }
+
+    /* Une seule période visible; filtre des médias : CSS seulement (fonctionne sans JS) */
+    .da__period {
+      display: none;
+      gap: var(--sp-6);
+    }
+
+    .da:has([data-period][value="30"]:checked) [data-p="30"],
+    .da:has([data-period][value="90"]:checked) [data-p="90"] {
+      display: grid;
+    }
+
+    .da:has([data-filter][value="paid"]:checked) tr[data-type="organic"],
+    .da:has([data-filter][value="organic"]:checked) tr[data-type="paid"] {
+      display: none;
+    }
+
+    .da__kpis {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--sp-3);
+
+      @media (min-width: 768px) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .da__kpi {
+      display: grid;
+      gap: var(--sp-2);
+      align-content: start;
+      padding: var(--sp-4);
+      border: var(--border-w) solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--grad-tile);
+    }
+
+    .da__kpi-label {
+      display: flex;
+      gap: var(--sp-2);
+      align-items: center;
+      font-size: var(--fs-sm);
+      color: var(--color-text-2);
+
+      & .icon {
+        flex: none;
+        inline-size: var(--icon-sm);
+        block-size: var(--icon-sm);
+        color: var(--jade-600);
+      }
+    }
+
+    .da__kpi-value {
+      font-family: var(--font-display);
+      font-size: var(--fs-2xl);
+      line-height: var(--lh-tight);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .da__grid {
+      display: grid;
+      gap: var(--sp-4);
+
+      @media (min-width: 900px) {
+        grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      }
+    }
+
+    .da__panel {
+      padding: var(--sp-2);
+
+      @media (min-width: 640px) {
+        padding: var(--sp-4);
+      }
+
+      border: var(--border-w) solid var(--line);
+      border-radius: var(--radius-lg);
+      min-inline-size: 0;
+      overflow-x: auto;
+    }
+
+    .da__table {
+      inline-size: 100%;
+      border-collapse: collapse;
+      font-size: var(--fs-xs);
+
+      @media (min-width: 640px) {
+        font-size: var(--fs-sm);
+      }
+
+      font-variant-numeric: tabular-nums;
+
+      & caption {
+        margin-block-end: var(--sp-3);
+        font-weight: var(--fw-semibold);
+        text-align: start;
+      }
+
+      & th,
+      & td {
+        padding: var(--sp-2) var(--sp-1);
+
+        @media (min-width: 640px) {
+          padding: var(--sp-2);
+        }
+
+        border-block-end: var(--border-w) solid var(--line);
+        text-align: start;
+        vertical-align: middle;
+      }
+
+      & thead th {
+        color: var(--color-text-2);
+        font-weight: var(--fw-semibold);
+      }
+
+      & tbody th {
+        font-weight: var(--fw-medium);
+      }
+    }
+
+    .da__table .da__num {
+      text-align: end;
+    }
+
+    .da__table td.da__num {
+      white-space: nowrap;
+    }
+
+    /* Nom du média, puis son type (payant ou organique) dessous : tableau lisible sur mobile */
+    .da__media {
+      display: grid;
+      gap: var(--sp-1);
+      justify-items: start;
+    }
+
+    .da__type {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-1);
+      padding: 0 var(--sp-2);
+      border: var(--border-w) solid var(--line);
+      border-radius: var(--radius-round);
+      font-size: var(--fs-xs);
+      white-space: nowrap;
+
+      /* Payant : pastille pleine; organique : pastille cerclée (forme + texte) */
+      &::before {
+        content: "";
+        inline-size: var(--sp-2);
+        block-size: var(--sp-2);
+        border-radius: var(--radius-round);
+        background: var(--jade-600);
+      }
+
+      &[data-type="organic"]::before {
+        background: transparent;
+        box-shadow: inset 0 0 0 var(--border-w) var(--jade-600);
+      }
+    }
+
+    .da__sales {
+      display: inline-flex;
+      gap: var(--sp-2);
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .da__bar {
+      display: none;
+      inline-size: calc(var(--v) * var(--sp-16));
+      block-size: var(--sp-2);
+      border-radius: var(--radius-round);
+      background: var(--jade-600);
+
+      @media (min-width: 640px) {
+        display: inline-block;
+      }
+    }
+
+    .da__forecast {
+      display: grid;
+      gap: var(--sp-3);
+      align-content: start;
+      font-size: var(--fs-sm);
+
+      & .icon {
+        color: var(--jade-600);
+      }
+    }
+  }
+</style>
