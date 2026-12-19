@@ -21,7 +21,7 @@ Demande du propriétaire (2026-12-19) : retirer l'allure « générée par IA »
 11. Correction (propriétaire : toujours figé dans Safari, réglage de mouvement désactivé; ADR-021) : plus aucun élément animé sous un masque ou un filtre; fondus de bord par un voile dans la couleur du fond; vérifié dans WebKitGTK. En mouvement réduit, le réseau s'exécute en fondus (choix du propriétaire).
 12. Cause trouvée dans WebKitGTK (même moteur que Safari) : scripts exécutés avant la feuille de style, durée CSS lue trop tôt (`NaN`), exception de `getPointAtLength(NaN)` qui arrêtait la boucle. Lectures CSS différées avec repli, boucles protégées, sonde `scripts/webkit-probe.py` et test `tests/webkit-timing.spec.ts`.
 13. Toujours figé chez le propriétaire : imbrication CSS native (Safari 16.5+) déroulée à la compilation (`vite.build.cssTarget`, Safari 15.4+); panneau « Diagnostic du navigateur » dans le guide de style pour mesurer le problème dans le Safari concerné.
-14. Ajout (propriétaire, ADR-018) : scène silo 30 % plus rapide; sous 1024 px, les étapes avancent et reculent au défilement, sans minuterie.
+14. Ajout (propriétaire, ADR-018) : scène silo 30 % plus rapide. Étapes au défilement sur téléphone essayées puis retirées (choix du propriétaire) : minuterie à toutes les largeurs.
 
 ## Fichiers
 
@@ -33,7 +33,7 @@ Demande du propriétaire (2026-12-19) : retirer l'allure « générée par IA »
 - Hero : H1 visible immédiatement, deux boutons sur une rangée dès 640 px, aucun logo d'éditeur; scène 3D en perspective avec un réseau (au moins 15 nœuds, 30 liaisons, 8 jonctions); étiquettes dans l'écran, ni sur le texte ni entre elles, de 390 à 1920 px (FR et EN); signaux après le chargement, arrêtés hors écran, en mouvement réduit et avec l'interrupteur. Bas de la scène flouté et fondu dans le fond; aucun élément SVG animé ni aucun élément animé sous un masque ou un filtre (Safari); fondus seulement en mouvement réduit.
 - Compatibilité : aucun `pathLength`, `offset-path`, `animation-timeline` ni `view-timeline` dans `src/`; mouvement vérifié dans Safari sur l'aperçu.
 - Contraste ≥ 4,5:1 pour chaque texte sur chaque palier (`tests/unit/contrast.test.ts`); axe sans violation grave.
-- Scène silo : aucun bouton ni champ dans la section; lecture en boucle (1 → 4, puis retour en fondu); couches décalées selon leur profondeur et fondu d'entrée et de sortie au défilement; figée hors écran; étape 4 sans mouvement en mouvement réduit, en pause et sans JS. Une étape dure 3,2 s en lecture automatique (dès 1024 px); en dessous, la position de la page fixe l'étape (1 → 4 en descendant, retour en remontant) et rien n'avance tout seul.
+- Scène silo : aucun bouton ni champ dans la section; lecture en boucle (1 → 4, puis retour en fondu); couches décalées selon leur profondeur et fondu d'entrée et de sortie au défilement; figée hors écran; étape 4 sans mouvement en mouvement réduit, en pause et sans JS. Une étape dure 3,2 s en lecture automatique, à toutes les largeurs.
 - WebKit : `scripts/webkit-probe.py` sans erreur, hero et scène silo animés (pixels qui changent > 0), en mouvement normal comme réduit.
 - Captures de référence régénérées en CI (Actions → CI → « Run workflow », case « captures »).
 

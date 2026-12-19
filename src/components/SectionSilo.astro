@@ -366,11 +366,6 @@ const KPI_ARC = Math.round(2 * Math.PI * 20 * 10) / 10;
       color: var(--color-muted);
     }
 
-    /* Mode défilement (moins de 1024 px) : la barre de l'étape en cours suit la position de la page. */
-    .silo.is-scrolled .silo__step[aria-current="step"]::after {
-      transform: scaleX(var(--step-progress, 0));
-    }
-
     .silo__step[aria-current="step"] {
       border-color: var(--color-tint-line);
       background: var(--color-tint);
@@ -1074,24 +1069,6 @@ const KPI_ARC = Math.round(2 * Math.PI * 20 * 10) / 10;
     };
 
     /*
-     * Téléphone et tablette (moins de 1024 px, demande du propriétaire) : pas de minuterie, c'est le défilement
-     * qui fait avancer la scène. Progression de 0 à 1 pendant que le centre de la scène passe de 80 % à 20 % de
-     * la hauteur de l'écran : étapes 1, 2, 3 puis 4; en remontant, la scène revient en arrière. La barre de
-     * l'étape en cours suit le défilement (--step-progress).
-     */
-    const narrow = window.matchMedia('(max-width: 1023px)');
-    const scrollMode = () => narrow.matches && !still();
-    const scrollStep = () => {
-      const box = stage.getBoundingClientRect();
-      const vh = window.innerHeight;
-      const p = Math.min(1, Math.max(0, (vh * 0.8 - (box.top + box.height / 2)) / (vh * 0.6)));
-      if (!Number.isFinite(p)) return;
-      const i = Math.min(LAST, Math.floor(p * items.length));
-      if (i !== step) show(i);
-      items[i]?.style.setProperty('--step-progress', Math.min(1, Math.max(0, p * items.length - i)).toFixed(3));
-    };
-
-    /*
      * Parallaxe au défilement : --scroll va de 0 (la scène entre par le bas de l'écran) à 1 (elle sort par le haut).
      * Écouteur passif, une mise à jour par image au plus, seulement quand la scène est à l'écran.
      */
@@ -1105,7 +1082,6 @@ const KPI_ARC = Math.round(2 * Math.PI * 20 * 10) / 10;
       const box = stage.getBoundingClientRect();
       const vh = window.innerHeight;
       stage.style.setProperty('--scroll', Math.min(1, Math.max(0, (vh - box.top) / (vh + box.height))).toFixed(4));
-      if (scrollMode()) scrollStep();
     };
     const onScroll = () => {
       if (ticking || offscreen()) return;
@@ -1127,16 +1103,6 @@ const KPI_ARC = Math.round(2 * Math.PI * 20 * 10) / 10;
 
     /** Arme la minuterie de l'étape en cours (une seule fois par étape : la barre de progression reste en phase). */
     const schedule = (force = false) => {
-      // Mode défilement (téléphone, tablette) : aucune minuterie, les étapes suivent la position de la page.
-      if (scrollMode()) {
-        window.clearTimeout(timer);
-        armed = false;
-        root.classList.remove('is-playing', 'is-fading');
-        root.classList.add('is-scrolled');
-        runFlow();
-        return;
-      }
-      root.classList.remove('is-scrolled');
       const on = playing();
       root.classList.toggle('is-playing', on);
       runFlow();
@@ -1175,9 +1141,9 @@ const KPI_ARC = Math.round(2 * Math.PI * 20 * 10) / 10;
       armed = false;
       root.classList.remove('is-fading');
       const on = !still();
-      root.classList.toggle('is-auto', on && !narrow.matches);
+      root.classList.toggle('is-auto', on);
       jump(on ? 0 : LAST);
-      parallax(); // en mode défilement, pose aussitôt l'étape qui correspond à la position de la page
+      parallax();
       schedule();
     };
 
@@ -1198,11 +1164,9 @@ const KPI_ARC = Math.round(2 * Math.PI * 20 * 10) / 10;
 
     // Interrupteur global des animations (pied de page, WCAG 2.2.2) : état final à l'arrêt, reprise à la relance.
     document.addEventListener('ameb:motion', start);
-    // Safari antérieur à 14 : MediaQueryList n'a que addListener. Passage ordinateur ↔ téléphone : on repart.
-    for (const query of [reduce, narrow]) {
-      if (typeof query.addEventListener === 'function') query.addEventListener('change', start);
-      else (query as unknown as { addListener(cb: typeof start): void }).addListener(start);
-    }
+    // Safari antérieur à 14 : MediaQueryList n'a que addListener.
+    if (typeof reduce.addEventListener === 'function') reduce.addEventListener('change', start);
+    else (reduce as unknown as { addListener(cb: typeof start): void }).addListener(start);
 
     start();
   }
