@@ -1,17 +1,20 @@
 ---
 /**
- * Démo « Tableau de bord » (données fictives, ADR-012).
- * Sans JS : le choix de période fonctionne en CSS (:has), données lisibles en tableau.
- * Avec JS : « Simuler une nouvelle demande » met à jour les chiffres et l'activité.
- * Histogramme : une seule série, une couleur, pas de légende; vue tableau fournie.
+ * Démo « Tableau de bord » (données fictives, ADR-012) : ventes et facturation de l'année, inspirées d'un
+ * tableau de bord réellement livré (entonnoir par étape, facturé cumulé par année), sans vocabulaire
+ * propre à un client (tâche 044).
+ * Sans JS : le choix de l’année comparée fonctionne en CSS (:has); chaque graphique a sa vue tableau.
+ * Avec JS : « Simuler une nouvelle demande » ajoute un dossier à la première étape, recalcule les parts
+ * et alimente l'activité en direct.
+ * Graphiques : SVG calculé au build, libellés en HTML (jamais de <text> SVG), jade = année en cours.
  */
 import Icon from './Icon.astro';
 import '../styles/demos.css';
 import data from '../data/demos/tableau.json';
 import type { IconName } from './icons/lucide';
 import type { Lang } from '../i18n/routes';
-import { t, type UiKey } from '../i18n/ui';
-import { typo } from '../lib/typo';
+import { t } from '../i18n/ui';
+import { NBSP, typo } from '../lib/typo';
 
 interface Props {
   lang: Lang;
@@ -19,32 +22,64 @@ interface Props {
 }
 
 const { lang, id = 'dd' } = Astro.props;
-const PERIODS = [
-  { key: '7', label: 'dash.p7' },
-  { key: '30', label: 'dash.p30' },
-  { key: '90', label: 'dash.p90' },
-] as const satisfies readonly { key: keyof typeof data.periods; label: UiKey }[];
-const nf = new Intl.NumberFormat(lang === 'fr' ? 'fr-CA' : 'en-CA');
-const periods = PERIODS.map((p) => {
-  const d = data.periods[p.key];
-  const max = Math.max(...d.bars);
-  const scale = Math.ceil(max / 5) * 5;
-  return {
-    ...p,
-    ...d,
-    scale,
-    requests: d.bars.reduce((a, b) => a + b, 0),
-    chartTitle: t(lang, d.unit === 'week' ? 'dash.chart.week' : 'dash.chart.day'),
-  };
+const ui = Object.fromEntries(Object.entries(data.ui[lang]).map(([k, v]) => [k, typo(v, lang)])) as Record<keyof (typeof data.ui)['fr'], string>;
+const loc = lang === 'fr' ? 'fr-CA' : 'en-CA';
+const nf = new Intl.NumberFormat(loc);
+const pf = new Intl.NumberFormat(loc, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const gapf = new Intl.NumberFormat(loc, { style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 0 });
+const kd = (v: number) => (lang === 'fr' ? `${nf.format(v)}${NBSP}k$` : `$${nf.format(v)}K`);
+const r1 = (v: number) => Math.round(v * 10) / 10;
+
+// Facturé cumulé : x = semaine (0 à WEEKS), y = montant (0 à YMAX k$), en pour cent du tracé.
+const WEEKS = data.weeks;
+const YMAX = 800;
+const X = (w: number) => r1((w / WEEKS) * 100);
+const Y = (v: number) => r1(100 - (v / YMAX) * 100);
+// Tracé compact : viewBox en semaines × k$, une semaine = un pas relatif (« 1-23 » = +23 k$, cumul croissant)
+const path = (vals: number[]) => `M0 ${YMAX - (vals[0] ?? 0)}l` + vals.slice(1).map((v, i) => `1-${Math.max(0, v - (vals[i] ?? 0))}`).join(' ');
+const wk = (w: number) => `${ui.wk}${String(w).padStart(2, '0')}`;
+
+const cur = data.editions.find((e) => e.key === data.current) ?? data.editions[data.editions.length - 1]!;
+const week = cur.billed.length - 1;
+const billed = cur.billed[week] ?? 0;
+const previous = data.editions.filter((e) => e.key !== cur.key).reverse();
+const editions = [...data.editions].map((e) => e.key);
+const ticks = [200, 400, 600, 800];
+// Repères : début de l'exercice puis chaque trimestre
+const xTicks = [0, 1, 2, 3, 4].map((q) => Math.round((q * WEEKS) / 4));
+// Éditions comparées repérées par leur position (0 = la plus récente), jamais par l'année : le CSS ne dépend pas des données
+const comparisons = previous.map((e, i) => {
+  const then = e.billed[week] ?? 0;
+  return { key: e.key, i: String(i), then, gap: then > 0 ? gapf.format(billed / then - 1) : '—', end: e.billed[e.billed.length - 1] ?? 0 };
 });
+// « 2027, en cours » : deux morceaux insécables, le libellé passe sur deux lignes dans un tracé étroit
+const cut = ui.current.indexOf(', ');
+const [curA, curB] = cut > 0 ? [ui.current.slice(0, cut + 1), ui.current.slice(cut + 2)] : [ui.current, ''];
+
+// Entonnoir : part de chaque étape (barres à l'échelle de la plus grande part)
+const total = data.stages.reduce((a, s) => a + s.n, 0);
+const maxStage = Math.max(...data.stages.map((s) => s.n));
+const stages = data.stages.map((s) => ({ n: s.n, name: typo(s[lang], lang), share: pf.format(s.n / total), v: (s.n / maxStage).toFixed(3) }));
+const firstStage = data.stages[0]?.n ?? 0;
+
 const KPIS = [
-  { key: 'requests', label: 'dash.kpi.requests', icon: 'inbox' },
-  { key: 'quotes', label: 'dash.kpi.quotes', icon: 'file-text' },
-  { key: 'overdue', label: 'dash.kpi.overdue', icon: 'receipt' },
-  { key: 'open', label: 'dash.kpi.open', icon: 'life-buoy' },
-] as const;
-const value = (p: (typeof periods)[number], k: (typeof KPIS)[number]['key']) => (k === 'requests' ? p.requests : p.kpis[k]);
+  { icon: 'receipt', label: ui.kpiBilled, value: kd(billed), note: ui.kpiBilledNote.replace('{w}', String(week)).replace('{n}', String(WEEKS)) },
+  { icon: 'chart-column', label: ui.kpiGap, gap: true },
+  { icon: 'folder-kanban', label: ui.kpiFiles, value: nf.format(total), note: ui.kpiFilesNote, kpi: 'files', n: total },
+  { icon: 'inbox', label: ui.kpiRequests, value: nf.format(firstStage), note: ui.kpiRequestsNote, kpi: 'requests', n: firstStage },
+] as const satisfies readonly { icon: IconName; label: string; value?: string; note?: string; kpi?: string; n?: number; gap?: boolean }[];
+
 const incoming = data.incoming.map((e) => typo(e[lang], lang));
+// Numéros d'occasion ou de facture (« OCC-2041 ») : jamais coupés au trait d'union
+const ids = (v: string) => v.split(/([A-Z]+-\d+)/);
+// Vues tableau : chaînes HTML sans attributs de portée, pour alléger l'accueil (cellules stylées avec :global)
+const notYet = `<span aria-hidden="true">—</span><span class="visually-hidden">${ui.notYet}</span>`;
+const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const stageRows = stages.map((s) => `<tr data-stage-row><th scope="row">${esc(s.name)}</th><td>${nf.format(s.n)}</td><td>${s.share}</td></tr>`).join('');
+const weekRows = Array.from(
+  { length: WEEKS + 1 },
+  (_, w) => `<tr><th scope="row">${wk(w)}</th>${data.editions.map((e) => `<td>${e.billed[w] === undefined ? notYet : nf.format(e.billed[w])}</td>`).join('')}</tr>`,
+).join('');
 ---
 
 <div class="demo-window theme-light dd" data-dashboard data-lang={lang}>
@@ -52,17 +87,17 @@ const incoming = data.incoming.map((e) => typo(e[lang], lang));
   <div class="dd__body">
     <div class="dd__head">
       <p class="demo-label">
-        <Icon name="chart-column" />{t(lang, 'dash.title')}
+        <Icon name="chart-column" />{ui.title}
         <span class="badge">{t(lang, 'demo.badge.fictive')}</span>
       </p>
-      <fieldset class="dd__period">
-        <legend class="visually-hidden">{t(lang, 'dash.period')}</legend>
+      <fieldset class="dd__cmp">
+        <legend>{ui.compare}</legend>
         <div class="demo-segmented">
           {
-            periods.map((p, i) => (
+            comparisons.map((c, i) => (
               <label>
-                <input type="radio" name={`${id}-period`} value={p.key} checked={i === 0} data-period />
-                {t(lang, p.label)}
+                <input type="radio" name={`${id}-cmp`} value={c.i} checked={i === 0} data-cmp />
+                {c.key}
               </label>
             ))
           }
@@ -76,68 +111,110 @@ const incoming = data.incoming.map((e) => typo(e[lang], lang));
           <li class="dd__kpi">
             <span class="dd__kpi-label">
               <Icon name={k.icon} />
-              {t(lang, k.label)}
+              {k.label}
             </span>
-            {periods.map((p) => (
-              <strong class="dd__kpi-value" data-p={p.key} data-kpi={k.key} data-n={value(p, k.key)}>
-                {nf.format(value(p, k.key))}
-              </strong>
-            ))}
+            {'gap' in k ? (
+              comparisons.map((c) => (
+                <span class="dd__gap" data-ed={c.i}>
+                  <strong class="dd__kpi-value">{c.gap}</strong>
+                  <span class="dd__kpi-note">{ui.kpiGapNote.replace('{e}', c.key)}</span>
+                </span>
+              ))
+            ) : (
+              <>
+                <strong class="dd__kpi-value" data-kpi={'kpi' in k ? k.kpi : undefined} data-n={'n' in k ? k.n : undefined}>
+                  {k.value}
+                </strong>
+                <span class="dd__kpi-note">{k.note}</span>
+              </>
+            )}
           </li>
         ))
       }
     </ul>
 
     <div class="dd__grid">
-      <div class="dd__panel">
-        {
-          periods.map((p) => (
-            <figure class="dd__chart" data-p={p.key}>
-              <figcaption class="dd__chart-title">{p.chartTitle}</figcaption>
-              <div class="dd__plot" aria-hidden="true">
-                <span class="dd__scale">{nf.format(p.scale)}</span>
-                <div class="dd__bars" style={`--n: ${p.bars.length}`}>
-                  {p.bars.map((v, i) => (
-                    <span
-                      class="dd__bar"
-                      style={`--v: ${v / p.scale}`}
-                      data-tip={`${p.labels[lang][i]} · ${nf.format(v)}`}
-                      data-last={i === p.bars.length - 1 ? '' : undefined}
-                    />
-                  ))}
-                </div>
-                <span class="dd__axis">
-                  <span>{p.labels[lang][0]}</span>
-                  <span>{p.labels[lang][p.labels[lang].length - 1]}</span>
+      <figure class="dd__panel dd__fig">
+        <figcaption>
+          <span class="dd__fig-title">{ui.cumTitle}</span>
+          <span class="dd__fig-note">{ui.cumNote}</span>
+        </figcaption>
+        <div class="dd__cum" aria-hidden="true">
+          <div class="dd__yaxis">
+            {ticks.map((v) => <span style={`--y: ${Y(v)}`}>{kd(v)}</span>)}
+          </div>
+          <div class="dd__plot">
+            <svg viewBox={`0 0 ${WEEKS} ${YMAX}`} preserveAspectRatio="none" focusable="false">
+              {previous.map((e, i) => <path class="dd__line" data-ed={String(i)} d={path(e.billed)} />)}
+              <path class="dd__line dd__line--cur" d={path(cur.billed)} />
+            </svg>
+            <span class="dd__today" style={`--x: ${X(week)}`}><span>{ui.today}</span></span>
+            {comparisons.map((c) => <span class="dd__dot dd__dot--cmp" data-ed={c.i} style={`--x: ${X(week)}; --y: ${Y(c.then)}`} />)}
+            <span class="dd__dot" style={`--x: ${X(week)}; --y: ${Y(billed)}`} />
+            <span class="dd__cur-label" style={`--x: ${X(week)}; --y: ${Y(billed)}`}>
+              <span>{curA}</span> <span>{curB}</span>
+            </span>
+          </div>
+          <div class="dd__ends">
+            {comparisons.map((c) => <span class="dd__end" data-ed={c.i} style={`--y: ${Y(c.end)}`}>{c.key}</span>)}
+          </div>
+          <div class="dd__xaxis">
+            {xTicks.map((w) => <span style={`--x: ${X(w)}`}>{wk(w)}</span>)}
+          </div>
+        </div>
+        <details class="dd__table">
+          <summary>{t(lang, 'dash.table')}</summary>
+          <section class="dd__scroll" tabindex="0" aria-label={ui.cumCaption}>
+            <table>
+              <caption>{ui.cumCaption}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{ui.week}</th>
+                  {editions.map((e) => <th scope="col">{e}</th>)}
+                </tr>
+              </thead>
+              <tbody set:html={weekRows} />
+            </table>
+          </section>
+        </details>
+      </figure>
+
+      <figure class="dd__panel dd__fig">
+        <figcaption>
+          <span class="dd__fig-title">{ui.funnelTitle}</span>
+          <span class="dd__fig-note">{ui.funnelNote}</span>
+        </figcaption>
+        <ol class="dd__stages" role="list">
+          {
+            stages.map((s) => (
+              <li data-stage data-n={s.n} style={`--v: ${s.v}`}>
+                <span>{s.name}</span>
+                <span class="dd__share" data-share>
+                  {s.share}
                 </span>
-              </div>
-              <details class="dd__table">
-                <summary>{t(lang, 'dash.table')}</summary>
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t(lang, 'dash.colPeriod')}</th>
-                      <th scope="col">{t(lang, 'dash.colValue')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {p.bars.map((v, i) => (
-                      <tr>
-                        <th scope="row">{p.labels[lang][i]}</th>
-                        <td data-last-cell={i === p.bars.length - 1 ? '' : undefined}>{nf.format(v)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </details>
-            </figure>
-          ))
-        }
-      </div>
+              </li>
+            ))
+          }
+        </ol>
+        <details class="dd__table">
+          <summary>{t(lang, 'dash.table')}</summary>
+          <table>
+            <caption>{ui.funnelTitle}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{ui.colStage}</th>
+                <th scope="col">{ui.colFiles}</th>
+                <th scope="col">{ui.colShare}</th>
+              </tr>
+            </thead>
+            <tbody set:html={stageRows} />
+          </table>
+        </details>
+      </figure>
 
       <div class="dd__panel dd__live">
         <div class="dd__live-head">
-          <p class="demo-label"><span class="dd__pulse" aria-hidden="true"></span>{t(lang, 'dash.live')}</p>
+          <p class="dd__fig-title dd__live-title"><span class="dd__pulse" aria-hidden="true"></span>{t(lang, 'dash.live')}</p>
           <button type="button" class="btn btn--secondary btn--sm" data-simulate hidden><Icon name="inbox" />{t(lang, 'dash.simulate')}</button>
         </div>
         <ol class="dd__feed" data-feed>
@@ -145,31 +222,31 @@ const incoming = data.incoming.map((e) => typo(e[lang], lang));
             data.activity.map((a) => (
               <li>
                 <time>{a.time}</time>
-                <span>{typo(a[lang], lang)}</span>
+                <span>{ids(typo(a[lang], lang)).map((p, i) => (i % 2 ? <span class="dd__id">{p}</span> : p))}</span>
               </li>
             ))
           }
         </ol>
         <p class="visually-hidden" aria-live="polite" data-dash-announce></p>
       </div>
-    </div>
 
-    <div class="dd__sources">
-      <p class="dd__sources-title">{t(lang, 'dash.sources')}</p>
-      <ul role="list">
-        {
-          data.sources.map((s) => (
-            <li>
-              <Icon name={s.icon as IconName} />
-              <span>{s[lang]}</span>
-              <span class="dd__synced">{t(lang, 'dash.synced')}</span>
-            </li>
-          ))
-        }
-      </ul>
+      <div class="dd__panel dd__sources">
+        <p class="dd__fig-title">{t(lang, 'dash.sources')}</p>
+        <ul role="list">
+          {
+            data.sources.map((s) => (
+              <li>
+                <Icon name={s.icon as IconName} />
+                <span>{s[lang]}</span>
+                <span class="dd__synced">{t(lang, 'dash.synced')}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
     </div>
   </div>
-  <template data-dash-strings data-now={t(lang, 'dash.now')} data-announce={t(lang, 'dash.announce')} data-incoming={JSON.stringify(incoming)}></template>
+  <template data-dash-strings data-now={t(lang, 'dash.now')} data-announce={ui.announce} data-incoming={JSON.stringify(incoming)}></template>
 </div>
 
 <style>
@@ -177,7 +254,11 @@ const incoming = data.incoming.map((e) => typo(e[lang], lang));
     .dd__body {
       display: grid;
       gap: var(--sp-6);
-      padding: var(--sp-6);
+      padding: var(--sp-4);
+
+      @media (min-width: 640px) {
+        padding: var(--sp-6);
+      }
     }
 
     .dd__head {
@@ -188,23 +269,23 @@ const incoming = data.incoming.map((e) => typo(e[lang], lang));
       justify-content: space-between;
     }
 
-    .dd__period {
+    /* Édition comparée : légende visible à gauche des options (fonctionne sans JS) */
+    .dd__cmp {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-2);
+      align-items: center;
       border: 0;
       padding: 0;
       margin: 0;
       min-inline-size: 0;
-    }
 
-    /* Une seule période visible (fonctionne sans JS) */
-    .dd__kpi-value,
-    .dd__chart {
-      display: none;
-    }
-
-    .dd:has([data-period][value="7"]:checked) [data-p="7"],
-    .dd:has([data-period][value="30"]:checked) [data-p="30"],
-    .dd:has([data-period][value="90"]:checked) [data-p="90"] {
-      display: grid;
+      & legend {
+        float: inline-start;
+        padding: 0;
+        font-size: var(--fs-sm);
+        color: var(--color-text-2);
+      }
     }
 
     .dd__kpis {
@@ -222,12 +303,17 @@ const incoming = data.incoming.map((e) => typo(e[lang], lang));
 
     .dd__kpi {
       display: grid;
-      gap: var(--sp-2);
-      padding: var(--sp-4);
+      gap: var(--sp-1);
+      align-content: start;
+      padding: var(--sp-3);
       border: var(--border-w) solid var(--line);
       border-radius: var(--radius-md);
       background: var(--grad-tile);
       transition: border-color var(--dur-base) var(--ease-out);
+
+      @media (min-width: 640px) {
+        padding: var(--sp-4);
+      }
 
       &.is-updated {
         border-color: var(--jade-600);
@@ -238,10 +324,13 @@ const incoming = data.incoming.map((e) => typo(e[lang], lang));
       display: flex;
       gap: var(--sp-2);
       align-items: center;
+      margin-block-end: var(--sp-1);
       font-size: var(--fs-sm);
+      line-height: var(--lh-snug);
       color: var(--color-text-2);
 
       & .icon {
+        flex: none;
         inline-size: var(--icon-sm);
         block-size: var(--icon-sm);
         color: var(--jade-600);
@@ -250,9 +339,24 @@ const incoming = data.incoming.map((e) => typo(e[lang], lang));
 
     .dd__kpi-value {
       font-family: var(--font-display);
-      font-size: var(--fs-2xl);
+      font-size: var(--fs-xl);
+      font-weight: var(--fw-semibold);
       line-height: var(--lh-tight);
-      font-variant-numeric: tabular-nums;
+
+      @media (min-width: 640px) {
+        font-size: var(--fs-2xl);
+      }
+    }
+
+    .dd__kpi-note {
+      font-size: var(--fs-xs);
+      color: var(--color-text-2);
+    }
+
+    /* Écart : une valeur par édition comparée, une seule visible (voir « Édition comparée ») */
+    .dd__gap {
+      display: none;
+      gap: var(--sp-1);
     }
 
     .dd__grid {
@@ -265,80 +369,255 @@ const incoming = data.incoming.map((e) => typo(e[lang], lang));
     }
 
     .dd__panel {
-      padding: var(--sp-4);
+      display: grid;
+      gap: var(--sp-3);
+      align-content: start;
+      margin: 0;
+      padding: var(--sp-3);
       border: var(--border-w) solid var(--line);
       border-radius: var(--radius-lg);
       min-inline-size: 0;
+
+      @media (min-width: 640px) {
+        padding: var(--sp-4);
+      }
     }
 
-    .dd__chart {
-      gap: var(--sp-3);
-      margin: 0;
-    }
-
-    .dd__chart-title {
-      font-weight: var(--fw-semibold);
-      font-size: var(--fs-sm);
-    }
-
-    .dd__plot {
+    .dd__fig figcaption {
       display: grid;
       gap: var(--sp-1);
     }
 
-    .dd__scale,
-    .dd__axis {
+    .dd__fig-title {
+      font-family: var(--font-display);
+      font-weight: var(--fw-semibold);
+      font-size: var(--fs-sm);
+    }
+
+    .dd__fig-note {
       font-size: var(--fs-xs);
       color: var(--color-text-2);
-      font-variant-numeric: tabular-nums;
     }
 
-    .dd__axis {
-      display: flex;
-      justify-content: space-between;
-    }
+    /* Facturé cumulé : axe Y | tracé | noms des éditions précédentes, puis axe X */
+    .dd__cum {
+      --plot-h: calc(var(--sp-32) + var(--sp-16));
 
-    .dd__bars {
-      position: relative;
       display: grid;
-      grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-      gap: var(--focus-w);
-      align-items: end;
-      block-size: calc(var(--sp-32) + var(--sp-8));
-      border-block: var(--border-w) solid var(--line);
-      background: linear-gradient(var(--line), var(--line)) 0 50% / 100% var(--border-w) no-repeat;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      column-gap: var(--sp-2);
+      padding-block-start: var(--sp-2);
+      font-size: var(--fs-xs);
+      line-height: var(--lh-tight);
+      color: var(--color-text-2);
+      font-variant-numeric: tabular-nums;
+
+      @media (min-width: 900px) {
+        --plot-h: calc(var(--sp-32) * 2);
+      }
     }
 
-    .dd__bar {
+    .dd__yaxis,
+    .dd__ends,
+    .dd__xaxis {
       position: relative;
-      block-size: calc(var(--v) * 100%);
-      min-block-size: var(--border-w);
-      background: var(--jade-600);
-      border-radius: var(--sp-1) var(--sp-1) 0 0;
+    }
 
-      &[data-last] {
-        background: var(--jade-900);
+    .dd__yaxis {
+      display: grid;
+      justify-items: end;
+
+      & span {
+        grid-area: 1 / 1;
+        align-self: start;
+        translate: 0 -50%;
+        margin-block-start: calc(var(--y) * var(--plot-h) / 100);
       }
+    }
 
-      &::after {
-        content: attr(data-tip);
+    .dd__plot {
+      position: relative;
+      block-size: var(--plot-h);
+      border-block-end: var(--border-w) solid var(--line-strong);
+      background: repeating-linear-gradient(to bottom, var(--line) 0 var(--border-w), transparent var(--border-w) 25%);
+
+      & svg {
         position: absolute;
-        inset-block-end: calc(100% + var(--sp-1));
-        inset-inline-start: 50%;
-        translate: -50% 0;
-        padding: var(--sp-1) var(--sp-2);
-        border-radius: var(--radius-sm);
-        background: var(--slate-800);
-        color: var(--white);
-        font-size: var(--fs-xs);
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        overflow: visible;
+      }
+    }
+
+    /* Éditions non comparées : trait fin, couleur pleine (5:1 sur blanc); comparée : 2 px, ardoise foncée */
+    .dd__line {
+      fill: none;
+      stroke: var(--color-idle);
+      stroke-width: 1;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .dd__line--cur {
+      stroke: var(--jade-600);
+      stroke-width: 2;
+    }
+
+    .dd__today {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(var(--x) * 1%);
+      border-inline-start: var(--border-w) dashed var(--color-muted);
+
+      & span {
+        position: absolute;
+        inset-block-end: var(--sp-1);
+        inset-inline-start: var(--sp-1);
+        padding-inline: var(--sp-1);
+        background: var(--bg);
         white-space: nowrap;
-        opacity: 0;
-        pointer-events: none;
-        z-index: 1;
+      }
+    }
+
+    .dd__dot {
+      position: absolute;
+      inset-inline-start: calc(var(--x) * 1%);
+      inset-block-start: calc(var(--y) * 1%);
+      inline-size: var(--sp-3);
+      block-size: var(--sp-3);
+      translate: -50% -50%;
+      border-radius: var(--radius-round);
+      background: var(--jade-600);
+      box-shadow: 0 0 0 var(--focus-w) var(--bg);
+    }
+
+    .dd__dot--cmp {
+      display: none;
+      background: var(--slate-700);
+    }
+
+    /* Libellé de l'édition en cours : à gauche du point, toujours dans le tracé (deux lignes s'il est étroit) */
+    .dd__cur-label {
+      position: absolute;
+      inset-inline-end: calc(100% - var(--x) * 1% + var(--sp-2));
+      inset-block-end: calc(100% - var(--y) * 1% + var(--sp-1));
+      max-inline-size: calc(var(--x) * 1% - var(--sp-2));
+      padding-inline: var(--sp-1);
+      background: var(--bg);
+      color: var(--color-text);
+      font-weight: var(--fw-medium);
+      text-align: end;
+
+      & span {
+        white-space: nowrap;
+      }
+    }
+
+    .dd__ends {
+      display: grid;
+
+      & span {
+        grid-area: 1 / 1;
+        align-self: start;
+        translate: 0 -50%;
+        margin-block-start: calc(var(--y) * var(--plot-h) / 100);
+      }
+    }
+
+    .dd__xaxis {
+      grid-column: 2;
+      block-size: var(--sp-6);
+
+      & span {
+        position: absolute;
+        inset-block-start: var(--sp-1);
+        inset-inline-start: calc(var(--x) * 1%);
+        translate: calc(var(--x) * -1%) 0;
       }
 
-      &:hover::after {
-        opacity: 1;
+      /* Sous 360 px : une semaine repère sur deux, sinon les libellés se touchent */
+      & span:nth-child(even) {
+        display: none;
+
+        @media (min-width: 360px) {
+          display: block;
+        }
+      }
+    }
+
+    /* Édition comparée : ligne pleine, point à la même semaine, nom en texte principal */
+    .dd:has([data-cmp][value="0"]:checked) [data-ed="0"],
+    .dd:has([data-cmp][value="1"]:checked) [data-ed="1"],
+    .dd:has([data-cmp][value="2"]:checked) [data-ed="2"] {
+      &.dd__gap {
+        display: grid;
+      }
+
+      &.dd__line {
+        stroke: var(--slate-700);
+        stroke-width: 2;
+      }
+
+      &.dd__dot--cmp {
+        display: block;
+      }
+
+      &.dd__end {
+        color: var(--color-text);
+        font-weight: var(--fw-medium);
+      }
+    }
+
+    /* Entonnoir : nom et part sur une ligne, barre dessous (téléphone) ou au milieu */
+    .dd__stages {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: var(--sp-2);
+      font-size: var(--fs-sm);
+      line-height: var(--lh-snug);
+
+      & li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: var(--sp-1) var(--sp-3);
+        align-items: center;
+
+        @media (min-width: 480px) {
+          grid-template-columns: minmax(0, 11fr) minmax(0, 9fr) auto;
+        }
+      }
+    }
+
+    .dd__share {
+      grid-column: 2;
+      grid-row: 1;
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+      min-inline-size: 6ch;
+
+      @media (min-width: 480px) {
+        grid-column: 3;
+      }
+    }
+
+    /* Barre de l'étape : pseudo-élément placé dans la grille de la ligne */
+    .dd__stages li::after {
+      content: "";
+      grid-column: 1 / -1;
+      inline-size: calc(var(--v) * 100%);
+      block-size: var(--sp-2);
+      min-inline-size: var(--sp-1);
+      border-radius: 0 var(--sp-1) var(--sp-1) 0;
+      background: var(--jade-600);
+
+      @media (min-width: 480px) {
+        grid-column: 2;
+        grid-row: 1;
+        block-size: var(--sp-3);
       }
     }
 
@@ -348,7 +627,7 @@ const incoming = data.incoming.map((e) => typo(e[lang], lang));
       & summary {
         cursor: pointer;
         color: var(--color-link);
-        font-weight: var(--fw-semibold);
+        font-weight: var(--fw-medium);
         min-block-size: var(--target-min);
       }
 
@@ -358,18 +637,28 @@ const incoming = data.incoming.map((e) => typo(e[lang], lang));
         font-variant-numeric: tabular-nums;
       }
 
-      & th,
-      & td {
-        padding: var(--sp-1) var(--sp-3);
-        border-block-end: var(--border-w) solid var(--line);
+      & caption {
         text-align: start;
+        color: var(--color-text-2);
+        padding-block-end: var(--sp-1);
       }
+
     }
 
-    .dd__live {
-      display: grid;
-      gap: var(--sp-3);
-      align-content: start;
+    .dd__table :global(th),
+    .dd__table :global(td) {
+      padding: var(--sp-1) var(--sp-3);
+      border-block-end: var(--border-w) solid var(--line);
+      text-align: start;
+    }
+
+    .dd__table :global(td) {
+      text-align: end;
+    }
+
+    .dd__scroll {
+      max-block-size: calc(var(--sp-32) * 2);
+      overflow: auto;
     }
 
     .dd__live-head {
@@ -380,12 +669,18 @@ const incoming = data.incoming.map((e) => typo(e[lang], lang));
       justify-content: space-between;
     }
 
+    .dd__live-title {
+      display: flex;
+      gap: var(--sp-2);
+      align-items: center;
+      margin: 0;
+    }
+
     .dd__pulse {
       inline-size: var(--sp-2);
       block-size: var(--sp-2);
       border-radius: var(--radius-round);
       background: var(--jade-600);
-      box-shadow: 0 0 0 var(--sp-1) var(--jade-100);
     }
 
     .dd__feed {
@@ -393,12 +688,11 @@ const incoming = data.incoming.map((e) => typo(e[lang], lang));
       padding: 0;
       margin: 0;
       display: grid;
-      gap: var(--sp-2);
       font-size: var(--fs-sm);
 
       & li {
         display: grid;
-        grid-template-columns: auto 1fr;
+        grid-template-columns: calc(var(--sp-16) + var(--sp-2)) minmax(0, 1fr);
         gap: var(--sp-3);
         padding-block: var(--sp-2);
         border-block-end: var(--border-w) solid var(--line);
@@ -414,51 +708,44 @@ const incoming = data.incoming.map((e) => typo(e[lang], lang));
       }
 
       & li.is-new span {
-        font-weight: var(--fw-semibold);
+        font-weight: var(--fw-medium);
       }
     }
 
-    .dd__sources {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--sp-3);
-      align-items: center;
+    .dd__id {
+      white-space: nowrap;
+    }
 
+    .dd__sources {
       & ul {
         list-style: none;
         padding: 0;
         margin: 0;
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--sp-2);
-      }
-
-      & li {
-        display: inline-flex;
-        gap: var(--sp-2);
-        align-items: center;
-        padding: var(--sp-1) var(--sp-3);
-        border: var(--border-w) solid var(--line);
-        border-radius: var(--radius-round);
+        display: grid;
         font-size: var(--fs-sm);
       }
 
+      & li {
+        display: flex;
+        gap: var(--sp-2);
+        align-items: center;
+        padding-block: var(--sp-2);
+        border-block-end: var(--border-w) solid var(--line);
+      }
+
       & .icon {
+        flex: none;
         inline-size: var(--icon-sm);
         block-size: var(--icon-sm);
         color: var(--slate-600);
       }
     }
 
-    .dd__sources-title {
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-semibold);
-    }
-
     .dd__synced {
       display: inline-flex;
       gap: var(--sp-1);
       align-items: center;
+      margin-inline-start: auto;
       font-size: var(--fs-xs);
       color: var(--jade-900);
 
@@ -474,12 +761,13 @@ const incoming = data.incoming.map((e) => typo(e[lang], lang));
 
   @layer motion {
     @media (prefers-reduced-motion: no-preference) {
-      html:not([data-motion="paused"]) .dd__bar {
-        transition: block-size var(--dur-slow) var(--ease-out);
-      }
-
       html:not([data-motion="paused"]) .dd__feed li.is-new {
         animation: dd-in var(--dur-slow) var(--ease-out) both;
+      }
+
+      /* Changement d'édition comparée : couleurs seulement (compatible Safari) */
+      html:not([data-motion="paused"]) .dd__line {
+        transition: stroke var(--dur-base) var(--ease-out);
       }
     }
 
@@ -499,31 +787,45 @@ const incoming = data.incoming.map((e) => typo(e[lang], lang));
     const announce = root.querySelector<HTMLElement>('[data-dash-announce]');
     const s = root.querySelector<HTMLElement>('[data-dash-strings]')?.dataset ?? {};
     const incoming = JSON.parse(s.incoming ?? '[]') as string[];
-    const nf = new Intl.NumberFormat(root.dataset.lang === 'en' ? 'en-CA' : 'fr-CA');
-    if (!btn || !feed) continue;
+    const loc = root.dataset.lang === 'en' ? 'en-CA' : 'fr-CA';
+    const nf = new Intl.NumberFormat(loc);
+    const pf = new Intl.NumberFormat(loc, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const stages = [...root.querySelectorAll<HTMLElement>('[data-stage]')];
+    const rows = [...root.querySelectorAll<HTMLTableRowElement>('[data-stage-row]')];
+    const counts = stages.map((el) => Number(el.dataset.n));
+    if (!btn || !feed || !counts.length || !counts.every(Number.isFinite)) continue;
     btn.hidden = false;
     let n = 0;
 
+    const bump = (key: string) => {
+      const el = root.querySelector<HTMLElement>(`[data-kpi="${key}"]`);
+      const v = Number(el?.dataset.n) + 1;
+      if (!el || !Number.isFinite(v)) return '';
+      el.dataset.n = String(v);
+      el.textContent = nf.format(v);
+      el.closest('.dd__kpi')?.classList.add('is-updated');
+      return el.textContent;
+    };
+
     btn.addEventListener('click', () => {
-      // Demandes reçues + 1 dans chaque période
-      for (const el of root.querySelectorAll<HTMLElement>('[data-kpi="requests"]')) {
-        const v = Number(el.dataset.n) + 1;
-        el.dataset.n = String(v);
-        el.textContent = nf.format(v);
-        el.closest('.dd__kpi')?.classList.add('is-updated');
-      }
-      // Dernière barre + 1 (et cellule du tableau)
-      for (const chart of root.querySelectorAll<HTMLElement>('.dd__chart')) {
-        const bar = chart.querySelector<HTMLElement>('[data-last]');
-        const cell = chart.querySelector<HTMLElement>('[data-last-cell]');
-        const scaleEl = chart.querySelector<HTMLElement>('.dd__scale');
-        if (!bar || !cell || !scaleEl) continue;
-        const v = Number(cell.textContent?.replace(/\D/g, '')) + 1;
-        const scale = Number(scaleEl.textContent?.replace(/\D/g, ''));
-        cell.textContent = nf.format(v);
-        bar.style.setProperty('--v', String(Math.min(v / scale, 1)));
-        bar.dataset.tip = `${bar.dataset.tip?.split(' · ')[0] ?? ''} · ${nf.format(v)}`;
-      }
+      // Un dossier de plus à la première étape : parts et barres recalculées
+      counts[0] = (counts[0] ?? 0) + 1;
+      const total = counts.reduce((a, b) => a + b, 0);
+      const max = Math.max(...counts);
+      stages.forEach((el, i) => {
+        const c = counts[i] ?? 0;
+        el.dataset.n = String(c);
+        el.style.setProperty('--v', (c / max).toFixed(3));
+        const share = el.querySelector('[data-share]');
+        if (share) share.textContent = pf.format(c / total);
+        const cells = rows[i]?.cells;
+        if (cells?.[1] && cells[2]) {
+          cells[1].textContent = nf.format(c);
+          cells[2].textContent = pf.format(c / total);
+        }
+      });
+      bump('files');
+      const requests = bump('requests');
       // Activité en direct
       const li = document.createElement('li');
       li.className = 'is-new';
@@ -534,8 +836,7 @@ const incoming = data.incoming.map((e) => typo(e[lang], lang));
       li.append(time, text);
       feed.prepend(li);
       n += 1;
-      const visible = [...root.querySelectorAll<HTMLElement>('[data-kpi="requests"]')].find((el) => el.offsetParent !== null);
-      if (announce && s.announce) announce.textContent = s.announce.replace('{n}', visible?.textContent ?? '');
+      if (announce && s.announce) announce.textContent = s.announce.replace('{n}', requests);
       window.setTimeout(() => {
         for (const k of root.querySelectorAll('.dd__kpi.is-updated')) k.classList.remove('is-updated');
       }, 1200);

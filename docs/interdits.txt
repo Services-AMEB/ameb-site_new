@@ -9,6 +9,17 @@ nuagix
 tooly
 touli
 # Noms de clients : ajouter ici chaque client réel dès qu'un mandat est signé.
+pls
+# Libellés des tableaux de bord de ce client (correction du propriétaire, tâche 044) : les démos s'en
+# inspirent, mais il ne doit jamais s'y reconnaître (événement annuel, exposants, commandites).
+texte:salon des exposants|exhibitors?['’]? fair
+texte:dossiers? exposants?|exhibitor files?
+texte:relance exposants?|exhibitor follow-up
+texte:vidéo notoriété|awareness video
+texte:\binscriptions? (fr|en)\b(?! ligne)|\bregistrations? (fr|en)\b
+texte:commandit|sponsorship
+texte:facturé cumulé par saison|cumulative billing by season
+texte:édition 20\d\d|20\d\d edition
 # Formulations interdites (messages de confiance, §11 du brief)
 texte:\bgaranti(e|es|s)?\b
 texte:\bguarantee(d|s)?\b

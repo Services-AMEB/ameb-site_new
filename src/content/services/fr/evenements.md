@@ -4,7 +4,7 @@ description: "Inscriptions, billetterie, programmation, conférenciers et accuei
 order: 4
 icon: "calendar-days"
 family: "ventes-marketing"
-demo: "journey"
+demo: "triage"
 name: "Événements"
 summary: "Inscriptions, billetterie, programmation et accueil reliés entre eux, pour que chaque participant ne soit saisi qu’une seule fois."
 h1: "De l’inscription au sondage, sans ressaisie"

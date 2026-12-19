@@ -96,8 +96,11 @@
   "ui": {
     "fr": {
       "title": "Publicité et ventes",
+      "view": "Vue",
+      "vSum": "Vue d’ensemble",
+      "vCharts": "Campagnes",
       "period": "Période",
-      "p30": "30 jours",
+      "p30": "Mois",
       "p90": "Trimestre",
       "filter": "Médias affichés",
       "all": "Tous",
@@ -115,12 +118,31 @@
       "typePaid": "Payant",
       "typeOrganic": "Organique",
       "na": "sans objet",
-      "forecast": "Prévision"
+      "forecast": "Prévision",
+      "trendTitle": "Dépense et clics par mois",
+      "trendNote": "Médias payants, six derniers mois.",
+      "band": "Période choisie",
+      "spend": "Dépense",
+      "clicks": "Clics",
+      "month": "Mois",
+      "campTitle": "Dépense par campagne",
+      "campNote": "Campagnes Facebook et LinkedIn de la période.",
+      "cpcTitle": "Coût par conversion",
+      "cpcNote": "Une conversion est un achat attribué à la campagne. De la moins chère à la plus chère.",
+      "avg": "Moyenne des campagnes",
+      "nlTitle": "Ouverture et clics des infolettres",
+      "nlNote": "Six derniers envois, part des destinataires. Bande claire : envois de la période choisie.",
+      "open": "Ouverture",
+      "click": "Clics",
+      "inPeriod": "sur la période"
     },
     "en": {
       "title": "Advertising and sales",
+      "view": "View",
+      "vSum": "Overview",
+      "vCharts": "Campaigns",
       "period": "Period",
-      "p30": "30 days",
+      "p30": "Month",
       "p90": "Quarter",
       "filter": "Media shown",
       "all": "All",
@@ -138,7 +160,181 @@
       "typePaid": "Paid",
       "typeOrganic": "Organic",
       "na": "not applicable",
-      "forecast": "Forecast"
+      "forecast": "Forecast",
+      "trendTitle": "Spend and clicks by month",
+      "trendNote": "Paid media, last six months.",
+      "band": "Selected period",
+      "spend": "Spend",
+      "clicks": "Clicks",
+      "month": "Month",
+      "campTitle": "Spend by campaign",
+      "campNote": "Facebook and LinkedIn campaigns for the period.",
+      "cpcTitle": "Cost per conversion",
+      "cpcNote": "A conversion is a purchase attributed to the campaign. Cheapest first.",
+      "avg": "Campaign average",
+      "nlTitle": "Newsletter opens and clicks",
+      "nlNote": "Last six sends, share of recipients. Light band: sends in the selected period.",
+      "open": "Opens",
+      "click": "Clicks",
+      "inPeriod": "in the period"
     }
-  }
+  },
+  "months": {
+    "fr": [
+      "juil.",
+      "août",
+      "sept.",
+      "oct.",
+      "nov.",
+      "déc."
+    ],
+    "en": [
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ]
+  },
+  "monthly": {
+    "spend": [
+      6100,
+      5800,
+      7300,
+      8400,
+      9500,
+      9100
+    ],
+    "clicks": [
+      2940,
+      2710,
+      3480,
+      4060,
+      4630,
+      4390
+    ]
+  },
+  "platforms": [
+    {
+      "key": "facebook",
+      "name": "Facebook"
+    },
+    {
+      "key": "linkedin",
+      "name": "LinkedIn"
+    }
+  ],
+  "campaigns": [
+    {
+      "platform": "facebook",
+      "channel": "video-paid",
+      "fr": "Vidéo de démonstration",
+      "en": "Demo video",
+      "spend": {
+        "30": 1800,
+        "90": 5400
+      },
+      "conv": {
+        "30": 12,
+        "90": 24
+      }
+    },
+    {
+      "platform": "facebook",
+      "channel": "social-paid",
+      "fr": "Guide à télécharger",
+      "en": "Downloadable guide",
+      "spend": {
+        "30": 1400,
+        "90": 4100
+      },
+      "conv": {
+        "30": 16,
+        "90": 44
+      }
+    },
+    {
+      "platform": "facebook",
+      "channel": "social-paid",
+      "fr": "Reciblage des visiteurs",
+      "en": "Visitor retargeting",
+      "spend": {
+        "30": 500,
+        "90": 1500
+      },
+      "conv": {
+        "30": 7,
+        "90": 19
+      }
+    },
+    {
+      "platform": "linkedin",
+      "channel": "social-paid",
+      "fr": "Décideurs PME",
+      "en": "SMB decision-makers",
+      "spend": {
+        "30": 700,
+        "90": 2000
+      },
+      "conv": {
+        "30": 5,
+        "90": 15
+      }
+    },
+    {
+      "platform": "linkedin",
+      "channel": "social-paid",
+      "fr": "Étude de cas",
+      "en": "Case study",
+      "spend": {
+        "30": 500,
+        "90": 1400
+      },
+      "conv": {
+        "30": 3,
+        "90": 6
+      }
+    }
+  ],
+  "newsletters": [
+    {
+      "fr": "2 oct.",
+      "en": "Oct 2",
+      "open": 0.394,
+      "click": 0.052
+    },
+    {
+      "fr": "16 oct.",
+      "en": "Oct 16",
+      "open": 0.421,
+      "click": 0.063
+    },
+    {
+      "fr": "6 nov.",
+      "en": "Nov 6",
+      "open": 0.378,
+      "click": 0.046
+    },
+    {
+      "fr": "20 nov.",
+      "en": "Nov 20",
+      "open": 0.449,
+      "click": 0.078
+    },
+    {
+      "fr": "4 déc.",
+      "en": "Dec 4",
+      "open": 0.416,
+      "click": 0.069,
+      "month": true
+    },
+    {
+      "fr": "18 déc.",
+      "en": "Dec 18",
+      "open": 0.462,
+      "click": 0.084,
+      "month": true
+    }
+  ]
 }

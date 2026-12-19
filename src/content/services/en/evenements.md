@@ -4,7 +4,7 @@ description: "Registration, ticketing, programming, speakers and on-site check-i
 order: 4
 icon: "calendar-days"
 family: "ventes-marketing"
-demo: "journey"
+demo: "triage"
 name: "Events"
 summary: "Registration, ticketing, programming and check-in connected to each other, so each participant is entered only once."
 h1: "From registration to survey, with no re-entry"
