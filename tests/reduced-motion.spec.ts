@@ -51,7 +51,7 @@ test('interrupteur du pied de page : arrête toutes les animations et persiste',
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
   expect(await animated(page)).toEqual([]);
   await expect(page.locator('.hero')).not.toHaveClass(/is-flowing/);
-  await expect(page.locator('.conf-pulse[r]:not([r="0"])')).toHaveCount(0);
+  await expect(page.locator('.conf-signal.is-on')).toHaveCount(0);
   await expect(pause).toHaveText(/Reprendre les animations/);
   await expect(pause).toHaveAttribute('aria-pressed', 'true');
   // La scène silo revient à l'état final et ne défile plus.

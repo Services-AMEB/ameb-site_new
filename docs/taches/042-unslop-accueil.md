@@ -17,6 +17,7 @@ Demande du propriétaire (2026-12-19) : retirer l'allure « générée par IA »
 7. Ajout (demande du propriétaire, même jour, ADR-019) : le plan et les douze logos d'outils du hero sont remplacés par une « confluence » dessinée en code : des flux d'encre qui rejoignent un seul canal jade, trois étiquettes d'automatisations du site, impulsions lentes après le chargement. Référence fournie (composant React « Data Confluence ») réinterprétée sans React, sans lueur ni texte lime.
 8. Ajout (demande du propriétaire, même jour, ADR-020) : rien ne bougeait dans Safari, et la confluence ressemblait à un motif répété. Le hero devient un flux à plat façon n8n (dix nœuds, onze liaisons, chemin jade) qui s'exécute par script; tout le mouvement du site (scène silo, révélations, trait des étapes, en-tête) passe par des mécanismes pris en charge par Chrome, Firefox et Safari (plus de `pathLength`, `offset-path` ni `animation-timeline`).
 9. Correction (propriétaire, même jour, ADR-021) : le flux à plat ne convenait pas. Le hero reprend la scène 3D de la confluence, avec un motif de réseau (cinq rangées de nœuds qui se ramifient et se rejoignent, chemin jade qui serpente), signaux animés par script.
+10. Ajout (propriétaire, même jour, ADR-021) : bas de la scène flouté puis fondu dans la couleur du fond; animation rendue compatible avec Safari (SVG immobile, signaux et nœuds allumés en HTML animés par transform et opacité).
 
 ## Fichiers
 
@@ -25,7 +26,7 @@ Demande du propriétaire (2026-12-19) : retirer l'allure « générée par IA »
 ## Critères d'acceptation
 
 - Aucune lueur, étoile, verre ni dégradé de teinte hors de la scène silo; aucun `text-transform: uppercase` dans `src/`.
-- Hero : H1 visible immédiatement, deux boutons sur une rangée dès 640 px, aucun logo d'éditeur; scène 3D en perspective avec un réseau (au moins 15 nœuds, 30 liaisons, 8 jonctions); étiquettes dans l'écran, ni sur le texte ni entre elles, de 390 à 1920 px (FR et EN); signaux après le chargement, arrêtés hors écran, en mouvement réduit et avec l'interrupteur.
+- Hero : H1 visible immédiatement, deux boutons sur une rangée dès 640 px, aucun logo d'éditeur; scène 3D en perspective avec un réseau (au moins 15 nœuds, 30 liaisons, 8 jonctions); étiquettes dans l'écran, ni sur le texte ni entre elles, de 390 à 1920 px (FR et EN); signaux après le chargement, arrêtés hors écran, en mouvement réduit et avec l'interrupteur. Bas de la scène flouté et fondu dans le fond; aucun élément SVG animé (Safari).
 - Compatibilité : aucun `pathLength`, `offset-path`, `animation-timeline` ni `view-timeline` dans `src/`; mouvement vérifié dans Safari sur l'aperçu.
 - Contraste ≥ 4,5:1 pour chaque texte sur chaque palier (`tests/unit/contrast.test.ts`); axe sans violation grave.
 - Scène silo : aucun bouton ni champ dans la section; lecture en boucle (1 → 4, puis retour en fondu); couches décalées selon leur profondeur et fondu d'entrée et de sortie au défilement; figée hors écran; étape 4 sans mouvement en mouvement réduit, en pause et sans JS.

@@ -170,23 +170,30 @@ const dots = NODES.filter((n) => !n.edge).map((n) => {
 /** Lignes de niveau pointillées : elles donnent la profondeur du sol. */
 const contours = [16, 8, 4.5, 2.8, 1.8, 1.25].map((gz) => r1(HORIZON + DEPTH / gz));
 
-/** Signaux en circulation (réserve; le script les déplace). */
-const PULSES = 14;
+/** Signaux en circulation (réserve d'éléments HTML; le script les déplace par transform). */
+const SIGNALS = 14;
 /** Points de départ des signaux : l'horizon et les affluents. */
 const SOURCES = ['h1', 'in-left', 'h2', 'h0', 'in-right', 'in-left-near', 'h1', 'in-right-near', 'h0'];
 
 /** Étiquettes : des automatisations que le site décrit (démos de tri et du pipeline). */
+/** `end` : étiquette à gauche de son trait (chemin jade ou bord droit dégagés). `far` : seulement dès 1280 px. */
 type Pin = { key: UiKey; node: string; lift: number; end?: boolean; far?: boolean };
 const PINS: Pin[] = [
   { key: 'hero.tag.triage', node: 'b3', lift: 48, end: true, far: true },
-  { key: 'hero.tag.crm', node: 'c1', lift: 56 },
-  { key: 'hero.tag.invoice', node: 'e1', lift: 56, end: true },
+  { key: 'hero.tag.crm', node: 'a1', lift: 52, end: true },
+  { key: 'hero.tag.invoice', node: 'c1', lift: 52 },
 ];
 const pins = PINS.map((p) => {
   const n = dots.find((d) => d.id === p.node)!;
   return { ...p, x: n.x, y: n.y - n.ry, top: r1(n.y - n.ry - p.lift) };
 });
 const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
+
+/**
+ * Deux calques identiques : net en haut, flou en bas (profondeur de champ), fondus l'un dans l'autre,
+ * puis la scène entière s'efface vers la couleur du fond au bas du hero (demande du propriétaire).
+ */
+const LAYERS = ['sharp', 'soft'] as const;
 ---
 
 <section class="hero" data-hero>
@@ -202,34 +209,49 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
 
   <div class="hero__scene" role="img" aria-label={t(lang, 'hero.scene')}>
     <div class="confluence">
-      <svg
-        class="confluence__svg"
-        viewBox={`0 0 ${W} ${H}`}
-        preserveAspectRatio="none"
-        focusable="false"
-        aria-hidden="true"
-        data-horizon={HORIZON}
-        data-sources={SOURCES.join(' ')}
-      >
-        <defs>
-          <linearGradient id="conf-channel" x1="0" y1={HORIZON} x2="0" y2={H} gradientUnits="userSpaceOnUse">
-            <stop offset="0" class="conf-channel-0"></stop>
-            <stop offset="1" class="conf-channel-1"></stop>
-          </linearGradient>
-        </defs>
+      <div class="conf-frame">
+        <div class="conf-fade">
+          {
+            LAYERS.map((layer) => (
+              <div class={`conf-layer conf-layer--${layer}`} data-layer={layer}>
+                <svg
+                  class="confluence__svg"
+                  viewBox={`0 0 ${W} ${H}`}
+                  preserveAspectRatio="none"
+                  focusable="false"
+                  aria-hidden="true"
+                  data-horizon={HORIZON}
+                  data-sources={SOURCES.join(' ')}
+                >
+                  <defs>
+                    <linearGradient id={`conf-channel-${layer}`} x1="0" y1={HORIZON} x2="0" y2={H} gradientUnits="userSpaceOnUse">
+                      <stop offset="0" class="conf-channel-0" />
+                      <stop offset="1" class="conf-channel-1" />
+                    </linearGradient>
+                  </defs>
 
-        <line class="conf-horizon" x1="0" y1={HORIZON} x2={W} y2={HORIZON}></line>
-        {contours.map((y) => <line class="conf-contour" x1="0" y1={y} x2={W} y2={y} />)}
+                  <line class="conf-horizon" x1="0" y1={HORIZON} x2={W} y2={HORIZON} />
+                  {contours.map((y) => <line class="conf-contour" x1="0" y1={y} x2={W} y2={y} />)}
 
-        {edges.map((e) => <path class:list={['conf-edge', e.main && 'is-main']} d={e.d} style={`--w: ${e.w}`} data-from={e.from} data-to={e.to} />)}
+                  {edges.map((e) => (layer === 'sharp' ? <path class:list={['conf-edge', e.main && 'is-main']} d={e.d} style={`--w: ${e.w}`} data-from={e.from} data-to={e.to} /> : <path class:list={['conf-edge', e.main && 'is-main']} d={e.d} style={`--w: ${e.w}`} />))}
 
-        <path class="conf-ribbon" d={ribbon}></path>
-        <path class="conf-main" d={mainLine}></path>
+                  <path class="conf-ribbon" d={ribbon} fill={`url(#conf-channel-${layer})`} />
+                  <path class="conf-main" d={mainLine} />
 
-        {pins.map((p) => <line class="conf-leader" x1={p.x} y1={p.y} x2={p.x} y2={p.top} />)}
-        {dots.map((n) => <ellipse class:list={['conf-node', n.main && 'is-main']} cx={n.x} cy={n.y} rx={n.rx} ry={n.ry} data-node={n.id} />)}
-        {Array.from({ length: PULSES }, () => <circle class="conf-pulse" cx="0" cy="0" r="0" />)}
-      </svg>
+                  {pins.map((p) => <line class="conf-leader" x1={p.x} y1={p.y} x2={p.x} y2={p.top} />)}
+                  {dots.map((n) => <ellipse class:list={['conf-node', n.main && 'is-main']} cx={n.x} cy={n.y} rx={n.rx} ry={n.ry} />)}
+                </svg>
+
+                {/* Ce qui bouge est en HTML, déplacé par transform : le chemin le plus sûr dans Safari (ADR-021). */}
+                <div class="conf-live" aria-hidden="true">
+                  {dots.map((n) => <span class="conf-flash" data-flash={n.id} style={`--x: ${pct(n.x, W)}; --y: ${pct(n.y, H)}; --w: ${pct(n.rx * 2, W)}; --h: ${pct(n.ry * 2, H)}`} />)}
+                  {Array.from({ length: SIGNALS }, () => <span class="conf-signal" />)}
+                </div>
+              </div>
+            ))
+          }
+        </div>
+      </div>
 
       {
         pins.map((p) => (
@@ -329,6 +351,9 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
       position: absolute;
       inset-inline-end: 0;
       inset-block-end: 0;
+
+      /* Repli sans unités de conteneur (Safari antérieur à 16) : pleine largeur. */
+      inline-size: 100%;
       inline-size: max(100cqw, calc(100cqh * 16 / 9));
       aspect-ratio: 16 / 9;
 
@@ -342,14 +367,41 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
       }
     }
 
+    /*
+     * Calques emboîtés, un masque chacun (aucune composition de masques à prendre en charge) :
+     * à gauche la scène s'efface (texte sur fond calme), au bas elle se fond dans la couleur du fond;
+     * le calque net cède la place, dans la bande du bas, à sa copie floue (profondeur de champ).
+     */
+    .conf-frame,
+    .conf-fade,
+    .conf-layer,
+    .conf-live {
+      position: absolute;
+      inset: 0;
+    }
+
+    .conf-frame {
+      mask-image: linear-gradient(to right, transparent 4%, var(--ink-950) 52%);
+    }
+
+    .conf-fade {
+      mask-image: linear-gradient(to bottom, var(--ink-950) 64%, transparent 97%);
+    }
+
+    .conf-layer--sharp {
+      mask-image: linear-gradient(to bottom, var(--ink-950) 56%, transparent 80%);
+    }
+
+    .conf-layer--soft {
+      filter: blur(var(--blur-depth));
+      mask-image: linear-gradient(to bottom, transparent 56%, var(--ink-950) 80%);
+    }
+
     .confluence__svg {
       position: absolute;
       inset: 0;
       inline-size: 100%;
       block-size: 100%;
-
-      /* À gauche, la scène s'efface : le texte reste sur un fond calme. */
-      mask-image: linear-gradient(to right, transparent 4%, var(--ink-950) 52%);
     }
 
 
@@ -375,11 +427,6 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
       &.is-main {
         stroke: none;
       }
-
-      /* Liaison parcourue par un signal : elle s'éclaire le temps du passage */
-      &.is-active:not(.is-main) {
-        stroke: var(--color-muted);
-      }
     }
 
     .conf-channel-0 {
@@ -392,11 +439,8 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
       stop-opacity: .5;
     }
 
-    /* Le chemin jade : « le fil » (signature, ADR-017), seul élément en couleur de la scène. */
-    .conf-ribbon {
-      fill: url("#conf-channel");
-    }
-
+    /* Le chemin jade : « le fil » (signature, ADR-017), seul élément en couleur de la scène.
+       Le ruban est rempli par l'attribut fill (dégradé propre à chaque calque). */
     .conf-main {
       fill: none;
       stroke: var(--jade-400);
@@ -420,17 +464,42 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
         stroke: var(--jade-400);
         stroke-width: var(--fil-w);
       }
+    }
 
-      /* Nœud atteint par un signal : il s'allume brièvement */
+    /* Nœud atteint par un signal : une ellipse jade s'allume par-dessus (HTML, opacité seulement). */
+    .conf-flash {
+      position: absolute;
+      inset-inline-start: var(--x);
+      inset-block-start: var(--y);
+      inline-size: var(--w);
+      block-size: var(--h);
+      border-radius: var(--radius-round);
+      background: var(--jade-400);
+      opacity: 0;
+      translate: -50% -50%;
+
       &.is-hit {
-        fill: var(--jade-400);
-        stroke: var(--jade-400);
+        opacity: 1;
       }
     }
 
-    /* Signal en circulation (déplacé par le script; rayon nul au repos) */
-    .conf-pulse {
-      fill: var(--ink-text);
+    /* Signal en circulation : point d'encre claire, placé et mis à l'échelle par transform (script). */
+    .conf-signal {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+      inline-size: var(--signal);
+      block-size: var(--signal);
+      margin-block-start: calc(var(--signal) / -2);
+      margin-inline-start: calc(var(--signal) / -2);
+      border-radius: var(--radius-round);
+      background: var(--ink-text);
+      opacity: 0;
+      will-change: transform;
+
+      &.is-on {
+        opacity: 1;
+      }
     }
 
     /* Étiquettes en HTML (contraste mesurable, jamais de <text> SVG), posées au bout de leur trait. */
@@ -474,9 +543,9 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
       translate: calc(var(--sp-3) - 100%) -100%;
     }
 
-    /* Étiquette la plus éloignée : cachée sur téléphone, où la scène est étroite. */
+    /* Étiquette la plus éloignée : seulement dès 1280 px; en deçà, la scène est trop étroite pour trois. */
     .conf-tag--far {
-      @media (max-width: 639px) {
+      @media (max-width: 1279px) {
         display: none;
       }
     }
@@ -484,15 +553,9 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
 
   @layer motion {
     @media (prefers-reduced-motion: no-preference) {
-      .conf-edge {
-        transition: stroke var(--dur-slow) var(--ease-in-out);
-      }
-
       /* Allumage rapide, extinction lente */
-      .conf-node {
-        transition:
-          fill var(--dur-slow) var(--ease-in-out),
-          stroke var(--dur-slow) var(--ease-in-out);
+      .conf-flash {
+        transition: opacity var(--dur-slow) var(--ease-in-out);
 
         &.is-hit {
           transition-duration: var(--dur-fast);
@@ -505,60 +568,88 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
 <script>
   /*
    * Le réseau s'exécute : à intervalle régulier, un signal part de l'horizon ou d'un affluent et suit les
-   * liaisons jusqu'au premier plan; chaque nœud atteint s'allume et la liaison parcourue s'éclaire. Les sorties
-   * de chaque nœud sont prises à tour de rôle (pas de hasard : même déroulé à chaque visite). Position calculée
-   * par getPointAtLength et posée en cx / cy, rayon selon la profondeur : même rendu dans Safari, Firefox et Chrome.
+   * liaisons jusqu'au premier plan; chaque nœud atteint s'allume. Les sorties de chaque nœud sont prises à
+   * tour de rôle (pas de hasard : même déroulé à chaque visite).
+   * Compatibilité (ADR-020, ADR-021) : le SVG reste immobile; la position est calculée par getPointAtLength
+   * et appliquée par transform à des éléments HTML (signaux) ou par opacité (nœuds allumés), dans les deux
+   * calques (net et flou). Aucune méthode récente (pas de Array.at), repli pour les anciens matchMedia.
    */
   const hero = document.querySelector<HTMLElement>('[data-hero]');
-  const svg = hero?.querySelector<SVGSVGElement>('.confluence__svg');
+  const layers = hero ? [...hero.querySelectorAll<HTMLElement>('[data-layer]')] : [];
+  const svg = layers[0]?.querySelector<SVGSVGElement>('svg');
   if (hero && svg) {
     const SPAWN_EVERY = 650;
     const HIT = 600;
+    const width = svg.viewBox.baseVal.width;
+    const height = svg.viewBox.baseVal.height;
     const horizon = Number(svg.dataset.horizon);
-    const floor = svg.viewBox.baseVal.height;
     const sources = (svg.dataset.sources ?? '').split(' ');
-    const edges = [...svg.querySelectorAll<SVGPathElement>('.conf-edge')].map((el) => ({
+    const edges = [...svg.querySelectorAll<SVGPathElement>('path[data-from]')].map((el) => ({
       el,
       from: el.dataset.from ?? '',
       to: el.dataset.to ?? '',
       len: el.getTotalLength(),
     }));
     type Edge = (typeof edges)[number];
-    const nodes = new Map([...svg.querySelectorAll<SVGEllipseElement>('[data-node]')].map((n) => [n.dataset.node ?? '', n]));
-    const free = [...svg.querySelectorAll<SVGCircleElement>('.conf-pulse')];
+    /** Chaque signal et chaque nœud existe dans les deux calques : on les anime ensemble. */
+    const signals = layers.map((layer) => [...layer.querySelectorAll<HTMLElement>('.conf-signal')]);
+    const flashes = new Map<string, HTMLElement[]>();
+    for (const layer of layers) {
+      for (const el of layer.querySelectorAll<HTMLElement>('[data-flash]')) {
+        const id = el.dataset.flash ?? '';
+        flashes.set(id, [...(flashes.get(id) ?? []), el]);
+      }
+    }
+    const free = (signals[0] ?? []).map((_, i) => i);
     const turn = new Map<string, number>();
-    const trips: { edge: Edge; dot: SVGCircleElement; start: number; dur: number }[] = [];
+    const trips: { edge: Edge; slot: number; start: number; dur: number }[] = [];
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     const allowed = () => !reduce.matches && document.documentElement.dataset.motion !== 'paused';
 
+    let size = { w: layers[0]!.clientWidth, h: layers[0]!.clientHeight };
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(() => {
+        size = { w: layers[0]!.clientWidth, h: layers[0]!.clientHeight };
+      }).observe(layers[0]!);
+    }
+
     /** Départ et arrivée en douceur. */
     const ease = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
-    const hit = (id: string) => {
-      const node = nodes.get(id);
-      if (!node) return;
-      node.classList.add('is-hit');
-      window.setTimeout(() => node.classList.remove('is-hit'), HIT);
+    const each = (slot: number, fn: (el: HTMLElement) => void) => {
+      for (const list of signals) {
+        const el = list[slot];
+        if (el) fn(el);
+      }
     };
-    const hide = (dot: SVGCircleElement) => {
-      dot.setAttribute('r', '0');
-      free.push(dot);
+    const hit = (id: string) => {
+      const els = flashes.get(id);
+      if (!els) return;
+      for (const el of els) el.classList.add('is-hit');
+      window.setTimeout(() => {
+        for (const el of els) el.classList.remove('is-hit');
+      }, HIT);
+    };
+    const release = (slot: number) => {
+      each(slot, (el) => el.classList.remove('is-on'));
+      free.push(slot);
     };
     /** Envoie le signal sur la prochaine sortie du nœud; sans sortie, il quitte la scène. */
-    const route = (dot: SVGCircleElement, id: string, now: number) => {
+    const route = (slot: number, id: string, now: number) => {
       const outs = edges.filter((e) => e.from === id);
-      if (!outs.length) return hide(dot);
+      if (!outs.length) return release(slot);
       const k = turn.get(id) ?? 0;
       turn.set(id, k + 1);
       const edge = outs[k % outs.length]!;
-      edge.el.classList.add('is-active');
-      trips.push({ edge, dot, start: now, dur: 700 + edge.len * 2.4 });
+      trips.push({ edge, slot, start: now, dur: 700 + edge.len * 2.4 });
     };
-    const place = (dot: SVGCircleElement, edge: Edge, t: number) => {
+    const place = (slot: number, edge: Edge, t: number) => {
       const p = edge.el.getPointAtLength(edge.len * ease(t));
-      const depth = Math.min(1, Math.max(0, (p.y - horizon) / (floor - horizon)));
-      dot.setAttribute('cx', p.x.toFixed(1));
-      dot.setAttribute('cy', p.y.toFixed(1));
-      dot.setAttribute('r', (1.4 + 4 * depth).toFixed(2));
+      const depth = Math.min(1, Math.max(0, (p.y - horizon) / (height - horizon)));
+      const transform = `translate(${((p.x / width) * size.w).toFixed(1)}px, ${((p.y / height) * size.h).toFixed(1)}px) scale(${(0.35 + 0.9 * depth).toFixed(3)})`;
+      each(slot, (el) => {
+        el.style.transform = transform;
+        el.classList.add('is-on');
+      });
     };
 
     let running = false;
@@ -566,22 +657,21 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     let timer = 0;
     let next = 0;
     const launch = () => {
-      const dot = free.pop();
-      if (!dot) return;
+      const slot = free.pop();
+      if (slot === undefined) return;
       const id = sources[next++ % sources.length]!;
       hit(id);
-      route(dot, id, performance.now());
+      route(slot, id, performance.now());
     };
     const frame = (now: number) => {
       for (let i = trips.length - 1; i >= 0; i--) {
         const trip = trips[i]!;
         const t = Math.min(1, Math.max(0, (now - trip.start) / trip.dur));
-        place(trip.dot, trip.edge, t);
+        place(trip.slot, trip.edge, t);
         if (t === 1) {
           trips.splice(i, 1);
-          if (!trips.some((other) => other.edge === trip.edge)) trip.edge.el.classList.remove('is-active');
           hit(trip.edge.to);
-          route(trip.dot, trip.edge.to, now);
+          route(trip.slot, trip.edge.to, now);
         }
       }
       raf = window.requestAnimationFrame(frame);
@@ -589,11 +679,11 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     const stop = () => {
       window.clearInterval(timer);
       window.cancelAnimationFrame(raf);
-      for (const trip of trips.splice(0)) hide(trip.dot);
-      for (const node of nodes.values()) node.classList.remove('is-hit');
-      for (const edge of edges) edge.el.classList.remove('is-active');
+      for (const trip of trips.splice(0)) release(trip.slot);
+      for (const els of flashes.values()) for (const el of els) el.classList.remove('is-hit');
     };
 
+    // Départ une fois la page chargée, ou après 3 s au plus (une ressource lente ne doit pas bloquer le mouvement).
     let loaded = document.readyState === 'complete';
     let visible = false;
     const update = () => {
@@ -606,22 +696,27 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
       timer = window.setInterval(launch, SPAWN_EVERY);
       raf = window.requestAnimationFrame(frame);
     };
-
-    new IntersectionObserver((entries) => {
-      visible = entries.at(-1)?.isIntersecting ?? false;
+    const ready = () => {
+      loaded = true;
       update();
-    }).observe(hero);
-    window.addEventListener(
-      'load',
-      () => {
-        loaded = true;
+    };
+    window.addEventListener('load', ready, { once: true });
+    window.setTimeout(ready, 3000);
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((entries) => {
+        const entry = entries[entries.length - 1];
+        visible = entry ? entry.isIntersecting : false;
         update();
-      },
-      { once: true },
-    );
+      }).observe(hero);
+    } else {
+      visible = true;
+    }
     document.addEventListener('visibilitychange', update);
     document.addEventListener('ameb:motion', update);
-    reduce.addEventListener('change', update);
+    // Safari antérieur à 14 : MediaQueryList n'a que addListener.
+    if (typeof reduce.addEventListener === 'function') reduce.addEventListener('change', update);
+    else (reduce as unknown as { addListener(cb: typeof update): void }).addListener(update);
     update();
   }
 </script>

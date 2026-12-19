@@ -151,6 +151,8 @@
     --icon-md: 24px;
     --icon-lg: 32px;
     --scene-h: 20rem; /* hero : hauteur de la scène sous le texte, sur téléphone et tablette (ADR-019) */
+    --signal: 8px; /* hero : signal qui circule dans le réseau (mis à l'échelle selon la profondeur) */
+    --blur-depth: 6px; /* hero : flou de profondeur du bas de la scène (ADR-021) */
     --fil-w: 2px; /* trait du fil */
     --header-h: 64px;
     --header-full: calc(var(--header-h) + var(--border-w)); /* hauteur réelle (filet compris) */

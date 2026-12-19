@@ -74,9 +74,13 @@ const analyticsAttrs = analyticsSrc?.includes('plausible')
         // Fond du dialog ou lien (une ancre de la même page, comme « Démos », ne recharge rien).
         if (e.target === dialog || (e.target as Element).closest('a')) dialog.close();
       });
-      window.matchMedia('(min-width: 1024px)').addEventListener('change', (e) => {
+      const wide = window.matchMedia('(min-width: 1024px)');
+      const closeIfWide = (e: MediaQueryListEvent) => {
         if (e.matches) dialog?.close();
-      });
+      };
+      // Safari antérieur à 14 : MediaQueryList n'a que addListener.
+      if (typeof wide.addEventListener === 'function') wide.addEventListener('change', closeIfWide);
+      else (wide as unknown as { addListener(cb: typeof closeIfWide): void }).addListener(closeIfWide);
 
       // Interrupteur des animations (pied de page) : arrête ou relance tout mouvement, choix mémorisé.
       const root = document.documentElement;

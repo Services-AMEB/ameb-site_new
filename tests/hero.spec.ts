@@ -2,13 +2,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-/** Signaux visibles (rayon non nul) et leur position. */
+/** Signaux visibles (éléments HTML du calque net) et leur position (transform). */
 const signals = (page: Page) =>
-  page.evaluate(() =>
-    [...document.querySelectorAll<SVGCircleElement>('.conf-pulse')]
-      .filter((c) => Number(c.getAttribute('r')) > 0)
-      .map((c) => `${c.getAttribute('cx')},${c.getAttribute('cy')}`),
-  );
+  page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.conf-layer--sharp .conf-signal.is-on')].map((el) => el.style.transform));
 
 test('Hero : un réseau en perspective, chemin jade, trois étiquettes tirées du site, aucun logo', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -25,7 +21,7 @@ test('Hero : un réseau en perspective, chemin jade, trois étiquettes tirées d
     return [...ins.values()].filter((n) => n > 1).length;
   });
   expect(fanIn).toBeGreaterThanOrEqual(8);
-  await expect(page.locator('.conf-main')).toHaveCount(1);
+  await expect(page.locator('.conf-layer--sharp .conf-main')).toHaveCount(1);
   await expect(page.locator('.conf-tag')).toHaveText(['Courriel trié par l’IA', 'Fiche client à jour', 'Facture envoyée']);
   await expect(page.locator('.hero :is(.tool, .flow__node, [popover])')).toHaveCount(0);
   await expect(page.locator('.hero .btn--primary')).toHaveCount(1);
@@ -47,7 +43,13 @@ const boxes = (page: Page) =>
       const r = el.getBoundingClientRect();
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
     };
-    const text = [...document.querySelectorAll('.hero__text > *, .hero__actions > *')].map(rect);
+    // Le texte tel qu'on le voit : les lignes réelles (pas la boîte du bloc, plus large que les mots); les boutons entiers.
+    const lines = [...document.querySelectorAll('.hero__eyebrow, .hero__text h1, .hero__lead')].flatMap((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return [...range.getClientRects()].map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom }));
+    });
+    const text = [...lines, ...[...document.querySelectorAll('.hero__actions > *')].map(rect)];
     const tags = [...document.querySelectorAll<HTMLElement>('.conf-tag')].filter((el) => el.offsetParent !== null).map(rect);
     return { text, tags, width: document.documentElement.clientWidth };
   });
@@ -88,7 +90,36 @@ test('Hero : immobile sous prefers-reduced-motion', async ({ page }) => {
   await page.waitForTimeout(2000);
   await expect(page.locator('.hero')).not.toHaveClass(/is-flowing/);
   expect(await signals(page)).toEqual([]);
-  await expect(page.locator('.conf-node.is-hit')).toHaveCount(0);
+  await expect(page.locator('.conf-flash.is-hit')).toHaveCount(0);
+});
+
+test('Hero : le bas de la scène se floute et se fond dans la couleur du fond', async ({ page }) => {
+  await page.goto('/');
+  const css = await page.evaluate(() => {
+    const get = (sel: string) => getComputedStyle(document.querySelector(sel)!);
+    return {
+      fade: get('.conf-fade').maskImage,
+      sharp: get('.conf-layer--sharp').maskImage,
+      soft: get('.conf-layer--soft').maskImage,
+      blur: get('.conf-layer--soft').filter,
+    };
+  });
+  // Fondu vers le bas jusqu'à la transparence (le fond de la page apparaît), flou de profondeur dans la bande du bas.
+  const clear = /linear-gradient\(.*(transparent|rgba\(0, 0, 0, 0\))/;
+  expect(css.fade).toMatch(clear);
+  expect(css.sharp).toMatch(/linear-gradient/);
+  expect(css.soft).toMatch(clear);
+  expect(css.blur).toMatch(/blur\(/);
+});
+
+test('Hero : compatible Safari — SVG immobile, mouvement par transform sur des éléments HTML', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.hero')).toHaveClass(/is-flowing/);
+  // Aucun élément SVG animé (Safari ne repeint pas toujours un SVG masqué dont les attributs changent).
+  await expect(page.locator('.hero svg circle')).toHaveCount(0);
+  const tags = await page.locator('.conf-signal').evaluateAll((els) => [...new Set(els.map((el) => el.tagName))]);
+  expect(tags).toEqual(['SPAN']);
+  await expect.poll(async () => (await signals(page)).some((t) => t.startsWith('translate('))).toBe(true);
 });
 
 test('Hero : les signaux circulent après le chargement, s’arrêtent hors écran et avec l’interrupteur', async ({ page }) => {
@@ -99,7 +130,7 @@ test('Hero : les signaux circulent après le chargement, s’arrêtent hors écr
   await expect.poll(async () => (await signals(page)).length).toBeGreaterThan(0);
   const before = await signals(page);
   await expect.poll(async () => (await signals(page)).join(' ')).not.toBe(before.join(' '));
-  await expect.poll(() => page.locator('.conf-node.is-hit').count(), { timeout: 4000 }).toBeGreaterThan(0);
+  await expect.poll(() => page.locator('.conf-flash.is-hit').count(), { timeout: 4000 }).toBeGreaterThan(0);
   // Hors écran : plus rien ne circule.
   await page.locator('#demos').scrollIntoViewIfNeeded();
   await expect(hero).not.toHaveClass(/is-flowing/);

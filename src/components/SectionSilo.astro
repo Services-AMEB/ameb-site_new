@@ -1140,7 +1140,7 @@ const KPI_ARC = Math.round(2 * Math.PI * 20 * 10) / 10;
     root.classList.add('is-offscreen');
     new IntersectionObserver(
       (entries) => {
-        const entry = entries.at(-1); // la mesure la plus récente
+        const entry = entries[entries.length - 1]; // la mesure la plus récente (pas de Array.at : anciens Safari)
         root.classList.toggle('is-offscreen', !(entry?.isIntersecting ?? false));
         visible = (entry?.intersectionRatio ?? 0) >= PLAY_RATIO;
         parallax();
@@ -1151,7 +1151,9 @@ const KPI_ARC = Math.round(2 * Math.PI * 20 * 10) / 10;
 
     // Interrupteur global des animations (pied de page, WCAG 2.2.2) : état final à l'arrêt, reprise à la relance.
     document.addEventListener('ameb:motion', start);
-    reduce.addEventListener('change', start);
+    // Safari antérieur à 14 : MediaQueryList n'a que addListener.
+    if (typeof reduce.addEventListener === 'function') reduce.addEventListener('change', start);
+    else (reduce as unknown as { addListener(cb: typeof start): void }).addListener(start);
 
     start();
   }
