@@ -28,7 +28,7 @@ const ld = [breadcrumbLd(fullCrumbs, lang, Astro.site), ...jsonLd];
 
 <Base lang={lang} routeKey={routeKey} jsonLd={ld} {...rest}>
   <slot name="head" slot="head" />
-  <div class="page-hero cosmos">
+  <div class="page-hero">
     <div class="container page-head">
       <Breadcrumb lang={lang} crumbs={fullCrumbs} />
       <slot name="eyebrow" />

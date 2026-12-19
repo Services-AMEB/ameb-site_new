@@ -9,9 +9,9 @@
     padding: 0 var(--sp-6);
     border: var(--border-w) solid transparent;
     border-radius: var(--btn-radius);
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-size: var(--fs-btn);
-    font-weight: var(--fw-semibold);
+    font-weight: var(--fw-medium);
     line-height: var(--lh-tight);
     text-decoration: none;
     text-align: center;
@@ -33,8 +33,7 @@
   .btn--primary {
     background: var(--color-action);
     color: var(--color-on-strong);
-    border-color: var(--color-tint-line);
-    box-shadow: var(--btn-glow);
+    box-shadow: var(--btn-hi);
 
     &:hover {
       background: var(--color-action-hover);
@@ -47,7 +46,7 @@
     border-color: var(--btn-2-line);
 
     &:hover {
-      background: var(--color-tint-soft);
+      background: var(--surface-2);
     }
   }
 
@@ -81,7 +80,7 @@
   .link {
     position: relative;
     color: var(--color-link);
-    font-weight: var(--fw-semibold);
+    font-weight: var(--fw-medium);
     text-decoration: none;
     display: inline-flex;
     align-items: center;
@@ -114,22 +113,27 @@
   .icon-tile {
     display: inline-grid;
     place-items: center;
-    inline-size: var(--sp-12);
-    block-size: var(--sp-12);
-    border-radius: var(--radius-md);
-    background: var(--color-tint);
-    border: var(--border-w) solid var(--color-tint-line);
-    color: var(--color-link);
+    inline-size: var(--sp-10);
+    block-size: var(--sp-10);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    border: var(--border-w) solid var(--line);
+    color: var(--color-text-2);
+
+    & .icon {
+      inline-size: var(--icon-sm);
+      block-size: var(--icon-sm);
+    }
   }
 
-  /* ---------- Carte (panneau de verre sur fond sombre) ---------- */
+  /* ---------- Carte (surface et filet sur fond sombre) ---------- */
   .card {
     position: relative;
     display: grid;
     gap: var(--sp-3);
     align-content: start;
     padding: var(--sp-6);
-    background: var(--glass), var(--surface);
+    background: var(--surface);
     border: var(--border-w) solid var(--line);
     border-radius: var(--radius-lg);
     box-shadow: var(--glass-hi);
@@ -145,9 +149,8 @@
 
   .card--link:hover,
   .card--link:focus-within {
-    box-shadow: var(--shadow-2);
-    border-color: var(--color-tint-line);
-    background: var(--glass), var(--surface-2);
+    border-color: var(--line-strong);
+    background: var(--surface-2);
   }
 
   /* Toute la carte est cliquable via le lien du titre */
@@ -175,7 +178,7 @@
   .card__more {
     margin-block-start: auto;
     color: var(--color-link);
-    font-weight: var(--fw-semibold);
+    font-weight: var(--fw-medium);
     font-size: var(--fs-sm);
     display: inline-flex;
     gap: var(--sp-1);
@@ -192,24 +195,21 @@
     display: inline-flex;
     align-items: center;
     gap: var(--sp-1);
-    padding: var(--sp-1) var(--sp-3);
-    border-radius: var(--radius-round);
+    padding: var(--sp-1) var(--sp-2);
+    border-radius: var(--radius-sm);
     background: var(--color-tint);
     color: var(--color-link);
     font-size: var(--fs-sm);
-    font-weight: var(--fw-semibold);
+    font-weight: var(--fw-medium);
     line-height: var(--lh-snug);
     inline-size: fit-content;
   }
 
-  /* Étiquette au-dessus d'un titre : petites capitales espacées */
+  /* Étiquette au-dessus d'un titre : casse de phrase, sans espacement (ADR-017) */
   .eyebrow {
-    font-family: var(--font-display);
-    font-size: var(--fs-eyebrow);
-    font-weight: var(--fw-semibold);
-    letter-spacing: var(--tracking-eyebrow);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-medium);
     line-height: var(--lh-snug);
-    text-transform: uppercase;
     color: var(--color-link);
   }
 
@@ -237,40 +237,6 @@
 
     & p {
       color: var(--color-text-2);
-    }
-  }
-
-  /* ---------- Bandeau fort (jade profond) ---------- */
-  .strong-band {
-    background: var(--grad-strong);
-    border-block: var(--border-w) solid var(--color-tint-line);
-    color: var(--color-on-strong);
-
-    & h2,
-    & h3,
-    & p {
-      color: var(--color-on-strong);
-    }
-
-    & a:not(.btn) {
-      color: var(--color-on-strong);
-    }
-
-    & :focus-visible {
-      outline-color: var(--white);
-    }
-  }
-
-  /* ---------- Bande lumineuse (ADR-012, ADR-014) ----------
-   * Le thème de base est déjà sombre : cette classe ajoute la lueur d'horizon et les filets.
-   */
-  .section--dark {
-    background: var(--grad-dark);
-    background-color: var(--bg-alt);
-    border-block: var(--border-w) solid var(--color-on-dark-line);
-
-    & a:not(.btn):hover {
-      color: var(--white);
     }
   }
 
@@ -303,11 +269,10 @@
   /* ---------- Chiffre de preuve ---------- */
   .proof {
     font-family: var(--font-display);
-    font-weight: var(--fw-bold);
+    font-weight: var(--fw-semibold);
     font-size: var(--fs-proof);
     line-height: var(--lh-tight);
     color: var(--color-link);
-    text-shadow: var(--glow-soft);
     font-variant-numeric: tabular-nums;
   }
 
@@ -511,7 +476,7 @@
   .faq details {
     border: var(--border-w) solid var(--line);
     border-radius: var(--radius-md);
-    background: var(--glass), var(--surface);
+    background: var(--surface);
   }
 
   .faq summary {
@@ -570,16 +535,16 @@
   .steps__line {
     position: absolute;
     inset-block: var(--sp-6);
-    inset-inline-start: calc(var(--sp-6) - var(--border-w));
-    inline-size: var(--focus-w);
+    inset-inline-start: calc(var(--sp-6) - var(--fil-w) / 2);
+    inline-size: var(--fil-w);
     background: var(--color-accent);
     transform-origin: top;
 
     @media (min-width: 900px) {
-      inset-block: calc(var(--sp-6) - var(--border-w)) auto;
+      inset-block: calc(var(--sp-6) - var(--fil-w) / 2) auto;
       inset-inline: var(--sp-6) auto;
       inline-size: calc(75% + .75 * var(--gutter));
-      block-size: var(--focus-w);
+      block-size: var(--fil-w);
       transform-origin: left;
     }
   }
@@ -603,13 +568,13 @@
     inline-size: var(--sp-12);
     block-size: var(--sp-12);
     border-radius: var(--radius-round);
-    background: var(--color-action);
-    border: var(--border-w) solid var(--color-tint-line);
-    box-shadow: var(--btn-glow);
-    color: var(--color-on-strong);
+    background: var(--bg);
+    border: var(--border-w) solid var(--color-accent);
+    color: var(--color-link);
     font-family: var(--font-display);
-    font-weight: var(--fw-bold);
-    font-size: var(--fs-lg);
+    font-weight: var(--fw-semibold);
+    font-size: var(--fs-md);
+    font-variant-numeric: tabular-nums;
     position: relative;
     z-index: 1;
 

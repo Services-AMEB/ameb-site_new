@@ -85,7 +85,6 @@ const accueil = z.object({
     eyebrow: str(),
     h1: str(),
     lead: str(),
-    proof: str(),
   }),
   problems: z.object({
     h2: str(),

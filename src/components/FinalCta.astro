@@ -1,5 +1,5 @@
 ---
-/** CTA final : écho du hero (décor cosmique, titre centré, bouton lumineux). */
+/** CTA final : titre court centré, un seul bouton, sur un palier d'encre (ADR-017 : ni décor ni lueur). */
 import Button from './Button.astro';
 import { url, type Lang } from '../i18n/routes';
 import { t } from '../i18n/ui';
@@ -13,10 +13,10 @@ interface Props {
 const { lang, placement = 'final', title } = Astro.props;
 ---
 
-<section class="final-cta cosmos" aria-labelledby={`cta-${placement}`}>
+<section class="final-cta" aria-labelledby={`cta-${placement}`}>
   <div class="container final-cta__inner">
     <h2 id={`cta-${placement}`}>{title ?? t(lang, 'final.title')}</h2>
-    <Button href={url('diagnostic', lang)} icon="arrow-right" track="cta_diagnostic" placement={placement} class="final-cta__btn">
+    <Button href={url('diagnostic', lang)} icon="arrow-right" track="cta_diagnostic" placement={placement}>
       {t(lang, 'cta.diagnostic')}
     </Button>
     <p class="final-cta__note">{t(lang, 'final.note')}</p>
@@ -26,11 +26,9 @@ const { lang, placement = 'final', title } = Astro.props;
 <style>
   @layer components {
     .final-cta {
-      --arc-top: calc(100% - var(--sp-16));
-
-      padding-block: var(--section-space) calc(var(--section-space) + var(--sp-12));
-      background: var(--grad-dark);
-      border-block-start: var(--border-w) solid var(--color-on-dark-line);
+      padding-block: var(--section-space);
+      background: var(--bg-alt);
+      border-block-start: var(--border-w) solid var(--line);
     }
 
     .final-cta__inner {
@@ -43,12 +41,6 @@ const { lang, placement = 'final', title } = Astro.props;
     .final-cta h2 {
       font-size: var(--fs-h1);
       max-inline-size: 18ch;
-      text-shadow: 0 var(--focus-w) var(--sp-4) color-mix(in srgb, var(--white) 18%, transparent);
-    }
-
-    .final-cta :global(.final-cta__btn) {
-      padding-inline: var(--sp-8);
-      box-shadow: var(--glow-cta);
     }
 
     .final-cta__note {

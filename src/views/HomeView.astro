@@ -63,7 +63,7 @@ const amount = formatMoney(
         <h2 id="h-help">{data.help.h2}</h2>
         <p>{data.help.lead}</p>
       </div>
-      <ol class="points points--3" role="list">
+      <ol class="points points--3 fil-steps" role="list">
         {
           data.help.steps.map((s, i) => (
             <li class="reveal">
@@ -114,8 +114,27 @@ const amount = formatMoney(
     .cost__amount {
       font-family: var(--font-display);
       font-size: var(--fs-xl);
+      font-weight: var(--fw-semibold);
       color: var(--color-link);
       font-variant-numeric: tabular-nums;
+    }
+
+    /* Trois temps sur le fil (signature, ADR-017) : la ligne jade relie les nœuds numérotés. */
+    .fil-steps > li {
+      position: relative;
+      padding-block-start: 0;
+      border-block-start: 0;
+
+      @media (min-width: 1024px) {
+        &:not(:last-child)::after {
+          content: "";
+          position: absolute;
+          inset-block-start: calc(var(--sp-12) / 2 - var(--fil-w) / 2);
+          inset-inline: calc(var(--sp-12) + var(--sp-2)) calc(var(--sp-2) - var(--gutter));
+          block-size: var(--fil-w);
+          background: var(--color-accent);
+        }
+      }
     }
   }
 </style>

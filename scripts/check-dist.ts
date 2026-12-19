@@ -109,7 +109,8 @@ for (const file of pages) {
   if (cssGz > BUDGET.css) problems.push(`${rel} : CSS ${(cssGz / KB).toFixed(1)} Ko gzip > 30 Ko`);
   if (jsGz > BUDGET.js) problems.push(`${rel} : JS ${(jsGz / KB).toFixed(1)} Ko gzip > 20 Ko`);
   if (rel === '/index.html' || rel === '/en/index.html') {
-    const scene = html.match(/<div class="silo-stage"[^>]*data-silo-stage[\s\S]*?<button[^>]*data-silo-replay/)?.[0] ?? '';
+    // Scène seule : du cadre jusqu'à la légende des étapes qui la suit (ADR-018 : plus de bouton « Rejouer »).
+    const scene = html.match(/<div class="silo-stage"[^>]*data-silo-stage[\s\S]*?<ol class="silo__steps"/)?.[0] ?? '';
     const sceneGz = gz(scene + sceneCss(cssText));
     report.push(`${rel} scène silo (HTML + CSS) : ${(sceneGz / KB).toFixed(1)} Ko gzip`);
     if (!scene) problems.push(`${rel} : scène silo introuvable`);

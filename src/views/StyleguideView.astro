@@ -29,6 +29,17 @@ const icons = Object.keys(ICONS) as IconName[];
 
 <Page lang={lang} routeKey="styleguide" title={data.title} description={data.description} h1={data.h1} lead={data.lead} noindex cta={false} crumbs={[{ label: data.h1 }]}>
   <div class="container sg">
+    {/*
+      Diagnostic du navigateur (ADR-021) : outil interne, comme tout le guide de style (404 en production).
+      Ouvert dans le navigateur à vérifier, il dit si le hero de l'accueil s'y anime et pourquoi.
+    */}
+    <section aria-labelledby="sg-browser" id="navigateur" class="sg-diag" data-diag={lang === 'fr' ? '/' : '/en/'}>
+      <h2 id="sg-browser">{fr ? 'Diagnostic du navigateur' : 'Browser diagnostic'}</h2>
+      <p class="sg-diag__verdict" data-diag-verdict>{fr ? 'Mesure en cours…' : 'Measuring…'}</p>
+      <dl class="sg-diag__list" data-diag-list></dl>
+      <iframe class="sg-diag__frame" title={fr ? 'Accueil, pour la mesure' : 'Home page, for the check'} data-diag-frame loading="eager"></iframe>
+    </section>
+
     <section aria-labelledby="sg-brand">
       <h2 id="sg-brand">{fr ? 'Marque' : 'Brand'}</h2>
       <div class="cluster">
@@ -133,6 +144,42 @@ const icons = Object.keys(ICONS) as IconName[];
 
 <style>
   @layer components {
+    .sg-diag {
+      display: grid;
+      gap: var(--sp-4);
+      margin-block-end: var(--sp-12);
+    }
+
+    .sg-diag__verdict {
+      font-size: var(--fs-lg);
+      color: var(--color-heading);
+    }
+
+    .sg-diag__list {
+      display: grid;
+      grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+      gap: var(--sp-2) var(--sp-6);
+      margin: 0;
+      font-size: var(--fs-sm);
+
+      & dt {
+        color: var(--color-text-2);
+      }
+
+      & dd {
+        margin: 0;
+        color: var(--color-text);
+        overflow-wrap: anywhere;
+      }
+    }
+
+    .sg-diag__frame {
+      inline-size: 100%;
+      aspect-ratio: 16 / 10;
+      border: var(--border-w) solid var(--line);
+      border-radius: var(--radius-md);
+    }
+
     .sg {
       display: grid;
       gap: var(--sp-16);
@@ -207,3 +254,107 @@ const icons = Object.keys(ICONS) as IconName[];
     }
   }
 </style>
+
+<script>
+  /*
+   * Diagnostic du navigateur : version, fonctions CSS dont le site dépend, préférences de mouvement,
+   * puis mesure en direct du hero de l'accueil (dans un cadre de même origine) : signaux visibles et déplacés.
+   * Sans syntaxe récente (pas de Array.at ni de matchMedia().addEventListener) : il doit fonctionner dans
+   * les vieux Safari qu'il sert à diagnostiquer.
+   */
+  const root = document.querySelector<HTMLElement>('[data-diag]');
+  const list = root?.querySelector<HTMLDListElement>('[data-diag-list]');
+  const verdict = root?.querySelector<HTMLElement>('[data-diag-verdict]');
+  const frame = root?.querySelector<HTMLIFrameElement>('[data-diag-frame]');
+  if (root && list && verdict && frame) {
+    const fr = document.documentElement.lang.indexOf('fr') === 0;
+    const yes = fr ? 'oui' : 'yes';
+    const no = fr ? 'non' : 'no';
+    const row = (label: string, value: string) => {
+      const dt = document.createElement('dt');
+      const dd = document.createElement('dd');
+      dt.textContent = label;
+      dd.textContent = value;
+      list.append(dt, dd);
+    };
+    const supports = (test: string) => {
+      try {
+        return window.CSS && CSS.supports(test) ? yes : no;
+      } catch {
+        return no;
+      }
+    };
+    /** Règle témoin : ce navigateur applique-t-il @layer, l'imbrication native ? */
+    const cssProbe = (css: string, cls: string) => {
+      const style = document.createElement('style');
+      style.textContent = css;
+      document.head.append(style);
+      const el = document.createElement('div');
+      el.className = cls;
+      const child = document.createElement('span');
+      child.className = '__c';
+      el.append(child);
+      document.body.append(el);
+      const ok = getComputedStyle(child).color === 'rgb(1, 2, 3)' || getComputedStyle(el).color === 'rgb(1, 2, 3)';
+      el.remove();
+      style.remove();
+      return ok ? yes : no;
+    };
+    const ua = navigator.userAgent;
+    const safari = /Version\/([\d.]+)[^)]*Safari/.exec(ua);
+    const ios = /OS (\d+)_(\d+)[^)]* like Mac OS X/.exec(ua);
+    row(fr ? 'Navigateur' : 'Browser', ua);
+    row(fr ? 'Version de Safari' : 'Safari version', safari?.[1] ?? '—');
+    if (ios) row(fr ? 'Version d’iOS ou d’iPadOS' : 'iOS or iPadOS version', `${ios[1]}.${ios[2]}`);
+    row('@layer', cssProbe('@layer t { .__l { color: rgb(1, 2, 3); } }', '__l'));
+    row(fr ? 'Imbrication CSS native (Safari 16.5 et plus)' : 'Native CSS nesting (Safari 16.5+)', cssProbe('.__n { & .__c { color: rgb(1, 2, 3); } }', '__n'));
+    row(fr ? 'Unités de conteneur (Safari 16 et plus)' : 'Container units (Safari 16+)', supports('width: 1cqw'));
+    row('color-mix() (Safari 16.2+)', supports('color: color-mix(in srgb, red, blue)'));
+    row('mask-image', supports('mask-image: none'));
+    row(':has()', supports('selector(:has(a))'));
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    row(fr ? 'Préférence « Réduire les animations »' : '“Reduce motion” preference', reduce ? yes : no);
+    let paused: string | null = null;
+    try {
+      paused = localStorage.getItem('ameb-motion');
+    } catch {
+      paused = null;
+    }
+    row(fr ? 'Pause mémorisée (pied de page)' : 'Saved pause (footer)', paused === 'paused' ? yes : no);
+
+    frame.addEventListener('load', () => {
+      const doc = frame.contentDocument;
+      const win = frame.contentWindow;
+      if (!doc || !win) return;
+      const errors: string[] = [];
+      win.addEventListener('error', (e: ErrorEvent) => errors.push(String(e.message)));
+      const read = () => {
+        const shown = [...doc.querySelectorAll<HTMLElement>('.conf-live .conf-signal.is-on')].filter((el) => Number(win.getComputedStyle(el).opacity) > 0.5);
+        return {
+          flowing: !!doc.querySelector('.hero.is-flowing'),
+          calm: !!doc.querySelector('.hero.is-calm'),
+          shown: shown.length,
+          where: shown.map((el) => el.style.transform).join(' '),
+          lit: doc.querySelectorAll('.conf-flash.is-hit').length,
+        };
+      };
+      window.setTimeout(() => {
+        const a = read();
+        window.setTimeout(() => {
+          const b = read();
+          const lit = Math.max(a.lit, b.lit);
+          const moving = a.where !== '' && a.where !== b.where;
+          row(fr ? 'Hero : script lancé' : 'Hero: script running', a.flowing ? yes : no);
+          row(fr ? 'Hero : signaux visibles' : 'Hero: visible signals', String(b.shown));
+          row(fr ? 'Hero : signaux qui se déplacent' : 'Hero: signals moving', moving ? yes : no);
+          row(fr ? 'Hero : nœuds allumés' : 'Hero: lit nodes', String(lit));
+          row(fr ? 'Erreurs JavaScript dans la page' : 'JavaScript errors in the page', errors.length ? errors.join(' | ') : no);
+          const ok = moving || (a.calm && lit > 0);
+          if (fr) verdict.textContent = ok ? 'Le hero s’anime dans ce navigateur.' : 'Le hero ne s’anime pas dans ce navigateur : envoyez une capture de cette page.';
+          else verdict.textContent = ok ? 'The hero is animated in this browser.' : 'The hero is not animated in this browser: send a screenshot of this page.';
+        }, 700);
+      }, 4500);
+    });
+    frame.src = root.dataset.diag ?? '/';
+  }
+</script>

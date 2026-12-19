@@ -1,8 +1,8 @@
 /**
- * Contraste du thème « cosmos » (ADR-014).
- * axe ne sait pas mesurer un contraste sur un fond en dégradé (résultat « à vérifier ») : on le
- * calcule ici, pour chaque couleur de texte, contre le point le plus clair de chaque fond sombre.
- * Les valeurs viennent de src/styles/tokens.css : changer un jeton relance la vérification.
+ * Contraste du thème sombre « encre » (ADR-017).
+ * Les fonds sont des paliers unis (plus de dégradé ni de verre), mais la scène silo (ADR-014) garde les
+ * siens : axe ne sait pas les mesurer (« à vérifier »), on calcule donc ici chaque couleur de texte
+ * contre chaque fond. Les valeurs viennent de src/styles/tokens.css : changer un jeton relance la vérification.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,23 +38,19 @@ function ratio(a: Rgb, b: Rgb): number {
 }
 
 const white = token('--white');
-const horizon = token('--horizon-500');
-const jade400 = token('--jade-400');
 
 const ALL = ['--color-heading', '--color-text', '--color-text-2', '--color-muted', '--color-link', '--color-danger'];
 
-/** Point le plus clair de chaque fond du thème (dégradés et verre compris) et textes qu'on y pose. */
+/** Chaque palier du thème et les textes qu'on y pose. */
 const BACKGROUNDS: Record<string, { bg: Rgb; texts: string[] }> = {
-  'page (--cosmos-800, sommet des dégradés)': { bg: token('--cosmos-800'), texts: ALL },
-  // Halo du hero (.hero__bloom, 30 % au centre) : titre, sous-titre et preuve seulement, jamais de texte atténué.
-  'hero (--cosmos-800 + halo de 30 %)': { bg: over(horizon, 0.3, token('--cosmos-800')), texts: ['--color-heading', '--color-text', '--color-text-2', '--color-link'] },
-  'section alternée (--grad-band, 9 %)': { bg: over(horizon, 0.09, token('--bg-alt')), texts: ALL },
-  'bande sombre (--grad-dark, 16 %)': { bg: over(horizon, 0.16, token('--cosmos-900')), texts: ALL },
-  'carte en verre (--surface + 7 % de blanc)': { bg: over(white, 0.07, token('--surface')), texts: ALL },
-  'carte survolée (--surface-2 + 7 % de blanc)': { bg: over(white, 0.07, token('--surface-2')), texts: ALL },
+  'page (--bg)': { bg: token('--bg'), texts: ALL },
+  'section alternée (--bg-alt)': { bg: token('--bg-alt'), texts: ALL },
+  'carte (--surface)': { bg: token('--surface'), texts: ALL },
+  'carte survolée, élément en relief (--surface-2)': { bg: token('--surface-2'), texts: ALL },
   'pastille (--color-tint)': { bg: token('--color-tint'), texts: ALL },
-  'tuile d’icône (--grad-tile, 16 %)': { bg: over(jade400, 0.16, token('--surface')), texts: ALL },
-  'pied de page (--bg-alt)': { bg: token('--bg-alt'), texts: [...ALL, '--color-on-strong-2'] },
+  'pied de page (--bg-deep)': { bg: token('--bg-deep'), texts: [...ALL, '--color-on-strong-2'] },
+  // Scène silo (ADR-014, inchangée) : fond le plus clair de sa fenêtre.
+  'scène silo (--cosmos-800)': { bg: token('--cosmos-800'), texts: ALL },
 };
 
 for (const [label, { bg, texts }] of Object.entries(BACKGROUNDS)) {
@@ -66,13 +62,10 @@ for (const [label, { bg, texts }] of Object.entries(BACKGROUNDS)) {
   });
 }
 
-test('contraste ≥ 4,5:1 : texte blanc sur les fonds d’action et le bandeau fort', () => {
-  const strong = over(jade400, 0.22, token('--jade-900')); // --grad-strong, point le plus clair
+test('contraste ≥ 4,5:1 : texte blanc sur les fonds d’action', () => {
   const pairs: [string, Rgb, Rgb][] = [
     ['blanc sur bouton (--color-action)', white, token('--color-action')],
     ['blanc sur bouton survolé (--color-action-hover)', white, token('--color-action-hover')],
-    // Bandeau fort : tout le texte y est en --color-on-strong (le texte secondaire n'y passerait pas).
-    ['--color-on-strong sur bandeau fort (--grad-strong)', token('--color-on-strong'), strong],
     ['blanc sur brique reliée (--jade-700 + reflet de 10 %)', white, over(white, 0.1, token('--jade-700'))],
     ['blanc sur brique en silo (ardoise + 16 % de blanc)', white, over(white, 0.16, over(token('--slate-600'), 0.46, token('--cosmos-900')))],
   ];

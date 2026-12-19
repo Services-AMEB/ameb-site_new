@@ -1,327 +1,316 @@
 ---
 /**
- * Hero de l'accueil : « orbite d'intégrations » (ADR-013).
- * Fond cosmique, horizon lumineux, sphères en verre portant les logos des outils qu'on relie.
- * Le H1 est visible immédiatement (élément LCP) : ni animation, ni révélation, ni parallaxe sur le texte.
- * Clic sur une sphère : fenêtre `popover` native (fonctionne sans JS), positionnée près de la sphère avec JS.
- * Mouvement : flottement, scintillement et parallaxe coupés en mouvement réduit, en pause (interrupteur
- * du pied de page) et au toucher.
+ * Hero de l'accueil (ADR-021) : la « confluence » en perspective (ADR-019), devenue un réseau.
+ * Sur un sol vu en perspective, des nœuds à plusieurs profondeurs se ramifient et se rejoignent
+ * (comme un réseau de neurones ou un flux n8n vu de biais), des affluents entrent par les côtés,
+ * et un chemin jade (« le fil », signature du site) traverse le réseau jusqu'à la personne.
+ * Géométrie calculée ici : chaque liaison est une courbe tracée sur le sol puis projetée (aucune image,
+ * aucune dépendance). Trois étiquettes HTML nomment des automatisations que le site décrit déjà.
+ * Mouvement (ADR-020) : un script fait circuler des signaux de nœud en nœud (getPointAtLength, cx / cy) et
+ * allume les nœuds atteints : même rendu dans Safari, Firefox et Chrome. Après le chargement seulement;
+ * en pause hors écran, onglet caché, mouvement réduit et interrupteur du pied de page. Le H1 n'est jamais animé.
  */
 import Button from './Button.astro';
-import Icon from './Icon.astro';
-import { BRANDS, type BrandIcon } from './icons/brands';
-import data from '../data/integrations.json';
-import { url, type Lang, type RouteKey } from '../i18n/routes';
-import { t } from '../i18n/ui';
-import { typo } from '../lib/typo';
+import { url, type Lang } from '../i18n/routes';
+import { t, type UiKey } from '../i18n/ui';
 
 interface Props {
   lang: Lang;
   eyebrow: string;
   h1: string;
   lead: string;
-  proof: string;
 }
 
-const { lang, eyebrow, h1, lead, proof } = Astro.props;
+const { lang, eyebrow, h1, lead } = Astro.props;
 
-type Tool = (typeof data.tools)[number] & { pos: { top: string; left?: string; right?: string }; wide?: boolean };
-const tools = data.tools as Tool[];
+/* ---------- Projection : sol vu en perspective (unités de dessin, 1600 × 900) ---------- */
+const W = 1600;
+const H = 900;
+const HORIZON = 300;
+const VPX = 1200; // point de fuite, à droite : la gauche reste calme pour le texte
+const DEPTH = 600; // gz = 1 : bas de l'image
+const SPREAD = 600;
+type G = { gx: number; gz: number };
+type Pt = { x: number; y: number; gz: number };
+const project = ({ gx, gz }: G): Pt => ({ x: VPX + (gx * SPREAD) / gz, y: HORIZON + DEPTH / gz, gz });
+const r1 = (v: number) => Math.round(v * 10) / 10;
 
-/** Étoiles : positions fixes (pas d'aléatoire : rendu identique à chaque compilation). */
-const STARS = [
-  [8, 12, 0], [14, 34, 1], [6, 52, 0], [18, 71, 1], [11, 88, 0], [27, 6, 0], [31, 24, 1], [24, 46, 0],
-  [36, 63, 0], [29, 93, 1], [44, 15, 0], [48, 81, 1], [53, 38, 0], [58, 58, 0], [41, 49, 1], [66, 28, 0],
-  [71, 74, 0], [16, 60, 0],
-] as const;
+/**
+ * Nœuds (gx : écart latéral, gz : distance; plus gz est grand, plus le nœud est loin), en cinq rangées.
+ * `edge` : point d'entrée ou de sortie hors champ, non dessiné. Au-dessus des boutons, rien ne passe à gauche
+ * de x ≈ 820 (le texte y est posé); les affluents de gauche entrent plus bas, sous les boutons.
+ */
+type NodeDef = G & { id: string; edge?: boolean };
+const NODES: NodeDef[] = [
+  // Sources : elles émergent de l'horizon
+  { id: 'h0', gx: -6, gz: 30, edge: true },
+  { id: 'h1', gx: 3, gz: 30, edge: true },
+  { id: 'h2', gx: 12, gz: 30, edge: true },
+  // Rangée 0 (au loin) → rangée 4 (au premier plan)
+  { id: 'a0', gx: -4, gz: 7 },
+  { id: 'a1', gx: -1.6, gz: 7 },
+  { id: 'a2', gx: 0.8, gz: 7 },
+  { id: 'a3', gx: 3.2, gz: 7 },
+  { id: 'b0', gx: -2.6, gz: 4.2 },
+  { id: 'b1', gx: -0.9, gz: 4.2 },
+  { id: 'b2', gx: 0.9, gz: 4.2 },
+  { id: 'b3', gx: 2.6, gz: 4.2 },
+  { id: 'c0', gx: -1.6, gz: 2.7 },
+  { id: 'c1', gx: -0.2, gz: 2.7 },
+  { id: 'c2', gx: 1.3, gz: 2.7 },
+  { id: 'd0', gx: -1.5, gz: 1.85 },
+  { id: 'd1', gx: -0.35, gz: 1.85 },
+  { id: 'd2', gx: 0.8, gz: 1.85 },
+  { id: 'e0', gx: -1.2, gz: 1.3 },
+  { id: 'e1', gx: -0.3, gz: 1.3 },
+  { id: 'e2', gx: 0.7, gz: 1.3 },
+  // Affluents et sorties hors champ
+  { id: 'in-right', gx: 9, gz: 5, edge: true },
+  { id: 'in-right-near', gx: 5, gz: 2.2, edge: true },
+  { id: 'in-left', gx: -5, gz: 1.5, edge: true },
+  { id: 'in-left-near', gx: -4, gz: 1.1, edge: true },
+  { id: 'out-left', gx: -1.9, gz: 0.95, edge: true },
+  { id: 'out-main', gx: -0.55, gz: 0.92, edge: true },
+  { id: 'out-right', gx: 1.2, gz: 0.95, edge: true },
+];
+
+/** Chemin jade : de l'horizon jusqu'à la personne, en serpentant dans le réseau. */
+const MAIN = ['h1', 'a1', 'b1', 'c1', 'd1', 'e1', 'out-main'];
+
+/** Liaisons (du plus loin vers le plus près) : ramifications, jonctions et affluents. */
+const LINKS: [string, string][] = [
+  ['h0', 'a0'],
+  ['h0', 'a1'],
+  ['h1', 'a1'],
+  ['h1', 'a2'],
+  ['h2', 'a2'],
+  ['h2', 'a3'],
+  ['a0', 'b0'],
+  ['a0', 'b1'],
+  ['a1', 'b1'],
+  ['a1', 'b2'],
+  ['a2', 'b1'],
+  ['a2', 'b2'],
+  ['a2', 'b3'],
+  ['a3', 'b3'],
+  ['in-right', 'b3'],
+  ['b0', 'c0'],
+  ['b0', 'c1'],
+  ['b1', 'c1'],
+  ['b2', 'c1'],
+  ['b2', 'c2'],
+  ['b3', 'c2'],
+  ['c0', 'd0'],
+  ['c0', 'd1'],
+  ['c1', 'd1'],
+  ['c1', 'd2'],
+  ['c2', 'd2'],
+  ['c2', 'd1'],
+  ['in-right-near', 'd2'],
+  ['in-left', 'd0'],
+  ['d0', 'e0'],
+  ['d0', 'e1'],
+  ['d1', 'e1'],
+  ['d2', 'e1'],
+  ['d2', 'e2'],
+  ['in-left-near', 'e0'],
+  ['e0', 'out-left'],
+  ['e1', 'out-main'],
+  ['e2', 'out-right'],
+];
+
+const byId = new Map(NODES.map((n) => [n.id, n]));
+const isMain = (from: string, to: string) => MAIN.indexOf(to) === MAIN.indexOf(from) + 1 && MAIN.includes(from);
+
+/** Courbe tracée sur le sol (elle part et arrive en direction de la personne), puis projetée. */
+const SAMPLES = 32;
+function onGround(a: G, b: G): Pt[] {
+  const dz = a.gz - b.gz;
+  const c1 = { gx: a.gx, gz: a.gz - dz * 0.5 };
+  const c2 = { gx: b.gx, gz: b.gz + dz * 0.5 };
+  return Array.from({ length: SAMPLES + 1 }, (_, k) => {
+    const t = k / SAMPLES;
+    const u = 1 - t;
+    const w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t] as const;
+    const pts = [a, c1, c2, b];
+    return project({
+      gx: pts.reduce((s, p, i) => s + w[i]! * p.gx, 0),
+      gz: pts.reduce((s, p, i) => s + w[i]! * p.gz, 0),
+    });
+  });
+}
+const pathOf = (pts: Pt[]) => `M${pts.map((p) => `${r1(p.x)} ${r1(p.y)}`).join('L')}`;
+
+const edges = LINKS.map(([from, to]) => {
+  const pts = onGround(byId.get(from)!, byId.get(to)!);
+  const gz = (byId.get(from)!.gz + byId.get(to)!.gz) / 2;
+  return { from, to, main: isMain(from, to), pts, d: pathOf(pts), w: r1(Math.min(1.8, 0.5 + 1.6 / gz)) };
+});
+
+/** Chemin jade : un ruban qui s'élargit vers la personne, et son trait central. */
+const mainPts = MAIN.slice(1).flatMap((to, i) => edges.find((e) => e.from === MAIN[i] && e.to === to)!.pts.slice(i ? 1 : 0));
+const half = (gz: number) => 7 / gz;
+const side = (sign: 1 | -1) =>
+  mainPts.map((p, i) => {
+    const a = mainPts[Math.max(0, i - 1)]!;
+    const b = mainPts[Math.min(mainPts.length - 1, i + 1)]!;
+    const n = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    return `${r1(p.x - ((b.y - a.y) / n) * half(p.gz) * sign)} ${r1(p.y + ((b.x - a.x) / n) * half(p.gz) * sign)}`;
+  });
+const ribbon = `M${side(1).join('L')}L${side(-1).reverse().join('L')}Z`;
+const mainLine = pathOf(mainPts);
+
+/** Nœuds dessinés : ellipses posées sur le sol (aplaties par la perspective). */
+const dots = NODES.filter((n) => !n.edge).map((n) => {
+  const p = project(n);
+  const s = 0.5 + 1.2 / n.gz;
+  return { id: n.id, main: MAIN.includes(n.id), x: r1(p.x), y: r1(p.y), rx: r1(8 * s), ry: r1(3.6 * s) };
+});
+
+/** Lignes de niveau pointillées : elles donnent la profondeur du sol. */
+const contours = [16, 8, 4.5, 2.8, 1.8, 1.25].map((gz) => r1(HORIZON + DEPTH / gz));
+
+/** Signaux en circulation (réserve d'éléments HTML; le script les déplace par transform). */
+const SIGNALS = 14;
+/** Points de départ des signaux : l'horizon et les affluents. */
+const SOURCES = ['h1', 'in-left', 'h2', 'h0', 'in-right', 'in-left-near', 'h1', 'in-right-near', 'h0'];
+
+/** Étiquettes : des automatisations que le site décrit (démos de tri et du pipeline). */
+/** `end` : étiquette à gauche de son trait (chemin jade ou bord droit dégagés). `far` : seulement dès 1280 px. */
+type Pin = { key: UiKey; node: string; lift: number; end?: boolean; far?: boolean };
+const PINS: Pin[] = [
+  { key: 'hero.tag.triage', node: 'b3', lift: 48, end: true, far: true },
+  { key: 'hero.tag.crm', node: 'a1', lift: 52, end: true },
+  { key: 'hero.tag.invoice', node: 'c1', lift: 52 },
+];
+const pins = PINS.map((p) => {
+  const n = dots.find((d) => d.id === p.node)!;
+  return { ...p, x: n.x, y: n.y - n.ry, top: r1(n.y - n.ry - p.lift) };
+});
+const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
+
+/**
+ * Dessin immobile en deux calques identiques : net en haut, flou en bas (profondeur de champ), fondus l'un
+ * dans l'autre par un masque. Ce qui bouge (signaux, nœuds allumés) vit dans un calque à part, sans masque
+ * ni filtre sur ses ancêtres : Safari ne redessine pas toujours un élément animé placé sous un masque
+ * (ADR-021). Les bords gauche et bas s'effacent sous un voile peint dans la couleur du fond.
+ */
+const LAYERS = ['sharp', 'soft'] as const;
+/** Bande floue : de 56 % à 80 % de la hauteur de la scène. Un nœud allumé s'y floute comme le dessin. */
+const softness = (y: number) => (y > H * 0.72 ? 'is-softer' : y > H * 0.58 ? 'is-soft' : null);
 ---
 
-<section class="hero" data-hero-orbit>
-  <div class="hero__cosmos" aria-hidden="true">
-    <div class="hero__bloom"></div>
-    <div class="hero__stars">
-      {STARS.map(([top, left, twinkle], i) => <span class:list={['hero__star', twinkle && 'is-twinkle']} style={`--t: ${top}%; --l: ${left}%; --i: ${i}`} />)}
-    </div>
-    <svg class="hero__horizon" viewBox="0 610 1600 400" preserveAspectRatio="xMidYMin slice" focusable="false">
-      <defs>
-        <radialGradient id="hz-planet" cx="50%" cy="20%" r="80%">
-          <stop offset="0%" class="hz-planet-0"></stop>
-          <stop offset="45%" class="hz-planet-1"></stop>
-          <stop offset="100%" class="hz-planet-2"></stop>
-        </radialGradient>
-        <linearGradient id="hz-rim" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" class="hz-rim-0"></stop>
-          <stop offset="20%" class="hz-rim-1"></stop>
-          <stop offset="50%" class="hz-rim-2"></stop>
-          <stop offset="80%" class="hz-rim-1"></stop>
-          <stop offset="100%" class="hz-rim-0"></stop>
-        </linearGradient>
-        <filter id="hz-haze" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="16"></feGaussianBlur>
-        </filter>
-      </defs>
-      <ellipse class="hz-body" cx="800" cy="1320" rx="980" ry="710"></ellipse>
-      <ellipse class="hz-haze" cx="800" cy="1320" rx="980" ry="710" filter="url(#hz-haze)"></ellipse>
-      <ellipse class="hz-rim" cx="800" cy="1320" rx="980" ry="710"></ellipse>
-      <ellipse class="hz-orbit" cx="800" cy="1320" rx="820" ry="590"></ellipse>
-      <ellipse class="hz-orbit" cx="800" cy="1320" rx="1020" ry="740"></ellipse>
-      <ellipse class="hz-orbit hz-orbit--dashed" cx="800" cy="1320" rx="1240" ry="910"></ellipse>
-      <ellipse class="hz-beam" cx="800" cy="1320" rx="1020" ry="740" pathLength="100"></ellipse>
-    </svg>
-  </div>
-
-  <div class="container hero__content">
-    <p class="hero__badge"><span class="hero__badge-dot" aria-hidden="true"></span>{eyebrow}</p>
+<section class="hero" data-hero>
+  <div class="container hero__text">
+    <p class="hero__eyebrow">{eyebrow}</p>
     <h1>{h1}</h1>
     <p class="hero__lead">{lead}</p>
     <div class="hero__actions">
-      <Button href={url('diagnostic', lang)} icon="arrow-right" track="cta_diagnostic" placement="hero" class="hero__cta">{t(lang, 'cta.diagnostic')}</Button>
-      <Button href={url('outils/calculateur-ressaisie', lang)} variant="secondary" class="hero__cta hero__cta--ghost">{t(lang, 'cta.calculator')}</Button>
+      <Button href={url('diagnostic', lang)} icon="arrow-right" track="cta_diagnostic" placement="hero">{t(lang, 'cta.diagnostic')}</Button>
+      <Button href={url('outils/calculateur-ressaisie', lang)} variant="secondary">{t(lang, 'cta.calculator')}</Button>
     </div>
-    <p class="hero__proof">{proof}</p>
   </div>
 
-  <div class="hero__orbit">
-    <p class="hero__orbit-label" id="orbit-label">{t(lang, 'orbit.label')}</p>
-    <ul class="hero__tools" aria-labelledby="orbit-label" role="list">
+  <div class="hero__scene" role="img" aria-label={t(lang, 'hero.scene')}>
+    <div class="confluence">
       {
-        tools.map((tool, i) => {
-          const pos = `--top: ${tool.pos.top}; --left: ${tool.pos.left ?? 'auto'}; --right: ${tool.pos.right ?? 'auto'};`;
-          const style = `${pos} --orb: var(--brand-${tool.id}); --size: var(--orb-${tool.size}); --glyph: ${tool.wide ? '64%' : '42%'}; --i: ${i}`;
-          const icon = tool.id in BRANDS ? BRANDS[tool.id as BrandIcon] : null;
-          return (
-            <li class="hero__tool" style={style}>
-              <button type="button" class="orb" popovertarget={`tool-${tool.id}`} aria-label={t(lang, 'orbit.inspect', { name: tool.name })}>
-                <span class="orb__halo" aria-hidden="true" />
-                <span class="orb__body" aria-hidden="true">
-                  {icon ? (
-                    <svg viewBox="0 0 24 24" focusable="false">
-                      <Fragment set:html={icon} />
-                    </svg>
-                  ) : (
-                    <span class="orb__word">{tool.name.toLowerCase()}</span>
-                  )}
-                </span>
-              </button>
-              <div class="tool-pop" id={`tool-${tool.id}`} popover>
-                <div class="tool-pop__head">
-                  <span class="tool-pop__dot" aria-hidden="true" />
-                  <p class="tool-pop__name">{tool.name}</p>
-                  <button type="button" class="tool-pop__close" popovertarget={`tool-${tool.id}`} popovertargetaction="hide" aria-label={t(lang, 'orbit.close')}>
-                    <Icon name="x" />
-                  </button>
-                </div>
-                <p class="tool-pop__kicker">{t(lang, 'orbit.kicker')}</p>
-                <p class="tool-pop__text">{typo(tool[lang], lang)}</p>
-                <a class="tool-pop__link" href={url(tool.route as RouteKey, lang)}>
-                  {t(lang, 'orbit.link')}
-                  <Icon name="arrow-right" />
-                </a>
-              </div>
-            </li>
-          );
-        })
-      }
-    </ul>
-  </div>
+        LAYERS.map((layer) => (
+          <div class={`conf-layer conf-layer--${layer}`}>
+            <svg
+              class="confluence__svg"
+              viewBox={`0 0 ${W} ${H}`}
+              preserveAspectRatio="none"
+              focusable="false"
+              aria-hidden="true"
+              data-horizon={layer === 'sharp' ? HORIZON : undefined}
+              data-sources={layer === 'sharp' ? SOURCES.join(' ') : undefined}
+            >
+              <defs>
+                <linearGradient id={`conf-channel-${layer}`} x1="0" y1={HORIZON} x2="0" y2={H} gradientUnits="userSpaceOnUse">
+                  <stop offset="0" class="conf-channel-0" />
+                  <stop offset="1" class="conf-channel-1" />
+                </linearGradient>
+              </defs>
 
+              <line class="conf-horizon" x1="0" y1={HORIZON} x2={W} y2={HORIZON} />
+              {contours.map((y) => <line class="conf-contour" x1="0" y1={y} x2={W} y2={y} />)}
+
+              {edges.map((e) => (layer === 'sharp' ? <path class:list={['conf-edge', e.main && 'is-main']} d={e.d} style={`--w: ${e.w}`} data-from={e.from} data-to={e.to} /> : <path class:list={['conf-edge', e.main && 'is-main']} d={e.d} style={`--w: ${e.w}`} />))}
+
+              <path class="conf-ribbon" d={ribbon} fill={`url(#conf-channel-${layer})`} />
+              <path class="conf-main" d={mainLine} />
+
+              {pins.map((p) => <line class="conf-leader" x1={p.x} y1={p.y} x2={p.x} y2={p.top} />)}
+              {dots.map((n) => <ellipse class:list={['conf-node', n.main && 'is-main']} cx={n.x} cy={n.y} rx={n.rx} ry={n.ry} />)}
+            </svg>
+          </div>
+        ))
+      }
+
+      {/* Ce qui bouge : HTML déplacé par transform, sans masque ni filtre sur les ancêtres (Safari, ADR-021). */}
+      <div class="conf-live" aria-hidden="true" data-live>
+        {dots.map((n) => <span class:list={['conf-flash', softness(n.y)]} data-flash={n.id} style={`--x: ${pct(n.x, W)}; --y: ${pct(n.y, H)}; --w: ${pct(n.rx * 2, W)}; --h: ${pct(n.ry * 2, H)}`} />)}
+        {Array.from({ length: SIGNALS }, () => <span class="conf-signal" />)}
+      </div>
+
+      {/* Voile dans la couleur du fond : la scène s'efface à gauche (texte sur fond calme) et au bas du hero. */}
+      <div class="conf-veil" aria-hidden="true"></div>
+
+      {
+        pins.map((p) => (
+          <p class:list={['conf-tag', p.end && 'conf-tag--end', p.far && 'conf-tag--far']} style={`--x: ${pct(p.x, W)}; --y: ${pct(p.top, H)}`}>
+            {t(lang, p.key)}
+          </p>
+        ))
+      }
+    </div>
+  </div>
 </section>
 
 <style>
   @layer components {
     .hero {
-      --mx: 0;
-      --my: 0;
-
       position: relative;
       isolation: isolate;
-      overflow: hidden;
       display: grid;
-      gap: var(--sp-8);
-
-      /* Le hero passe sous l'en-tête translucide : un seul ciel, sans couture. */
-      margin-block-start: calc(-1 * var(--header-full));
-      padding-block: calc(var(--header-full) + var(--sp-12)) var(--sp-12);
-      background: var(--cosmos-950);
-      color: var(--white);
+      overflow: clip;
 
       @media (min-width: 1024px) {
-        /* La hauteur de l'en-tête s'ajoute : le texte reste centré dans la zone des orbes. */
-        min-block-size: calc(var(--hero-min) + var(--header-full));
-
-        /* Texte calé par le bas : les boutons restent à distance fixe du bas du hero,
-           donc toujours devant le sommet de l'horizon (voir .hero__horizon). */
-        align-content: end;
-        padding-block: calc(var(--header-full) + var(--sp-16)) var(--hero-pad-end);
+        min-block-size: clamp(36rem, calc(100svh - var(--header-full)), 56rem);
+        align-content: start;
       }
     }
 
-    /* ---------- Cosmos (décor) ---------- */
-    .hero__cosmos {
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
-      background: radial-gradient(ellipse 100% 90% at 50% 0%, var(--cosmos-800) 0%, var(--cosmos-900) 55%, var(--cosmos-950) 100%);
-    }
-
-    .hero__bloom {
-      position: absolute;
-      inset-block-start: 30%;
-      inset-inline: 10%;
-      block-size: 55%;
-      border-radius: var(--radius-round);
-      background: radial-gradient(ellipse at center, color-mix(in srgb, var(--horizon-500) 30%, transparent) 0%, color-mix(in srgb, var(--horizon-500) 12%, transparent) 40%, transparent 75%);
-      filter: blur(var(--blur-halo));
-    }
-
-    .hero__stars {
-      position: absolute;
-      inset: 0;
-      opacity: .6;
-      translate: calc(var(--mx) * var(--parallax-stars)) calc(var(--my) * var(--parallax-stars));
-    }
-
-    .hero__star {
-      position: absolute;
-      inset-block-start: var(--t);
-      inset-inline-start: var(--l);
-      inline-size: var(--star-sm);
-      block-size: var(--star-sm);
-      border-radius: var(--radius-round);
-      background: var(--star);
-
-      &.is-twinkle {
-        inline-size: var(--star-md);
-        block-size: var(--star-md);
-        box-shadow: 0 0 var(--sp-2) var(--horizon-300);
-      }
-    }
-
-    .hero__horizon {
-      /* Petits écrans : l'horizon est dessiné par le bloc des outils (voir .hero__orbit),
-         pour ne jamais traverser le texte. */
-      display: none;
-
-      @media (min-width: 1024px) {
-        display: block;
-        position: absolute;
-        inset-block-end: 0;
-        inset-inline: 0;
-        inline-size: 100%;
-
-        /* Le sommet du liseré passe derrière les boutons, jamais à travers le texte. */
-        block-size: var(--hero-horizon);
-        overflow: visible;
-        translate: calc(var(--mx) * var(--parallax-arc)) calc(var(--my) * var(--parallax-arc));
-      }
-    }
-
-    .hz-planet-0 { stop-color: var(--cosmos-800); }
-    .hz-planet-1 { stop-color: var(--cosmos-900); }
-    .hz-planet-2 { stop-color: var(--cosmos-950); }
-    .hz-rim-0 { stop-color: transparent; }
-    .hz-rim-1 { stop-color: color-mix(in srgb, var(--horizon-500) 85%, transparent); }
-    .hz-rim-2 { stop-color: var(--horizon-300); }
-
-    .hz-body {
-      fill: url("#hz-planet");
-    }
-
-    .hz-haze {
-      fill: none;
-      stroke: url("#hz-rim");
-      stroke-width: 20;
-      opacity: .35;
-    }
-
-    .hz-rim {
-      fill: none;
-      stroke: url("#hz-rim");
-      stroke-width: 3;
-    }
-
-    .hz-orbit {
-      fill: none;
-      stroke: color-mix(in srgb, var(--horizon-500) 24%, transparent);
-      stroke-width: 1.2;
-    }
-
-    .hz-orbit--dashed {
-      stroke-dasharray: 6 8;
-    }
-
-    .hz-beam {
-      fill: none;
-      stroke: var(--horizon-300);
-      stroke-width: 2.5;
-      stroke-dasharray: 3 22;
-      stroke-linecap: round;
-      opacity: 0;
-      transition: opacity var(--dur-base) var(--ease-out);
-    }
-
-    .hero.is-beam .hz-beam {
-      opacity: .8;
-    }
-
-    /* ---------- Texte (jamais animé) ---------- */
-    .hero__content {
+    /* ---------- Texte (jamais animé), sur la partie calme de la scène ---------- */
+    .hero__text {
       position: relative;
-      z-index: 2;
+      z-index: 1;
       display: grid;
-      justify-items: center;
       gap: var(--sp-6);
-      text-align: center;
-      pointer-events: none;
+      justify-items: start;
+      padding-block: var(--sp-12) var(--sp-6);
 
-      & > * {
-        pointer-events: auto;
+      @media (min-width: 1024px) {
+        padding-block: var(--sp-24) var(--sp-16);
       }
 
       & h1 {
-        color: var(--white);
+        max-inline-size: 18ch;
         font-size: var(--fs-display);
-        max-inline-size: 15ch;
-        text-wrap: balance;
-        text-shadow: 0 2px var(--sp-4) color-mix(in srgb, var(--white) 22%, transparent);
+        line-height: var(--lh-display);
       }
     }
 
-    .hero__badge {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--sp-2);
-      padding: var(--sp-1) var(--sp-4);
-      border: var(--border-w) solid color-mix(in srgb, var(--jade-400) 30%, transparent);
-      border-radius: var(--radius-round);
-      background: color-mix(in srgb, var(--cosmos-900) 60%, transparent);
-      backdrop-filter: blur(var(--blur-glass));
-      box-shadow: 0 0 var(--sp-4) color-mix(in srgb, var(--horizon-500) 15%, transparent);
-      font-size: var(--fs-2xs);
-      font-weight: var(--fw-semibold);
-      letter-spacing: var(--tracking-logo);
-      text-transform: uppercase;
-      color: var(--on-dark-2);
-
-      @media (min-width: 640px) {
-        font-size: var(--fs-xs);
-        letter-spacing: var(--tracking-eyebrow);
-      }
-    }
-
-    .hero__badge-dot {
-      inline-size: var(--sp-2);
-      block-size: var(--sp-2);
-      border-radius: var(--radius-round);
-      background: var(--jade-400);
-      box-shadow: 0 0 var(--sp-2) var(--jade-400);
+    .hero__eyebrow {
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-medium);
+      color: var(--color-text-2);
     }
 
     .hero__lead {
-      max-inline-size: 52ch;
+      max-inline-size: 36rem;
       font-size: var(--fs-md);
-      color: var(--on-dark-2);
+      color: var(--color-text-2);
 
       @media (min-width: 768px) {
         font-size: var(--fs-lg);
@@ -331,416 +320,428 @@ const STARS = [
     .hero__actions {
       display: flex;
       flex-wrap: wrap;
-      justify-content: center;
-      gap: var(--sp-3) var(--sp-4);
-      inline-size: 100%;
-
-      & > :global(*) {
-        pointer-events: auto;
-      }
+      gap: var(--sp-3);
+      margin-block-start: var(--sp-2);
 
       @media (max-width: 639px) {
         flex-direction: column;
         align-items: stretch;
-        max-inline-size: 24rem;
+        inline-size: 100%;
       }
     }
 
-    /* La rangée de boutons occupe toute la largeur : seuls les boutons captent le pointeur,
-       sinon elle recouvre les orbes voisins (sélecteur renforcé : prime sur « .hero__content > * »). */
-    .hero .hero__content > .hero__actions {
-      pointer-events: none;
-    }
-
-    .hero :global(.hero__cta) {
-      border-radius: var(--radius-round);
-      padding-inline: var(--sp-8);
-      background: var(--jade-700);
-      border-color: color-mix(in srgb, var(--jade-400) 40%, transparent);
-      box-shadow: var(--glow-cta);
-      color: var(--white);
-
-      &:hover {
-        background: var(--jade-900);
-      }
-
-      &:focus-visible {
-        outline-color: var(--jade-400);
-        outline-offset: var(--sp-1);
-      }
-    }
-
-    .hero :global(.hero__cta--ghost) {
-      background: color-mix(in srgb, var(--cosmos-900) 92%, transparent);
-      border-color: var(--color-on-dark-line);
-      backdrop-filter: blur(var(--blur-glass));
-      box-shadow: var(--shadow-dark);
-
-      &:hover {
-        background: var(--cosmos-800);
-      }
-    }
-
-    .hero__proof {
-      font-size: var(--fs-sm);
-      line-height: var(--lh-proof);
-      color: var(--on-dark-2);
-    }
-
-    /* ---------- Orbite des outils ---------- */
-    .hero__orbit {
+    /* ---------- Scène : sous le texte sur téléphone, derrière tout le hero dès 1024 px ---------- */
+    .hero__scene {
       position: relative;
-      z-index: 1;
-
-      /* Petits écrans : la planète se lève derrière les outils. */
-      &::before {
-        content: "";
-        position: absolute;
-        z-index: -1;
-        inset-block: calc(-1 * var(--sp-4)) calc(-1 * var(--sp-12));
-        inset-inline: -20%;
-        border-block-start: var(--focus-w) solid var(--horizon-300);
-        border-start-start-radius: 50% var(--sp-24);
-        border-start-end-radius: 50% var(--sp-24);
-        background: radial-gradient(ellipse 70% 100% at 50% 0%, var(--cosmos-800) 0%, var(--cosmos-900) 45%, var(--cosmos-950) 100%);
-        box-shadow: 0 calc(-1 * var(--sp-2)) var(--blur-halo) color-mix(in srgb, var(--horizon-500) 40%, transparent);
-      }
-
-      @media (min-width: 1024px) {
-        position: absolute;
-        inset: var(--header-full) 0 0;
-        pointer-events: none;
-
-        &::before {
-          content: none;
-        }
-      }
-    }
-
-    .hero__orbit-label {
-      margin-block-end: var(--sp-4);
-      text-align: center;
-      font-size: var(--fs-xs);
-      font-weight: var(--fw-semibold);
-      letter-spacing: var(--tracking-eyebrow);
-      text-transform: uppercase;
-      color: var(--on-dark-2);
-
-      @media (min-width: 1024px) {
-        position: absolute;
-        inline-size: 1px;
-        block-size: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-      }
-    }
-
-    .hero__tools {
-      list-style: none;
-      margin: 0 auto;
-      padding: 0 var(--gutter);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: var(--sp-4) var(--sp-3);
-      max-inline-size: 20rem;
+      container-type: size;
+      block-size: var(--scene-h);
+      overflow: clip;
 
       @media (min-width: 1024px) {
         position: absolute;
         inset: 0;
-        max-inline-size: none;
-        padding: 0;
-        translate: calc(var(--mx) * var(--parallax-orbs)) calc(var(--my) * var(--parallax-orbs));
+        z-index: 0;
+        block-size: auto;
       }
     }
 
-    .hero__tool {
-      --size-now: var(--orb-sm);
+    /*
+     * 16:9, calée en bas à droite. Sous le texte (téléphone, tablette) : couvrante, comme object-fit: cover.
+     * Derrière le hero (dès 1024 px) : au plus 90 % de la largeur, pour que le canal reste à droite du texte;
+     * le ciel est vide et la gauche s'efface, la scène n'a donc pas à couvrir tout le hero.
+     */
+    .confluence {
+      position: absolute;
+      inset-inline-end: 0;
+      inset-block-end: 0;
 
+      /* Repli sans unités de conteneur (Safari antérieur à 16) : pleine largeur. */
+      inline-size: 100%;
+      inline-size: max(100cqw, calc(100cqh * 16 / 9));
+      aspect-ratio: 16 / 9;
+
+      /* 1024 à 1279 px : plus étroite, pour que le réseau reste à droite de la colonne de texte. */
       @media (min-width: 1024px) {
-        --size-now: var(--size);
+        inline-size: min(75cqw, calc(100cqh * 16 / 9));
+      }
 
-        position: absolute;
-        inset-block-start: var(--top);
-        inset-inline-start: var(--left);
-        inset-inline-end: var(--right);
-        pointer-events: auto;
+      @media (min-width: 1280px) {
+        inline-size: min(90cqw, calc(100cqh * 16 / 9));
       }
     }
 
-    .orb {
-      position: relative;
-      display: block;
-      inline-size: var(--size-now);
-      block-size: var(--size-now);
-      padding: 0;
-      border: 0;
-      border-radius: var(--radius-round);
-      background: none;
-      color: var(--white);
-      cursor: pointer;
+    /*
+     * Dessin immobile : le calque net cède la place, dans la bande du bas, à sa copie floue (profondeur de champ).
+     * Ces masques et ce filtre ne portent que sur du dessin immobile : rien d'animé n'est placé dessous (Safari).
+     */
+    .conf-layer,
+    .conf-live,
+    .conf-veil {
+      position: absolute;
+      inset: 0;
+    }
 
-      &:focus-visible {
-        outline: var(--focus-w) solid var(--jade-400);
-        outline-offset: var(--sp-1);
+    .conf-layer--sharp {
+      mask-image: linear-gradient(to bottom, var(--ink-950) 56%, transparent 80%);
+    }
+
+    .conf-layer--soft {
+      filter: blur(var(--blur-depth));
+      mask-image: linear-gradient(to bottom, transparent 56%, var(--ink-950) 80%);
+    }
+
+    /* Voile : la scène se fond dans la couleur du fond, à gauche et au bas (même rendu qu'un masque, sans masque). */
+    .conf-veil {
+      background:
+        linear-gradient(to right, var(--bg) 4%, transparent 52%),
+        linear-gradient(to bottom, transparent 64%, var(--bg) 97%);
+      pointer-events: none;
+    }
+
+    .confluence__svg {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+    }
+
+
+    .conf-horizon {
+      stroke: var(--line-strong);
+      stroke-width: 1;
+    }
+
+    .conf-contour {
+      stroke: var(--line);
+      stroke-width: 1;
+      stroke-dasharray: 3 9;
+    }
+
+    /* Liaisons du réseau : filets d'encre, plus épais au premier plan */
+    .conf-edge {
+      fill: none;
+      stroke: var(--line-strong);
+      stroke-width: var(--w);
+      stroke-linecap: round;
+
+      /* Le chemin jade est dessiné par le ruban et son trait : cette liaison ne sert qu'aux signaux. */
+      &.is-main {
+        stroke: none;
       }
+    }
 
-      &:hover .orb__halo,
-      &[aria-expanded="true"] .orb__halo {
+    .conf-channel-0 {
+      stop-color: var(--jade-400);
+      stop-opacity: .15;
+    }
+
+    .conf-channel-1 {
+      stop-color: var(--jade-400);
+      stop-opacity: .5;
+    }
+
+    /* Le chemin jade : « le fil » (signature, ADR-017), seul élément en couleur de la scène.
+       Le ruban est rempli par l'attribut fill (dégradé propre à chaque calque). */
+    .conf-main {
+      fill: none;
+      stroke: var(--jade-400);
+      stroke-width: var(--fil-w);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .conf-leader {
+      stroke: var(--line-strong);
+      stroke-width: 1;
+    }
+
+    /* Nœuds posés sur le sol; ceux du chemin jade cerclés d'accent */
+    .conf-node {
+      fill: var(--bg);
+      stroke: var(--line-strong);
+      stroke-width: 1.2;
+
+      &.is-main {
+        stroke: var(--jade-400);
+        stroke-width: var(--fil-w);
+      }
+    }
+
+    /* Nœud atteint par un signal : une ellipse jade s'allume par-dessus (HTML, opacité seulement). */
+    .conf-flash {
+      position: absolute;
+      inset-inline-start: var(--x);
+      inset-block-start: var(--y);
+      inline-size: var(--w);
+      block-size: var(--h);
+      border-radius: var(--radius-round);
+      background: var(--jade-400);
+      opacity: 0;
+      translate: -50% -50%;
+
+      &.is-hit {
         opacity: 1;
       }
 
-      &[aria-expanded="true"] .orb__body {
-        border-color: var(--white);
+      /* Dans la bande floue, le nœud allumé se floute comme le dessin dessous (filtre sur l'élément lui-même). */
+      &.is-soft {
+        filter: blur(var(--blur-soft));
+      }
+
+      &.is-softer {
+        filter: blur(var(--blur-depth));
       }
     }
 
-    .orb__halo {
+    /* Signal en circulation : point d'encre claire, placé et mis à l'échelle par transform (script). */
+    .conf-signal {
       position: absolute;
-      inset: 0;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+      inline-size: var(--signal);
+      block-size: var(--signal);
+      margin-block-start: calc(var(--signal) / -2);
+      margin-inline-start: calc(var(--signal) / -2);
       border-radius: var(--radius-round);
-      background: var(--orb);
-      filter: blur(var(--blur-halo));
-      opacity: .7;
-      transition: opacity var(--dur-base) var(--ease-out);
-    }
+      background: var(--ink-text);
+      opacity: 0;
+      will-change: transform;
 
-    .orb__body {
-      position: relative;
-      display: grid;
-      place-items: center;
-      inline-size: 100%;
-      block-size: 100%;
-      overflow: hidden;
-      border: calc(var(--border-w) * 1.5) solid color-mix(in srgb, var(--orb) 45%, var(--white));
-      border-radius: var(--radius-round);
-      background:
-        var(--orb-sheen),
-        radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--orb) 75%, var(--white)) 0%, var(--orb) 38%, color-mix(in srgb, var(--orb) 35%, var(--cosmos-950)) 80%, var(--cosmos-950) 100%);
-      box-shadow: var(--orb-inset), 0 0 var(--blur-halo) color-mix(in srgb, var(--orb) 70%, transparent);
-      backdrop-filter: blur(var(--blur-glass));
-
-      /* Reflet spéculaire en haut à gauche */
-      &::before {
-        content: "";
-        position: absolute;
-        inset-block-start: 5%;
-        inset-inline: 14%;
-        block-size: 34%;
-        border-radius: var(--radius-round);
-        background: linear-gradient(to bottom, color-mix(in srgb, var(--white) 45%, transparent), transparent);
+      &.is-on {
+        opacity: 1;
       }
 
-      & svg {
-        position: relative;
-        inline-size: var(--glyph);
-        block-size: var(--glyph);
-        fill: var(--white);
-        filter: drop-shadow(0 2px var(--sp-1) color-mix(in srgb, var(--cosmos-950) 60%, transparent));
+      /* En descendant dans la bande floue, le signal se floute lui-même (pas de filtre sur un ancêtre). */
+      &.is-soft {
+        filter: blur(var(--blur-soft));
+      }
+
+      &.is-softer {
+        filter: blur(var(--blur-depth));
       }
     }
 
-    .orb__word {
-      position: relative;
-      font-family: var(--font-display);
-      font-weight: var(--fw-bold);
-      font-size: var(--fs-xs);
-      letter-spacing: var(--tracking-logo);
-      color: var(--white);
-    }
-
-    /* ---------- Fenêtre d'information (popover) ---------- */
-    .tool-pop {
-      inline-size: min(var(--popover-w), calc(100vw - var(--sp-8)));
-      padding: var(--sp-4);
-      border: var(--border-w) solid var(--color-on-dark-line);
-      border-radius: var(--radius-lg);
-      background: color-mix(in srgb, var(--cosmos-900) 94%, transparent);
-      backdrop-filter: blur(var(--blur-halo));
-      box-shadow: var(--shadow-dark);
-      color: var(--white);
-      text-align: start;
-
-      &.is-placed {
-        position: fixed;
-        inset: auto;
-        margin: 0;
-      }
-    }
-
-    .tool-pop__head {
-      display: flex;
-      align-items: center;
-      gap: var(--sp-2);
-      padding-block-end: var(--sp-2);
-      border-block-end: var(--border-w) solid var(--color-on-dark-line);
-    }
-
-    .tool-pop__dot {
-      inline-size: var(--sp-3);
-      block-size: var(--sp-3);
-      border-radius: var(--radius-round);
-      background: var(--orb);
-      box-shadow: 0 0 var(--sp-2) var(--orb);
-    }
-
-    .tool-pop__name {
-      flex: 1;
-      font-family: var(--font-display);
-      font-weight: var(--fw-semibold);
-    }
-
-    .tool-pop__close {
-      display: grid;
-      place-items: center;
-      inline-size: var(--sp-8);
-      block-size: var(--sp-8);
-      padding: 0;
-      border: 0;
-      border-radius: var(--radius-round);
-      background: transparent;
-      color: var(--on-dark-2);
-      cursor: pointer;
-
-      &:hover {
-        color: var(--white);
-        background: var(--color-on-dark-line);
-      }
-
-      & .icon {
-        inline-size: var(--icon-sm);
-        block-size: var(--icon-sm);
-      }
-    }
-
-    .tool-pop__kicker {
-      margin-block-start: var(--sp-3);
-      font-size: var(--fs-xs);
-      font-weight: var(--fw-semibold);
-      letter-spacing: var(--tracking-eyebrow);
-      text-transform: uppercase;
-      color: var(--jade-400);
-    }
-
-    .tool-pop__text {
-      margin-block: var(--sp-1) var(--sp-3);
-      font-size: var(--fs-sm);
-      color: var(--on-dark-2);
-    }
-
-    .tool-pop__link {
+    /* Étiquettes en HTML (contraste mesurable, jamais de <text> SVG), posées au bout de leur trait. */
+    .conf-tag {
+      position: absolute;
+      inset-inline-start: var(--x);
+      inset-block-start: var(--y);
       display: inline-flex;
       align-items: center;
-      gap: var(--sp-1);
-      min-block-size: var(--target-min);
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-semibold);
-      color: var(--jade-400);
-      text-decoration: none;
+      gap: var(--sp-2);
+      padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-2);
+      border: var(--border-w) solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      font-size: var(--fs-xs);
+      line-height: var(--lh-snug);
+      color: var(--color-text);
+      white-space: nowrap;
+      translate: calc(-1 * var(--sp-3)) -100%;
 
-      &:hover {
-        color: var(--white);
+      /* Téléphone : la scène est étroite, l'étiquette s'ouvre vers la gauche de son trait. */
+      @media (max-width: 639px) {
+        translate: calc(var(--sp-3) - 100%) -100%;
       }
 
-      & .icon {
-        inline-size: var(--icon-sm);
-        block-size: var(--icon-sm);
+      @media (min-width: 1024px) {
+        font-size: var(--fs-sm);
+      }
+
+      &::before {
+        content: "";
+        inline-size: var(--sp-2);
+        block-size: var(--sp-2);
+        border-radius: var(--radius-round);
+        background: var(--jade-400);
       }
     }
 
-    :is(.tool-pop__close, .tool-pop__link):focus-visible {
-      outline: var(--focus-w) solid var(--jade-400);
-      outline-offset: var(--focus-offset);
+    /* Près du bord droit : l'étiquette s'ouvre vers la gauche de son trait. */
+    .conf-tag--end {
+      translate: calc(var(--sp-3) - 100%) -100%;
+    }
+
+    /* Étiquette la plus éloignée : seulement dès 1280 px; en deçà, la scène est trop étroite pour trois. */
+    .conf-tag--far {
+      @media (max-width: 1279px) {
+        display: none;
+      }
     }
   }
 
   @layer motion {
-    @media (prefers-reduced-motion: no-preference) {
-      :global(html:not([data-motion="paused"])) .hero__tool .orb {
-        animation: orb-float var(--dur-float) ease-in-out infinite;
-        animation-delay: calc(var(--i) * var(--dur-float) / -11);
-      }
+    /*
+     * Allumage rapide, extinction lente. Aussi en mouvement réduit (choix du propriétaire, ADR-021) : le réseau
+     * s'y exécute en fondus seulement, sans rien qui traverse l'écran. Coupé par l'interrupteur du pied de page.
+     */
+    .conf-flash {
+      transition: opacity var(--dur-slow) var(--ease-in-out);
 
-      :global(html:not([data-motion="paused"])) .hero__star.is-twinkle {
-        animation: star-twinkle var(--dur-twinkle) ease-in-out infinite;
-        animation-delay: calc(var(--i) * var(--dur-twinkle) / -8);
-      }
-
-      :global(html:not([data-motion="paused"])) .hero.is-beam .hz-beam {
-        animation: beam-run var(--dur-float) linear infinite;
-      }
-
-      .hero__stars,
-      .hero__horizon,
-      .hero__tools {
-        transition: translate var(--dur-slow) var(--ease-out);
-      }
-    }
-
-    @keyframes orb-float {
-      0%,
-      100% {
-        transform: translateY(0);
-      }
-
-      50% {
-        transform: translateY(calc(-1 * var(--float-shift)));
-      }
-    }
-
-    @keyframes star-twinkle {
-      0%,
-      100% {
-        opacity: 1;
-      }
-
-      50% {
-        opacity: .3;
-      }
-    }
-
-    @keyframes beam-run {
-      to {
-        stroke-dashoffset: -100;
+      &.is-hit {
+        transition-duration: var(--dur-fast);
       }
     }
   }
 </style>
 
 <script>
-  import { pointerParallax } from '../lib/parallax';
+  /*
+   * Le réseau s'exécute : à intervalle régulier, un signal part de l'horizon ou d'un affluent et suit les
+   * liaisons jusqu'au premier plan; chaque nœud atteint s'allume. Les sorties de chaque nœud sont prises à
+   * tour de rôle (pas de hasard : même déroulé à chaque visite).
+   * Compatibilité (ADR-020, ADR-021) : le SVG est immobile; les signaux sont des éléments HTML placés par
+   * transform, les nœuds allumés des ellipses HTML dont seule l'opacité change, dans un calque sans masque ni
+   * filtre sur ses ancêtres (Safari ne redessine pas toujours ce qui bouge sous un masque).
+   * Mouvement réduit (choix du propriétaire) : aucun signal ne traverse l'écran, les nœuds s'allument l'un
+   * après l'autre en fondus, plus lentement. Interrupteur du pied de page : tout s'arrête.
+   */
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  const live = hero?.querySelector<HTMLElement>('[data-live]');
+  const svg = hero?.querySelector<SVGSVGElement>('svg[data-horizon]');
+  if (hero && live && svg) {
+    const HIT = 600;
+    const width = svg.viewBox.baseVal.width;
+    const height = svg.viewBox.baseVal.height;
+    const horizon = Number(svg.dataset.horizon);
+    const sources = (svg.dataset.sources ?? '').split(' ');
+    const edges = [...svg.querySelectorAll<SVGPathElement>('path[data-from]')].map((el) => ({
+      el,
+      from: el.dataset.from ?? '',
+      to: el.dataset.to ?? '',
+      len: el.getTotalLength(),
+    }));
+    type Edge = (typeof edges)[number];
+    const signals = [...live.querySelectorAll<HTMLElement>('.conf-signal')];
+    const flashes = new Map([...live.querySelectorAll<HTMLElement>('[data-flash]')].map((el) => [el.dataset.flash ?? '', el]));
+    const free = signals.map((_, i) => i);
+    const turn = new Map<string, number>();
+    const trips: { edge: Edge; slot: number; start: number; dur: number }[] = [];
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const paused = () => document.documentElement.dataset.motion === 'paused';
+    /** Mouvement réduit : fondus seulement. */
+    const calm = () => reduce.matches;
 
-  const hero = document.querySelector<HTMLElement>('[data-hero-orbit]');
-  if (hero) {
-    // Parallaxe au pointeur (jamais au défilement) : décor et sphères seulement, pas le texte.
-    pointerParallax(hero);
-
-    // Fenêtres d'information : placées près de la sphère; faisceau sur l'orbite tant qu'une est ouverte.
-    const GAP = 12;
-    for (const pop of hero.querySelectorAll<HTMLElement>('.tool-pop')) {
-      const orb = hero.querySelector<HTMLElement>(`[popovertarget="${pop.id}"].orb`);
-      pop.addEventListener('toggle', (e) => {
-        const open = (e as ToggleEvent).newState === 'open';
-        hero.classList.toggle('is-beam', open || hero.querySelector('.tool-pop:popover-open') !== null);
-        if (!open || !orb) return;
-        const o = orb.getBoundingClientRect();
-        pop.classList.add('is-placed');
-        const w = pop.offsetWidth;
-        const h = pop.offsetHeight;
-        const vw = document.documentElement.clientWidth;
-        let left = o.right + GAP;
-        let top = o.top;
-        if (left + w > vw - GAP) left = o.left - GAP - w;
-        if (left < GAP) {
-          // Pas de place à côté : sous la sphère, centré et borné à l'écran.
-          left = Math.min(Math.max(o.left + o.width / 2 - w / 2, GAP), vw - w - GAP);
-          top = o.bottom + GAP;
-        }
-        if (top + h > window.innerHeight - GAP) top = Math.max(GAP, o.top - h - GAP);
-        pop.style.left = `${Math.round(left)}px`;
-        pop.style.top = `${Math.round(top)}px`;
-      });
+    let size = { w: live.clientWidth, h: live.clientHeight };
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(() => {
+        size = { w: live.clientWidth, h: live.clientHeight };
+      }).observe(live);
     }
+
+    /** Départ et arrivée en douceur. */
+    const ease = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
+    const hit = (id: string) => {
+      const el = flashes.get(id);
+      if (!el) return;
+      el.classList.add('is-hit');
+      window.setTimeout(() => el.classList.remove('is-hit'), HIT);
+    };
+    const release = (slot: number) => {
+      signals[slot]?.classList.remove('is-on', 'is-soft', 'is-softer');
+      free.push(slot);
+    };
+    /** Envoie le signal sur la prochaine sortie du nœud; sans sortie, il quitte la scène. */
+    const route = (slot: number, id: string, now: number) => {
+      const outs = edges.filter((e) => e.from === id);
+      if (!outs.length) return release(slot);
+      const k = turn.get(id) ?? 0;
+      turn.set(id, k + 1);
+      const edge = outs[k % outs.length]!;
+      if (!edge.len) edge.len = edge.el.getTotalLength(); // mesurée trop tôt (WebKit) : on remesure
+      trips.push({ edge, slot, start: now, dur: (700 + edge.len * 2.4) * (calm() ? 1.6 : 1) });
+    };
+    const place = (slot: number, edge: Edge, t: number) => {
+      const el = signals[slot];
+      if (!el || calm()) return; // mouvement réduit : le signal reste invisible, seuls les nœuds s'allument
+      // Taille du calque : lue au démarrage, elle peut être nulle dans WebKit (feuille de style pas encore appliquée).
+      if (!size.w || !size.h) size = { w: live.clientWidth, h: live.clientHeight };
+      const at = edge.len * ease(t);
+      if (!Number.isFinite(at)) return; // WebKit lève une exception sur getPointAtLength(NaN)
+      const p = edge.el.getPointAtLength(at);
+      const depth = Math.min(1, Math.max(0, (p.y - horizon) / (height - horizon)));
+      el.style.transform = `translate(${((p.x / width) * size.w).toFixed(1)}px, ${((p.y / height) * size.h).toFixed(1)}px) scale(${(0.35 + 0.9 * depth).toFixed(3)})`;
+      // Bande floue de la scène (de 56 % à 80 % de sa hauteur) : le signal s'y floute lui-même.
+      const y = p.y / height;
+      el.classList.toggle('is-soft', y > 0.58 && y <= 0.72);
+      el.classList.toggle('is-softer', y > 0.72);
+      el.classList.add('is-on');
+    };
+
+    let running = false;
+    let raf = 0;
+    let timer = 0;
+    let next = 0;
+    const launch = () => {
+      const slot = free.pop();
+      if (slot === undefined) return;
+      const id = sources[next++ % sources.length]!;
+      hit(id);
+      route(slot, id, performance.now());
+    };
+    const frame = (now: number) => {
+      // try / finally : une image qui échoue ne doit jamais arrêter la boucle pour de bon.
+      try {
+        for (let i = trips.length - 1; i >= 0; i--) {
+          const trip = trips[i]!;
+          const t = Math.min(1, Math.max(0, (now - trip.start) / trip.dur));
+          place(trip.slot, trip.edge, t);
+          if (t === 1) {
+            trips.splice(i, 1);
+            hit(trip.edge.to);
+            route(trip.slot, trip.edge.to, now);
+          }
+        }
+      } finally {
+        if (running) raf = window.requestAnimationFrame(frame);
+      }
+    };
+    const stop = () => {
+      window.clearInterval(timer);
+      window.cancelAnimationFrame(raf);
+      for (const trip of trips.splice(0)) release(trip.slot);
+      for (const el of flashes.values()) el.classList.remove('is-hit');
+    };
+
+    // Départ une fois la page chargée, ou après 3 s au plus (une ressource lente ne doit pas bloquer le mouvement).
+    let loaded = document.readyState === 'complete';
+    let visible = false;
+    let mode = '';
+    const update = () => {
+      const run = loaded && visible && !paused() && !document.hidden;
+      const want = run ? (calm() ? 'calm' : 'flow') : '';
+      if (want === mode) return;
+      mode = want;
+      stop();
+      running = run;
+      hero.classList.toggle('is-flowing', run);
+      hero.classList.toggle('is-calm', want === 'calm');
+      if (!running) return;
+      launch();
+      timer = window.setInterval(launch, calm() ? 1300 : 650);
+      raf = window.requestAnimationFrame(frame);
+    };
+    const ready = () => {
+      loaded = true;
+      update();
+    };
+    window.addEventListener('load', ready, { once: true });
+    window.setTimeout(ready, 3000);
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((entries) => {
+        const entry = entries[entries.length - 1];
+        visible = entry ? entry.isIntersecting : false;
+        update();
+      }).observe(hero);
+    } else {
+      visible = true;
+    }
+    document.addEventListener('visibilitychange', update);
+    document.addEventListener('ameb:motion', update);
+    // Safari antérieur à 14 : MediaQueryList n'a que addListener.
+    if (typeof reduce.addEventListener === 'function') reduce.addEventListener('change', update);
+    else (reduce as unknown as { addListener(cb: typeof update): void }).addListener(update);
+    update();
   }
 </script>

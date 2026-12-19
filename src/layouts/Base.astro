@@ -39,14 +39,13 @@ const analyticsAttrs = analyticsSrc?.includes('plausible')
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <Seo {...props} />
-    {/* Polices du premier écran (H1 en Sora 700, texte en Inter, boutons en Sora 600) : préchargées
+    {/* Polices du premier écran (titres en Sora 600, texte et boutons en Inter) : préchargées
         pour éviter le décalage de mise en page au remplacement de la police de secours. */}
-    <link rel="preload" href="/fonts/sora-latin-700.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/sora-latin-600.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#01070A" />
+    <meta name="theme-color" content="#0A0F0E" />
     <script is:inline>
       try {
         if (localStorage.getItem('ameb-motion') === 'paused') document.documentElement.dataset.motion = 'paused';
@@ -75,9 +74,13 @@ const analyticsAttrs = analyticsSrc?.includes('plausible')
         // Fond du dialog ou lien (une ancre de la même page, comme « Démos », ne recharge rien).
         if (e.target === dialog || (e.target as Element).closest('a')) dialog.close();
       });
-      window.matchMedia('(min-width: 1024px)').addEventListener('change', (e) => {
+      const wide = window.matchMedia('(min-width: 1024px)');
+      const closeIfWide = (e: MediaQueryListEvent) => {
         if (e.matches) dialog?.close();
-      });
+      };
+      // Safari antérieur à 14 : MediaQueryList n'a que addListener.
+      if (typeof wide.addEventListener === 'function') wide.addEventListener('change', closeIfWide);
+      else (wide as unknown as { addListener(cb: typeof closeIfWide): void }).addListener(closeIfWide);
 
       // Interrupteur des animations (pied de page) : arrête ou relance tout mouvement, choix mémorisé.
       const root = document.documentElement;
@@ -102,6 +105,35 @@ const analyticsAttrs = analyticsSrc?.includes('plausible')
           sync();
           document.dispatchEvent(new Event('ameb:motion'));
         });
+      }
+
+      // En-tête : transparent tant qu'on est en haut de la page (écouteur passif, sans animation-timeline).
+      const header = document.querySelector<HTMLElement>('.site-header');
+      const atTop = () => header?.classList.toggle('is-top', window.scrollY < 8);
+      atTop();
+      window.addEventListener('scroll', atTop, { passive: true });
+
+      // Révélations au défilement et trait des étapes : seulement ce qui est sous la ligne de flottaison,
+      // jamais ce qui est déjà à l'écran (aucun clignotement, aucun décalage). Mêmes images partout (ADR-020).
+      const quiet = window.matchMedia('(prefers-reduced-motion: reduce)').matches || root.dataset.motion === 'paused';
+      const below = [...document.querySelectorAll<HTMLElement>('.reveal, .steps__line')].filter(
+        (el) => el.getBoundingClientRect().top > window.innerHeight,
+      );
+      if (!quiet && below.length) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              entry.target.classList.add('is-in');
+              io.unobserve(entry.target);
+            }
+          },
+          { rootMargin: '0px 0px -10% 0px' },
+        );
+        for (const el of below) {
+          el.classList.add('is-pending');
+          io.observe(el);
+        }
       }
 
       initTracking();

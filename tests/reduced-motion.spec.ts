@@ -30,7 +30,8 @@ test('mouvement réduit : FlowLine tout allumé, scène silo à l’état final'
   await page.goto('/styleguide/');
   await expect(page.locator('main .flow').first()).not.toHaveClass(/is-armed/);
   await page.goto('/');
-  await expect(page.locator('#silo-step-4')).toBeChecked();
+  await expect(page.locator('[data-silo]')).toHaveAttribute('data-step', '4');
+  await expect(page.locator('.silo__step[aria-current="step"]')).toContainText('Le pilote automatique');
   await expect(page.locator('[data-silo]')).not.toHaveClass(/is-auto/);
   // Briques emboîtées, source unique visible, bruit masqué.
   await expect(page.locator('.silo-hub')).toHaveCSS('opacity', '1');
@@ -39,7 +40,8 @@ test('mouvement réduit : FlowLine tout allumé, scène silo à l’état final'
 
 test('interrupteur du pied de page : arrête toutes les animations et persiste', async ({ page }) => {
   await page.goto('/');
-  expect((await animated(page)).length).toBeGreaterThan(0);
+  // Le réseau du hero s'anime (signaux déplacés par script, ADR-020 et ADR-021).
+  await expect(page.locator('.hero')).toHaveClass(/is-flowing/);
   const pause = page.locator('[data-motion-toggle]');
   await expect(pause).toHaveCount(1);
   await expect(pause).toHaveText(/Mettre les animations en pause/);
@@ -48,10 +50,12 @@ test('interrupteur du pied de page : arrête toutes les animations et persiste',
   await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
   expect(await animated(page)).toEqual([]);
+  await expect(page.locator('.hero')).not.toHaveClass(/is-flowing/);
+  await expect(page.locator('.conf-signal.is-on')).toHaveCount(0);
   await expect(pause).toHaveText(/Reprendre les animations/);
   await expect(pause).toHaveAttribute('aria-pressed', 'true');
   // La scène silo revient à l'état final et ne défile plus.
-  await expect(page.locator('#silo-step-4')).toBeChecked();
+  await expect(page.locator('[data-silo]')).toHaveAttribute('data-step', '4');
   await expect(page.locator('[data-silo]')).not.toHaveClass(/is-auto/);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
