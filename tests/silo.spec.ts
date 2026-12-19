@@ -36,8 +36,15 @@ test('silo : lecture automatique, les briques s’emboîtent toutes seules, puis
   await expect(silo).toHaveAttribute('data-step', '4', { timeout: 8000 });
   await expect(page.locator(current)).toContainText('Le pilote automatique');
   // Fin de la boucle : la scène s'efface, repart de l'étape 1, puis réapparaît (aucun saut à l'écran).
-  await expect(silo).toHaveClass(/is-fading/, { timeout: 12_000 });
-  await expect(silo).toHaveAttribute('data-step', '1', { timeout: 2000 });
+  // Le fondu ne dure que --dur-slow : on l'enregistre dans la page plutôt que d'essayer de l'attraper au vol.
+  await page.evaluate(() => {
+    const root = document.querySelector('[data-silo]')!;
+    new MutationObserver(() => {
+      if (root.classList.contains('is-fading')) document.documentElement.dataset.sawFading = 'true';
+    }).observe(root, { attributes: true, attributeFilter: ['class'] });
+  });
+  await expect(silo).toHaveAttribute('data-step', '1', { timeout: 14_000 });
+  await expect(page.locator('html')).toHaveAttribute('data-saw-fading', 'true');
   await expect(silo).not.toHaveClass(/is-fading/);
   await expect(page.locator('.silo-loop')).toHaveCSS('opacity', '1');
 });

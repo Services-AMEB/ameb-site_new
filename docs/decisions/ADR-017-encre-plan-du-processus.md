@@ -1,6 +1,6 @@
 # ADR-017 — Thème « encre » et hero « plan du processus »
 
-- Statut : Accepté (demande du propriétaire, 2026-12-19, passe « unslop »). Remplace l'ADR-013 (orbite) et la partie décor de l'ADR-014 (étoiles, horizon, verre, lueurs); la scène silo de l'ADR-014 reste telle quelle.
+- Statut : Accepté (demande du propriétaire, 2026-12-19, passe « unslop »). Visuel du hero (plan et tuiles d'outils) remplacé le même jour par la « confluence » de l'ADR-019; le thème, la typographie et la signature restent. Remplace l'ADR-013 (orbite) et la partie décor de l'ADR-014 (étoiles, horizon, verre, lueurs); la scène silo de l'ADR-014 reste telle quelle.
 - Constat : sphères brillantes, halos colorés, planète lumineuse, étoiles, titre en lueur, pastille en capitales espacées, boutons-pilules lumineux, boucles et parallaxe : l'accueil ressemblait à un gabarit généré et ne montrait pas ce que fait ameb.
 - Thème : sombre par défaut, mais en paliers d'encre à peine teintés de jade (`--ink-1000` à `--ink-800`); profondeur par paliers de surface et filets (`--line`, 9 %), jamais de lueur, de verre ni de dégradé de teinte. Jade (`--jade-400`, `--jade-700`) est le seul accent.
 - Hero : texte à gauche (« On structure vos processus, puis on automatise ce qui se répète »), une action principale et une secondaire; à droite, un plan clair (`.theme-light`) du système livré « De l'appel d'offres au paiement » avec les données fictives de la démo pipeline, puis les douze outils en tuiles plates à la couleur de leur marque, chacune avec sa fiche `popover`.

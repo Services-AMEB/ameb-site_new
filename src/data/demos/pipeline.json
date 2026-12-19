@@ -9,7 +9,6 @@
       "icon": "file-text",
       "fr": "Appel d’offres",
       "en": "Tender",
-      "hero": { "fr": "Occasion créée dans le CRM, échéances à l’agenda", "en": "Opportunity created in the CRM, deadlines in the calendar" },
       "events": [
         { "day": 0, "fr": "Réponse déposée : occasion créée dans le CRM, échéances ajoutées à l’agenda.", "en": "Response submitted: opportunity created in the CRM, deadlines added to the calendar." }
       ]
@@ -19,7 +18,6 @@
       "icon": "clipboard-list",
       "fr": "Devis",
       "en": "Quote",
-      "hero": { "fr": "Préparé à partir de la réponse, sans ressaisie", "en": "Prepared from the response, with no re-entry" },
       "events": [
         { "day": 2, "fr": "Devis D-2041 préparé à partir de la réponse, sans ressaisie.", "en": "Quote D-2041 prepared from the response, with no re-entry." },
         { "day": 2, "fr": "Devis envoyé ; relance planifiée dans trois jours.", "en": "Quote sent; follow-up scheduled in three days." }
@@ -30,7 +28,6 @@
       "icon": "handshake",
       "fr": "Négociation",
       "en": "Negotiation",
-      "hero": { "fr": "Responsable avisé, prochaine action créée", "en": "Owner notified, next action created" },
       "events": [
         { "day": 5, "fr": "Étape « Négociation » : responsable avisé, prochaine action créée.", "en": "“Negotiation” stage: owner notified, next action created." },
         { "day": 8, "fr": "Version 2 du devis enregistrée, historique conservé.", "en": "Quote version 2 saved, history kept." }
@@ -41,7 +38,6 @@
       "icon": "file-check",
       "fr": "Contrat",
       "en": "Contract",
-      "hero": { "fr": "Généré à partir du devis, envoyé pour signature", "en": "Generated from the quote, sent for signature" },
       "events": [
         { "day": 9, "fr": "Contrat généré à partir du devis accepté, envoyé pour signature électronique.", "en": "Contract generated from the accepted quote, sent for electronic signature." },
         { "day": 10, "fr": "Contrat signé : projet ouvert, équipe avisée.", "en": "Contract signed: project opened, team notified." }
@@ -52,7 +48,6 @@
       "icon": "receipt",
       "fr": "Facture",
       "en": "Invoice",
-      "hero": { "fr": "Créée à partir du contrat et envoyée", "en": "Created from the contract and sent" },
       "events": [
         { "day": 10, "fr": "Facture F-3107 créée à partir du contrat et envoyée.", "en": "Invoice F-3107 created from the contract and sent." },
         { "day": 40, "fr": "Échéance atteinte : rappel de paiement envoyé.", "en": "Due date reached: payment reminder sent." }
@@ -63,7 +58,6 @@
       "icon": "circle-check",
       "fr": "Paiement reçu",
       "en": "Payment received",
-      "hero": { "fr": "Facture marquée payée, rappels arrêtés", "en": "Invoice marked paid, reminders stopped" },
       "events": [
         { "day": 43, "fr": "Paiement reçu : facture marquée payée, rappels arrêtés.", "en": "Payment received: invoice marked paid, reminders stopped." },
         { "day": 43, "fr": "Tableau de bord mis à jour, de l’appel d’offres au paiement.", "en": "Dashboard updated, from tender to payment." }

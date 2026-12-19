@@ -1,82 +1,66 @@
-/** Hero « plan du processus » (ADR-017) : fiches des outils au clavier, fil lisible, sans mouvement si demandé. */
-import { test, expect } from '@playwright/test';
+/** Hero « confluence » (ADR-019) : scène dessinée en code, étiquettes lisibles, flux lent qui s'arrête au besoin. */
+import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-test('Hero : le plan suit le dossier de l’appel d’offres au paiement, sur le fil', async ({ page }) => {
+const pulses = '.hero :is(.conf-pulse, .conf-main-pulse)';
+
+test('Hero : la confluence remplace les logos, trois étiquettes tirées du site', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const map = page.locator('.hero-map');
-  await expect(map).toContainText('De l’appel d’offres au paiement');
-  await expect(map).toContainText(/données fictives/);
-  await expect(map.locator('.hero-map__step')).toHaveCount(6);
-  await expect(map.locator('.hero-map__step.is-done')).toContainText('Paiement reçu');
-  // Un seul bouton principal dans le hero (une action principale, une secondaire).
+  const scene = page.locator('.hero__scene');
+  await expect(scene).toHaveAttribute('role', 'img');
+  await expect(scene).toHaveAttribute('aria-label', /un seul canal/);
+  await expect(page.locator('.conf-main')).toHaveCount(1);
+  await expect(page.locator('.conf-tag')).toHaveText(['Courriel trié par l’IA', 'Fiche client à jour', 'Facture envoyée']);
+  // Plus de logos d'éditeurs ni de fiches d'outils dans le hero.
+  await expect(page.locator('.hero :is(.tool, .tool-pop, [popover])')).toHaveCount(0);
+  // Une action principale, une secondaire.
   await expect(page.locator('.hero .btn--primary')).toHaveCount(1);
   await expect(page.locator('.hero .btn--secondary')).toHaveCount(1);
-});
-
-test('Hero : chaque outil ouvre une fiche avec un lien vers le service', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
-  await expect(page.locator('.hero .tool')).toHaveCount(12);
-  const gmail = page.getByRole('button', { name: /Gmail/ });
-  await gmail.focus();
-  await page.keyboard.press('Enter');
-  const pop = page.locator('.tool-pop:popover-open');
-  await expect(pop).toHaveCount(1);
-  await expect(pop.getByRole('link')).toHaveAttribute('href', /\/services\//);
-  // La fiche reste dans l'écran et ne cache pas la tuile qui l'a ouverte.
-  const [box, tile] = await Promise.all([pop.boundingBox(), gmail.boundingBox()]);
-  expect(box && tile && (box.y + box.height <= tile.y || box.y >= tile.y + tile.height)).toBe(true);
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-    .analyze();
+  const results = await new AxeBuilder({ page }).include('.hero').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(results.violations.filter((v) => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
-  await page.keyboard.press('Escape');
-  await expect(page.locator('.tool-pop:popover-open')).toHaveCount(0);
 });
 
-test('Hero : aucune animation sous prefers-reduced-motion, aucune boucle sinon', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
-  const name = await page.locator('.hero-map__step').first().evaluate((el) => getComputedStyle(el).animationName);
-  expect(name).toBe('none');
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.reload();
-  const loops = await page.evaluate(() =>
-    document.getAnimations().filter((a) => {
-      const target = (a.effect as KeyframeEffect | null)?.target;
-      return !!target?.closest('.hero') && a.effect?.getTiming().iterations === Infinity;
-    }).length,
-  );
-  expect(loops).toBe(0);
-});
-
-test('Hero (EN) : fiches traduites', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('Hero (EN) : étiquettes traduites', async ({ page }) => {
   await page.goto('/en/');
-  await expect(page.locator('.hero-map')).toContainText('From tender to payment');
-  await page.getByRole('button', { name: /HubSpot/ }).click();
-  await expect(page.locator('.tool-pop:popover-open')).toContainText('What we automate');
+  await expect(page.locator('.conf-tag')).toHaveText(['Email triaged by AI', 'Customer record updated', 'Invoice sent']);
+  await expect(page.locator('.hero__scene')).toHaveAttribute('aria-label', /single channel/);
 });
+
+/** Boîtes visibles des étiquettes et du texte du hero. */
+const boxes = (page: Page) =>
+  page.evaluate(() => {
+    const rect = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    };
+    const text = [...document.querySelectorAll('.hero__text > *, .hero__actions > *')].map(rect);
+    const tags = [...document.querySelectorAll<HTMLElement>('.conf-tag')].filter((el) => el.offsetParent !== null).map(rect);
+    return { text, tags, width: document.documentElement.clientWidth };
+  });
 
 for (const path of ['/', '/en/']) {
-  for (const width of [390, 1024, 1280, 1920]) {
-    test(`Hero ${path} à ${width} px : boutons sur une rangée dès 640 px, aucune tuile recouverte`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
+  for (const [width, height] of [
+    [390, 844],
+    [1024, 768],
+    [1280, 800],
+    [1440, 900],
+    [1920, 1080],
+  ] as const) {
+    test(`Hero ${path} à ${width} px : étiquettes dans l'écran, jamais sur le texte; boutons sur une rangée dès 640 px`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(path);
-      const covered = await page.evaluate(() =>
-        [...document.querySelectorAll<HTMLElement>('.hero .tool')]
-          .filter((tile) => {
-            tile.scrollIntoView({ block: 'center' });
-            const r = tile.getBoundingClientRect();
-            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-            return !hit || !tile.contains(hit);
-          })
-          .map((tile) => tile.getAttribute('aria-label')),
-      );
-      expect(covered).toEqual([]);
+      const { text, tags, width: vw } = await boxes(page);
+      expect(tags.length).toBeGreaterThanOrEqual(2);
+      for (const tag of tags) {
+        expect(tag.left).toBeGreaterThanOrEqual(0);
+        expect(tag.right).toBeLessThanOrEqual(vw);
+        for (const t of text) {
+          const overlap = tag.left < t.right && tag.right > t.left && tag.top < t.bottom && tag.bottom > t.top;
+          expect(overlap).toBe(false);
+        }
+      }
       if (width >= 640) {
         const tops = await page.locator('.hero__actions .btn').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
         expect(new Set(tops).size).toBe(1);
@@ -84,3 +68,25 @@ for (const path of ['/', '/en/']) {
     });
   }
 }
+
+test('Hero : aucun mouvement sous prefers-reduced-motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const names = await page.locator(pulses).evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName));
+  expect(names.length).toBeGreaterThan(0);
+  expect(new Set(names)).toEqual(new Set(['none']));
+});
+
+test('Hero : le flux démarre une fois la page chargée et s’arrête hors écran', async ({ page }) => {
+  await page.goto('/');
+  const hero = page.locator('.hero');
+  await expect(hero).toHaveClass(/is-flowing/);
+  const states = () => page.locator(pulses).evaluateAll((els) => els.map((el) => el.getAnimations()[0]?.playState ?? 'none'));
+  await expect.poll(async () => new Set(await states())).toEqual(new Set(['running']));
+  // Hero sorti de l'écran : les impulsions sont en pause (rien ne s'anime dans le vide).
+  await page.locator('#demos').scrollIntoViewIfNeeded();
+  await expect(hero).toHaveClass(/is-offscreen/);
+  await expect.poll(async () => new Set(await states())).toEqual(new Set(['paused']));
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(async () => new Set(await states())).toEqual(new Set(['running']));
+});

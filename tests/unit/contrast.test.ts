@@ -66,9 +66,6 @@ test('contraste ≥ 4,5:1 : texte blanc sur les fonds d’action', () => {
   const pairs: [string, Rgb, Rgb][] = [
     ['blanc sur bouton (--color-action)', white, token('--color-action')],
     ['blanc sur bouton survolé (--color-action-hover)', white, token('--color-action-hover')],
-    // Tuiles d'outils du hero écrites en toutes lettres (ADR-017) : encre foncée sur la couleur de la marque.
-    ['--tool-word sur Zapier', token('--tool-word'), token('--brand-zapier')],
-    ['--tool-word sur Rewst', token('--tool-word'), token('--brand-rewst')],
     ['blanc sur brique reliée (--jade-700 + reflet de 10 %)', white, over(white, 0.1, token('--jade-700'))],
     ['blanc sur brique en silo (ardoise + 16 % de blanc)', white, over(white, 0.16, over(token('--slate-600'), 0.46, token('--cosmos-900')))],
   ];
